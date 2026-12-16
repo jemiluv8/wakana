@@ -123,7 +123,7 @@ func (m *WakatimeRelayMiddleware) ServeHTTPOtherInstance(w http.ResponseWriter, 
 		}
 
 		authHeader := fmt.Sprintf("Bearer %s", base64.StdEncoding.EncodeToString([]byte(otherInstanceApiKey)))
-		targetURL := "https://api.wakana.io"
+		targetURL := config.InstanceApiUrl + config.WakatimeApiHeartbeatsBulkUrl
 
 		fmt.Println("relaying heartbeat to wakana.io", "url", targetURL, "body", "[redacted]")
 
