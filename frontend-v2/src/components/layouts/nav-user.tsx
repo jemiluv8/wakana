@@ -3,7 +3,6 @@ import {
   LogOut,
   Settings,
   Settings2,
-  Sparkles,
   User,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
@@ -74,18 +73,6 @@ export function NavUser() {
                 </div>
               </div>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem asChild>
-                <a
-                  href="/settings/profile"
-                  className="flex gap-2 cursor-pointer"
-                >
-                  <Sparkles />
-                  Upgrade to Pro
-                </a>
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem asChild>

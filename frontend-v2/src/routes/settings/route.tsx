@@ -1,6 +1,5 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { useAuth } from "~/lib/providers/auth-provider";
-import { Spinner } from "~/components/custom/spinner/spinner";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+
 import { SettingsNavigation } from "~/components/settings/settings-navigation";
 import { DashboardLayout } from "~/components/layouts/dashboard-layout";
 
@@ -9,22 +8,6 @@ export const Route = createFileRoute("/settings")({
 });
 
 function RouteComponent() {
-  const { hydrated, isAuthenticated } = useAuth();
-
-  if (!hydrated) {
-    return (
-      <div className="flex min-h-screen w-full items-center justify-center">
-        <Spinner />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    throw redirect({
-      to: "/auth/login",
-    });
-  }
-
   return (
     <DashboardLayout>
       <div className="flex min-h-[calc(100vh_-_theme(spacing.16))] flex-1 flex-col gap-4 p-4 md:gap-8 md:p-10">
