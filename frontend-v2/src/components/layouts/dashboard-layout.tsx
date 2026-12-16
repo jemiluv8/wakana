@@ -1,16 +1,37 @@
-import React from "react";
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+
+import { Spinner } from "~/components/custom/spinner/spinner";
+import { useAuth } from "~/lib/providers/auth-provider";
+
 import { SidebarInset, SidebarProvider } from "../ui/sidebar";
 import { DashboardHeader } from "./dashboard-header";
 import { AppSidebar } from "./app-sidebar";
-// import { createFileRoute } from "@tanstack/react-router";
 
-// import { getSession } from "@/actions";
-// import { AppSidebar } from "@/components/app-sidebar";
-// import { DashboardHeader } from "@/components/dashboard-header";
-// import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-
-export function DashboardLayout({ children }: { children: React.ReactNode }) {
+export function DashboardLayout({ children }: { children: ReactNode }) {
+  const { hydrated, isAuthenticated } = useAuth();
   const defaultOpen = true;
+
+  if (!hydrated) {
+    return <Spinner />;
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
+        <h1 className="text-2xl font-semibold">Not authorized</h1>
+        <p className="text-sm text-muted-foreground">
+          Sign in to access this page.
+        </p>
+        <Link
+          to="/auth/login"
+          className="text-sm font-medium underline underline-offset-4"
+        >
+          Sign in
+        </Link>
+      </main>
+    );
+  }
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
@@ -19,12 +40,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <SidebarInset className="shadow-lg border m-5">
         <DashboardHeader />
 
-          <main
-            className="min-h-full md:px-5 w-full pb-8"
-            style={{ minHeight: "50vh" }}
-          >
-            {children}
-          </main>
+        <main
+          className="min-h-full md:px-5 w-full pb-8"
+          style={{ minHeight: "50vh" }}
+        >
+          {children}
+        </main>
       </SidebarInset>
     </SidebarProvider>
   );
