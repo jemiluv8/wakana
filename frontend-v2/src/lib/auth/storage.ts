@@ -82,21 +82,21 @@ export function shouldValidateStoredAuthSession(
 }
 
 export async function validateStoredAuthSession(
-  session: StoredAuthSession
-): Promise<StoredAuthSession | null> {
-  const response = await fetch(`${VITE_PUBLIC_API_URL}/v1/auth/me`, {
-    headers: {
-      "Content-Type": "application/json",
-      token: session.token,
-    },
-  });
+  token: string
+): Promise<"valid" | "unauthorized" | "unavailable"> {
+  try {
+    const response = await fetch(`${VITE_PUBLIC_API_URL}/v1/auth/me`, {
+      headers: {
+        "Content-Type": "application/json",
+        token,
+      },
+    });
 
-  if (!response.ok) {
-    return null;
+    if (response.status === 401) {
+      return "unauthorized";
+    }
+    return response.ok ? "valid" : "unavailable";
+  } catch {
+    return "unavailable";
   }
-
-  return {
-    ...session,
-    lastValidatedAt: Date.now(),
-  };
 }

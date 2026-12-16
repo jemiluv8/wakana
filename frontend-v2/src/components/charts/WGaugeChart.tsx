@@ -179,7 +179,7 @@ export function WGaugeChart({ data, dailyAverage }: WGaugeChartProps) {
               <Label
                 value={change.toFixed(0) + "%"}
                 position="centerBottom"
-                offset={-20}
+                dy={18}
                 className="gauge-label"
                 fontSize="15px"
                 fontWeight="bold"
