@@ -1,8 +1,11 @@
 import * as React from "react";
 
 import {
+  AUTH_STORAGE_KEY,
+  AUTH_VALIDATION_INTERVAL_MS,
   clearStoredAuthSession,
   type AuthUser,
+  type StoredAuthSession,
   readStoredAuthSession,
   shouldValidateStoredAuthSession,
   validateStoredAuthSession,
@@ -25,8 +28,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<AuthUser | null>(null);
   const [token, setToken] = React.useState<string | null>(null);
   const [hydrated, setHydrated] = React.useState(false);
+  const pendingValidation = React.useRef<StoredAuthSession | null>(null);
 
   const clearSession = React.useCallback(() => {
+    pendingValidation.current = null;
     setUser(null);
     setToken(null);
     clearStoredAuthSession();
@@ -34,6 +39,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setSession = React.useCallback(
     (session: { token: string; user: AuthUser }) => {
+      if (pendingValidation.current?.token !== session.token) {
+        pendingValidation.current = null;
+      }
+
       const nextSession = {
         token: session.token,
         user: session.user,
@@ -47,30 +56,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const validateSession = React.useCallback(async () => {
-    const session = readStoredAuthSession();
+  const validateSession = React.useCallback(
+    async (force = false) => {
+      const session = readStoredAuthSession();
 
-    if (!session?.token) {
-      return;
-    }
+      if (!session || pendingValidation.current?.token === session.token) {
+        return;
+      }
+      if (!force && !shouldValidateStoredAuthSession(session)) {
+        return;
+      }
 
-    if (!shouldValidateStoredAuthSession(session)) {
-      setUser(session.user);
-      setToken(session.token);
-      return;
-    }
+      pendingValidation.current = session;
+      const result = await validateStoredAuthSession(session.token);
 
-    const validated = await validateStoredAuthSession(session);
+      if (pendingValidation.current !== session) {
+        return;
+      }
+      pendingValidation.current = null;
 
-    if (!validated) {
-      clearSession();
-      return;
-    }
+      const currentSession = readStoredAuthSession();
+      if (currentSession?.token !== session.token) {
+        return;
+      }
 
-    setUser(validated.user);
-    setToken(validated.token);
-    writeStoredAuthSession(validated);
-  }, [clearSession]);
+      if (result === "unauthorized") {
+        clearSession();
+      } else if (result === "valid") {
+        writeStoredAuthSession({ ...currentSession, lastValidatedAt: Date.now() });
+      }
+    },
+    [clearSession]
+  );
 
   React.useEffect(() => {
     const session = readStoredAuthSession();
@@ -83,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setHydrated(true);
 
     if (session?.token) {
-      void validateSession();
+      void validateSession(true);
     }
   }, [validateSession]);
 
@@ -93,27 +110,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const handleStorage = (event: StorageEvent) => {
-      if (event.key !== "wakana.auth") {
+      if (event.key !== AUTH_STORAGE_KEY && event.key !== null) {
         return;
       }
 
       const nextSession = readStoredAuthSession();
 
-      if (!nextSession?.token) {
-        setUser(null);
-        setToken(null);
-        return;
+      if (pendingValidation.current?.token !== nextSession?.token) {
+        pendingValidation.current = null;
       }
 
-      setUser(nextSession.user);
-      setToken(nextSession.token);
+      setUser(nextSession?.user ?? null);
+      setToken(nextSession?.token ?? null);
     };
 
     const handleFocus = () => {
-      const nextSession = readStoredAuthSession();
-      if (nextSession?.token) {
-        void validateSession();
-      }
+      void validateSession();
     };
 
     window.addEventListener("storage", handleStorage);
@@ -124,6 +136,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("focus", handleFocus);
     };
   }, [hydrated, validateSession]);
+
+  React.useEffect(() => {
+    if (!token) {
+      return;
+    }
+
+    const interval = window.setInterval(() => {
+      void validateSession(true);
+    }, AUTH_VALIDATION_INTERVAL_MS);
+    return () => window.clearInterval(interval);
+  }, [token, validateSession]);
 
   const value = React.useMemo<AuthContextValue>(
     () => ({
