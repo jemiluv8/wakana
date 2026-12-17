@@ -3,6 +3,10 @@ import { formatDistanceToNow } from "date-fns";
 import { startCase, truncate } from "lodash";
 
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
+import { genericQueryOptions } from "~/hooks/useApiQuery";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { format, subDays } from "date-fns";
+import type { SummariesApiResponse } from "~/types";
 
 import { ProjectTimeImage } from "./project-time-image";
 
@@ -55,7 +59,17 @@ export default function ProjectListCard({ project }: { project: ProjectData }) {
   };
 
   const displayName = startCase(truncate(project.name, { length: 20 }));
-  const projectId = truncate(project.name, { length: 15 });
+  const start = format(subDays(new Date(), 30), "yyyy-MM-dd");
+  const end = format(new Date(), "yyyy-MM-dd");
+  const summaryUrl = `/v1/users/current/summaries?${new URLSearchParams({ start, end, project: project.name })}`;
+  const { data: summary } = useSuspenseQuery(genericQueryOptions<SummariesApiResponse>(summaryUrl));
+  const languages = [
+    ...new Set(
+      summary.data
+        .flatMap((day) => day.languages.map((language) => language.name))
+        .filter((language) => language.toLowerCase() !== "unknown")
+    ),
+  ].slice(0, 5);
 
   return (
     <Link
@@ -68,7 +82,7 @@ export default function ProjectListCard({ project }: { project: ProjectData }) {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
               <div
-                className="flex h-10 w-10 flex-shrink-0 items-center justify-center font-semibold text-white"
+                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full font-semibold text-white"
                 style={{ backgroundColor: getRandomColor(project.name) }}
               >
                 {getProjectInitials(project.name)}
@@ -93,9 +107,9 @@ export default function ProjectListCard({ project }: { project: ProjectData }) {
         <CardContent className="pb-1">
           <div className="space-y-3">
             <div className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-muted-foreground">Project ID</span>
-              <span className="font-mono break-all text-foreground">
-                {projectId}
+              <span className="text-muted-foreground">Languages</span>
+              <span className="text-foreground">
+                {languages.length ? languages.join(", ") : "No languages detected"}
               </span>
             </div>
             <div className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between">
