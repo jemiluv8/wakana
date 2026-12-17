@@ -1,4 +1,3 @@
-
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { convertSecondsToHoursAndMinutes } from "~/lib/utils";
@@ -33,10 +32,10 @@ export default function DeveloperActivityChart({
   const chartRef = useRef<HTMLDivElement>(null);
 
   const readTime = convertSecondsToHoursAndMinutes(
-    ((100 - writePercentage) / 100) * totalSeconds
+    ((100 - writePercentage) / 100) * totalSeconds,
   );
   const writeTime = convertSecondsToHoursAndMinutes(
-    (writePercentage / 100) * totalSeconds
+    (writePercentage / 100) * totalSeconds,
   );
   const readPercentage = 100 - writePercentage;
 
@@ -89,7 +88,7 @@ export default function DeveloperActivityChart({
         });
       }
     },
-    [writePercentage, readPercentage, center]
+    [writePercentage, readPercentage, center],
   );
 
   const handleMouseLeave = useCallback(() => {
@@ -98,10 +97,10 @@ export default function DeveloperActivityChart({
 
   return (
     <div
-      className={`flex flex-col items-center justify-center ${className}`}
+      className={`box-content flex flex-col items-center justify-center pb-6 ${className}`}
       style={{ height: "190px", width: "100%" }}
     >
-      <div className="flex flex-col items-center justify-center" ref={chartRef}>
+      <div className="relative top-[5%] flex flex-col items-center justify-center" ref={chartRef}>
         <div className="relative" style={{ width: size, height: size }}>
           <svg
             width={size}
@@ -167,7 +166,7 @@ export default function DeveloperActivityChart({
       </div>
 
       {/* Legend */}
-      <div className="flex justify-between gap-2 mt-2 w-full px-4">
+      <div className="relative top-[5%] flex justify-between gap-1 mt-2 w-full px-4">
         <div className="flex items-center gap-1">
           <div
             className="w-3 h-3 rounded-full"
