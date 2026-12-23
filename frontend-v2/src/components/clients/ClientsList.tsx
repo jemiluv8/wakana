@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Check, ChevronDown, MoreVertical, Plus, PencilLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -30,21 +30,9 @@ import {
 } from "~/components/ui/select";
 import { CURRENCIES } from "~/lib/constants/currencies";
 import { apiFetch } from "~/lib/api";
-import { useAuth } from "~/lib/providers/auth-provider";
+import { clientsQueryOptions, projectsQueryOptions } from "~/lib/dashboard/workspace-queries";
 import { humanizeDate } from "~/lib/utils";
 import type { Client } from "~/types";
-
-type ClientsResponse = {
-  data: Client[];
-};
-
-type ProjectsResponse = {
-  data: Array<{
-    id: string;
-    name: string;
-    urlencoded_name?: string;
-  }>;
-};
 
 type ClientFormState = {
   name: string;
@@ -178,18 +166,10 @@ function ProjectMultiSelect({
   );
 }
 
-export function ClientsList() {
-  const { user } = useAuth();
-  const { data } = useSuspenseQuery({
-    queryKey: ["clients", user?.id ?? null],
-    queryFn: () => apiFetch<ClientsResponse>("/v1/users/current/clients"),
-  });
-  const { data: projectsData } = useSuspenseQuery({
-    queryKey: ["projects", user?.id ?? null],
-    queryFn: () => apiFetch<ProjectsResponse>("/v1/users/current/projects"),
-  });
-
-  const [clients, setClients] = useState<Client[]>(data.data);
+export function ClientsList({ asOf }: { asOf: number }) {
+  const queryClient = useQueryClient();
+  const { data: { data: clients } } = useSuspenseQuery(clientsQueryOptions);
+  const { data: projectsData } = useSuspenseQuery(projectsQueryOptions());
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -273,10 +253,10 @@ export function ClientsList() {
           return;
         }
 
-        setClients((current) =>
-          current.map((client) =>
+        queryClient.setQueryData(clientsQueryOptions.queryKey, (current) =>
+          current && { data: current.data.map((client) =>
             client.id === editing.id ? response.data ?? { ...client, ...payload } : client
-          )
+          ) },
         );
         toast.success("Client updated");
       } else {
@@ -299,7 +279,9 @@ export function ClientsList() {
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         };
-        setClients((current) => [nextClient, ...current]);
+        queryClient.setQueryData(clientsQueryOptions.queryKey, (current) =>
+          current && { data: [nextClient, ...current.data] },
+        );
         toast.success("Client created");
       }
 
@@ -326,7 +308,9 @@ export function ClientsList() {
         return;
       }
 
-      setClients((current) => current.filter((item) => item.id !== client.id));
+      queryClient.setQueryData(clientsQueryOptions.queryKey, (current) =>
+        current && { data: current.data.filter((item) => item.id !== client.id) },
+      );
       toast.success("Client deleted");
     } finally {
       setLoading(false);
@@ -371,8 +355,8 @@ export function ClientsList() {
                   </td>
                   <td className="p-3">{client.currency}</td>
                   <td className="p-3">{client.hourly_rate}</td>
-                  <td className="p-3">{humanizeDate(client.created_at)}</td>
-                  <td className="p-3">{humanizeDate(client.updated_at)}</td>
+                  <td className="p-3">{humanizeDate(client.created_at, asOf)}</td>
+                  <td className="p-3">{humanizeDate(client.updated_at, asOf)}</td>
                   <td className="p-3">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

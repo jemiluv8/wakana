@@ -1,7 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, useSearch } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { format, subDays } from "date-fns";
 import startCase from "lodash/startCase";
+import { z } from "zod";
 import { ActivityCategoriesChart } from "~/components/charts/ActivityCategoriesChart";
 import { DailyCodingSummaryLineChart } from "~/components/charts/DailyCodingSummaryLineChart";
 import { WBarChart } from "~/components/charts/WBarChart";
@@ -10,13 +11,26 @@ import { DashboardPeriodSelector } from "~/components/custom/dashboard-period-se
 import FileActivityTreemapVisx from "~/components/custom/projects/file-activity-tree-map";
 import { ProjectFiles } from "~/components/custom/projects/project-files";
 import { VITE_PUBLIC_API_URL } from "~/config";
-import { genericQueryOptions } from "~/hooks/useApiQuery";
+import { summariesQueryOptions } from "~/lib/dashboard/workspace-queries";
 import { useAuth } from "~/lib/providers/auth-provider";
 import { makePieChartDataFromRawApiResponse } from "~/lib/utils";
-import { SummariesApiResponse } from "~/types";
 
 export const Route = createFileRoute("/_dashboard/projects/$id")({
-  ssr: "data-only",
+  validateSearch: z.object({
+    start: z.iso.date().optional().catch(undefined),
+    end: z.iso.date().optional().catch(undefined),
+  }),
+  loaderDeps: ({ search: { start, end } }) => ({ start, end }),
+  loader: async ({ context: { queryClient }, params: { id }, deps }) => {
+    const today = new Date();
+    const range = {
+      start: deps.start ?? format(subDays(today, 7), "yyyy-MM-dd"),
+      end: deps.end ?? format(today, "yyyy-MM-dd"),
+      project: id,
+    };
+    await queryClient.ensureQueryData(summariesQueryOptions(range));
+    return range;
+  },
   pendingComponent: Spinner,
   component: RouteComponent,
 });
@@ -28,20 +42,10 @@ const prepareEntitiesData = (data: any[], field: string) => {
 function RouteComponent() {
   const { user, token } = useAuth();
   const { id } = Route.useParams();
-  const search = useSearch({ strict: false }) as any;
-  const {
-    start = format(subDays(new Date(), 7), "yyyy-MM-dd"),
-    end = format(new Date(), "yyyy-MM-dd"),
-  } = search;
-
-  const url = `/v1/users/current/summaries?${new URLSearchParams({
-    start,
-    end,
-    project: id,
-  })}`;
-
+  const search = Route.useSearch();
+  const range = Route.useLoaderData();
   const { data: durationData } = useSuspenseQuery(
-    genericQueryOptions<SummariesApiResponse>(url),
+    summariesQueryOptions(range),
   );
   return (
     <main>

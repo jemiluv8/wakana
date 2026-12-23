@@ -1,5 +1,5 @@
 import { useForm } from "@tanstack/react-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import * as React from "react";
@@ -34,6 +34,7 @@ type InitOtpResponse = {
 
 export function OTPSignIn({ className }: Props) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { setSession } = useAuth();
   const [isSent, setSent] = React.useState(false);
   const [email, setEmail] = React.useState<string>();
@@ -61,6 +62,7 @@ export function OTPSignIn({ className }: Props) {
   const { mutate: verifyToken, isPending: isLoading } = useMutation({
     mutationFn: verifyOtp,
     onSuccess: (session) => {
+      queryClient.removeQueries({ queryKey: ["dashboard"] });
       setSession(session);
       void navigate({ to: "/dashboard" });
     },

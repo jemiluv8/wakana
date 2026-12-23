@@ -49,6 +49,7 @@ import { Route as DashboardDashboardInvoicesRouteImport } from './routes/_dashbo
 import { Route as DashboardDashboardFaqsRouteImport } from './routes/_dashboard/dashboard/faqs'
 import { Route as DashboardDashboardClientsRouteImport } from './routes/_dashboard/dashboard/clients'
 import { Route as DashboardDashboardAboutRouteImport } from './routes/_dashboard/dashboard/about'
+import { Route as DashboardDashboardInvoicesIndexRouteImport } from './routes/_dashboard/dashboard/invoices.index'
 import { Route as DashboardDashboardPluginsStatusRouteImport } from './routes/_dashboard/dashboard/plugins.status'
 import { Route as DashboardDashboardInvoicesIdRouteImport } from './routes/_dashboard/dashboard/invoices.$id'
 import { Route as DashboardDashboardDayDateRouteImport } from './routes/_dashboard/dashboard/day/$date'
@@ -255,6 +256,12 @@ const DashboardDashboardAboutRoute = DashboardDashboardAboutRouteImport.update({
   path: '/about',
   getParentRoute: () => DashboardDashboardRoute,
 } as any)
+const DashboardDashboardInvoicesIndexRoute =
+  DashboardDashboardInvoicesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardDashboardInvoicesRoute,
+  } as any)
 const DashboardDashboardPluginsStatusRoute =
   DashboardDashboardPluginsStatusRouteImport.update({
     id: '/plugins/status',
@@ -314,6 +321,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
   '/dashboard/plugins/status': typeof DashboardDashboardPluginsStatusRoute
+  '/dashboard/invoices/': typeof DashboardDashboardInvoicesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -337,7 +345,6 @@ export interface FileRoutesByTo {
   '/dashboard/about': typeof DashboardDashboardAboutRoute
   '/dashboard/clients': typeof DashboardDashboardClientsRoute
   '/dashboard/faqs': typeof DashboardDashboardFaqsRoute
-  '/dashboard/invoices': typeof DashboardDashboardInvoicesRouteWithChildren
   '/dashboard/leaderboards': typeof DashboardDashboardLeaderboardsRoute
   '/dashboard/setup': typeof DashboardDashboardSetupRoute
   '/projects/$id': typeof DashboardProjectsIdRoute
@@ -351,6 +358,7 @@ export interface FileRoutesByTo {
   '/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
   '/dashboard/plugins/status': typeof DashboardDashboardPluginsStatusRoute
+  '/dashboard/invoices': typeof DashboardDashboardInvoicesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -397,6 +405,7 @@ export interface FileRoutesById {
   '/_dashboard/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/_dashboard/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
   '/_dashboard/dashboard/plugins/status': typeof DashboardDashboardPluginsStatusRoute
+  '/_dashboard/dashboard/invoices/': typeof DashboardDashboardInvoicesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -440,6 +449,7 @@ export interface FileRouteTypes {
     | '/dashboard/day/$date'
     | '/dashboard/invoices/$id'
     | '/dashboard/plugins/status'
+    | '/dashboard/invoices/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -463,7 +473,6 @@ export interface FileRouteTypes {
     | '/dashboard/about'
     | '/dashboard/clients'
     | '/dashboard/faqs'
-    | '/dashboard/invoices'
     | '/dashboard/leaderboards'
     | '/dashboard/setup'
     | '/projects/$id'
@@ -477,6 +486,7 @@ export interface FileRouteTypes {
     | '/dashboard/day/$date'
     | '/dashboard/invoices/$id'
     | '/dashboard/plugins/status'
+    | '/dashboard/invoices'
   id:
     | '__root__'
     | '/'
@@ -522,6 +532,7 @@ export interface FileRouteTypes {
     | '/_dashboard/dashboard/day/$date'
     | '/_dashboard/dashboard/invoices/$id'
     | '/_dashboard/dashboard/plugins/status'
+    | '/_dashboard/dashboard/invoices/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -821,6 +832,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDashboardAboutRouteImport
       parentRoute: typeof DashboardDashboardRoute
     }
+    '/_dashboard/dashboard/invoices/': {
+      id: '/_dashboard/dashboard/invoices/'
+      path: '/'
+      fullPath: '/dashboard/invoices/'
+      preLoaderRoute: typeof DashboardDashboardInvoicesIndexRouteImport
+      parentRoute: typeof DashboardDashboardInvoicesRoute
+    }
     '/_dashboard/dashboard/plugins/status': {
       id: '/_dashboard/dashboard/plugins/status'
       path: '/plugins/status'
@@ -847,11 +865,13 @@ declare module '@tanstack/react-router' {
 
 interface DashboardDashboardInvoicesRouteChildren {
   DashboardDashboardInvoicesIdRoute: typeof DashboardDashboardInvoicesIdRoute
+  DashboardDashboardInvoicesIndexRoute: typeof DashboardDashboardInvoicesIndexRoute
 }
 
 const DashboardDashboardInvoicesRouteChildren: DashboardDashboardInvoicesRouteChildren =
   {
     DashboardDashboardInvoicesIdRoute: DashboardDashboardInvoicesIdRoute,
+    DashboardDashboardInvoicesIndexRoute: DashboardDashboardInvoicesIndexRoute,
   }
 
 const DashboardDashboardInvoicesRouteWithChildren =

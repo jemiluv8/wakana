@@ -7,12 +7,7 @@ export const Route = createFileRoute("/auth/login")({
   component: RouteComponent,
 });
 
-// export const metadata: Metadata = {
-//   title: "Login",
-//   description: "Login to your account",
-// };
-
-export default function RouteComponent() {
+function RouteComponent() {
   return (
     <div className="w-full">
       {/* Header */}

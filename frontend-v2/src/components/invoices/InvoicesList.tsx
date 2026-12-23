@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { useNavigate, Link } from "@tanstack/react-router";
+import { useNavigate, Link, ClientOnly } from "@tanstack/react-router";
 import { CalendarIcon, Eye, FilePenLine, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -18,46 +18,27 @@ import {
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
 import { apiFetch } from "~/lib/api";
-import { useAuth } from "~/lib/providers/auth-provider";
+import { clientsQueryOptions, invoiceQueryOptions, invoicesQueryOptions } from "~/lib/dashboard/workspace-queries";
 import { convertSecondsToHours, formatNumber, humanizeDate } from "~/lib/utils";
-import type { Client, Invoice } from "~/types";
+import type { Invoice } from "~/types";
 import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
 import { cn } from "~/lib/utils";
 
-type ClientsResponse = {
-  data: Client[];
-};
-
-type InvoicesResponse = {
-  data: Invoice[];
-};
-
 type InvoicesListProps = {
+  asOf: number;
   createOpen: boolean;
   setCreateOpen: (open: boolean) => void;
 };
 
-export function InvoicesList({ createOpen, setCreateOpen }: InvoicesListProps) {
+export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListProps) {
   const [filter, setFilter] = useState("");
   const [selectedClient, setSelectedClient] = useState("");
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
-  const { user } = useAuth();
   const navigate = useNavigate();
-
-  const clientsQuery = useSuspenseQuery({
-    queryKey: ["clients", user?.id ?? null],
-    queryFn: () => apiFetch<ClientsResponse>("/v1/users/current/clients"),
-  });
-
-  const invoicesQuery = useSuspenseQuery({
-    queryKey: ["invoices", user?.id ?? null],
-    queryFn: () => apiFetch<InvoicesResponse>("/v1/users/current/invoices"),
-  });
-
-  const [invoiceRows, setInvoiceRows] = useState<Invoice[]>(
-    invoicesQuery.data.data
-  );
+  const queryClient = useQueryClient();
+  const clientsQuery = useSuspenseQuery(clientsQueryOptions);
+  const { data: { data: invoiceRows } } = useSuspenseQuery(invoicesQueryOptions);
 
   const search = filter.toLowerCase();
   const invoices = invoiceRows.filter((invoice) => {
@@ -99,7 +80,9 @@ export function InvoicesList({ createOpen, setCreateOpen }: InvoicesListProps) {
     );
 
     toast.success("Invoice created successfully");
-    setInvoiceRows((current) => [response.data, ...current]);
+    queryClient.setQueryData(invoicesQueryOptions.queryKey, (current) =>
+      current && { data: [response.data, ...current.data] },
+    );
     closeCreateModal();
     await navigate({
       to: "/dashboard/invoices/$id",
@@ -124,7 +107,10 @@ export function InvoicesList({ createOpen, setCreateOpen }: InvoicesListProps) {
       return;
     }
 
-    setInvoiceRows((current) => current.filter((item) => item.id !== invoice.id));
+    queryClient.setQueryData(invoicesQueryOptions.queryKey, (current) =>
+      current && { data: current.data.filter((item) => item.id !== invoice.id) },
+    );
+    queryClient.removeQueries({ queryKey: invoiceQueryOptions(invoice.id).queryKey, exact: true });
     toast.success("Invoice deleted");
   };
 
@@ -173,12 +159,14 @@ export function InvoicesList({ createOpen, setCreateOpen }: InvoicesListProps) {
                     </td>
                     <td className="p-3">{invoice.client.currency}</td>
                     <td className="p-3">
-                      {format(new Date(invoice.start_date), "dd/MM/yyyy")} -{" "}
-                      {format(new Date(invoice.end_date), "dd/MM/yyyy")}
+                      <ClientOnly fallback={`${invoice.start_date.slice(0, 10)} - ${invoice.end_date.slice(0, 10)}`}>
+                        {format(new Date(invoice.start_date), "dd/MM/yyyy")} -{" "}
+                        {format(new Date(invoice.end_date), "dd/MM/yyyy")}
+                      </ClientOnly>
                     </td>
-                    <td className="p-3">{humanizeDate(invoice.created_at)}</td>
+                    <td className="p-3">{humanizeDate(invoice.created_at, asOf)}</td>
                     <td className="p-3">
-                      {humanizeDate(invoice.updated_at ?? invoice.created_at)}
+                      {humanizeDate(invoice.updated_at ?? invoice.created_at, asOf)}
                     </td>
                     <td className="p-3">
                       <DropdownMenu>

@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { formatDistanceToNow } from "date-fns";
-import { startCase, truncate } from "lodash";
+import { formatDistance } from "date-fns";
+import startCase from "lodash/startCase";
+import truncate from "lodash/truncate";
+import { useQuery } from "@tanstack/react-query";
+import { useInView } from "react-intersection-observer";
 
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
-import { genericQueryOptions } from "~/hooks/useApiQuery";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { format, subDays } from "date-fns";
-import type { SummariesApiResponse } from "~/types";
+import { projectLanguagesQueryOptions } from "~/lib/dashboard/workspace-queries";
 
 import { ProjectTimeImage } from "./project-time-image";
 
@@ -19,17 +19,20 @@ interface ProjectData {
   created_at: string;
 }
 
-export default function ProjectListCard({ project }: { project: ProjectData }) {
+export default function ProjectListCard({ project, asOf, summaryRange }: {
+  project: ProjectData;
+  asOf: number;
+  summaryRange: { start: string; end: string };
+}) {
   // Calculate last updated time
-  const lastUpdatedAt = formatDistanceToNow(
+  const lastUpdatedAt = formatDistance(
     new Date(project.last_heartbeat_at),
+    asOf,
     { addSuffix: true }
   );
 
   // Calculate project age
-  const projectAge = formatDistanceToNow(new Date(project.created_at), {
-    addSuffix: false,
-  });
+  const projectAge = formatDistance(new Date(project.created_at), asOf);
 
   // Generate a random color based on project name (for consistency)
   const getRandomColor = (name: string) => {
@@ -59,20 +62,15 @@ export default function ProjectListCard({ project }: { project: ProjectData }) {
   };
 
   const displayName = startCase(truncate(project.name, { length: 20 }));
-  const start = format(subDays(new Date(), 30), "yyyy-MM-dd");
-  const end = format(new Date(), "yyyy-MM-dd");
-  const summaryUrl = `/v1/users/current/summaries?${new URLSearchParams({ start, end, project: project.name })}`;
-  const { data: summary } = useSuspenseQuery(genericQueryOptions<SummariesApiResponse>(summaryUrl));
-  const languages = [
-    ...new Set(
-      summary.data
-        .flatMap((day) => day.languages.map((language) => language.name))
-        .filter((language) => language.toLowerCase() !== "unknown")
-    ),
-  ].slice(0, 5);
+  const { ref, inView } = useInView({ triggerOnce: true, fallbackInView: true });
+  const languages = useQuery({
+    ...projectLanguagesQueryOptions({ ...summaryRange, project: project.name }),
+    enabled: inView,
+  });
 
   return (
     <Link
+      ref={ref}
       to="/projects/$id"
       params={{ id: project.id }}
       className="block w-full border-border"
@@ -109,7 +107,10 @@ export default function ProjectListCard({ project }: { project: ProjectData }) {
             <div className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between">
               <span className="text-muted-foreground">Languages</span>
               <span className="text-foreground">
-                {languages.length ? languages.join(", ") : "No languages detected"}
+                {languages.data?.length
+                  ? languages.data.join(", ")
+                  : languages.isSuccess ? "No languages detected"
+                  : languages.isError ? "Languages unavailable" : "Loading languages…"}
               </span>
             </div>
             <div className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between">

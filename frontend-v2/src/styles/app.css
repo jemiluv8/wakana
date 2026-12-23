@@ -6,6 +6,14 @@
 @import "@fontsource-variable/inter";
 @import "./charts.css";
 
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url("/fonts/GoogleSansFlex-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 1 1000;
+  font-display: swap;
+}
+
 /* Local font */
 @font-face {
   font-family: "Cal Sans";
@@ -98,8 +106,7 @@
   --font-inter: "Inter", system-ui, sans-serif;
   --font-rubik: "Rubik", sans-serif;
   --font-default: "Cal Sans", system-ui, sans-serif;
-  --font-google-sans-flex:
-    "Google Sans Flex", system-ui, sans-serif; /* fallback unless you truly have it */
+  --font-google-sans-flex: "Google Sans Flex", system-ui, sans-serif;
   --font-sans: "Inter Variable", sans-serif;
 }
 

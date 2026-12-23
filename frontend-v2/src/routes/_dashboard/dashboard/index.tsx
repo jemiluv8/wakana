@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { format, subDays } from "date-fns";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, isRedirect } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { getDashboardSummaries } from "~/lib/dashboard/summaries.functions";
+import { summariesQueryOptions } from "~/lib/dashboard/workspace-queries";
 
 import { Spinner } from "~/components/custom/spinner/spinner";
 import { DashboardStats } from "~/components/dashboard/DashboardStats";
@@ -17,17 +17,6 @@ import {
   StatsSkeleton,
   TopChartsSkeleton,
 } from "~/components/custom/section-skeleton/section-skeleton";
-
-const summariesQueryOptions = (range: { start: string; end: string }) =>
-  queryOptions({
-    queryKey: ["dashboard", "summaries", range],
-    queryFn: ({ signal }) => getDashboardSummaries({ data: range, signal }),
-    staleTime: 10 * 60 * 1000,
-    refetchInterval: 10 * 60 * 1000,
-    refetchOnWindowFocus: true,
-    retry: (failureCount, error) =>
-      typeof window !== "undefined" && !isRedirect(error) && failureCount < 3,
-  });
 
 export const Route = createFileRoute("/_dashboard/dashboard/")({
   validateSearch: z.object({

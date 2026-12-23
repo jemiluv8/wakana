@@ -16,6 +16,7 @@ import { Textarea } from "../ui/textarea";
 import { InvoicePreview } from "./invoice-preview";
 
 type Props = {
+  asOf: number;
   data: Invoice;
   onDeleted?: () => void;
   onSaved?: (invoice: Invoice) => void;
@@ -25,7 +26,7 @@ function cloneLineItems(items: InvoiceLineItem[]) {
   return items.map((item) => ({ ...item }));
 }
 
-export function InvoiceManager({ data, onDeleted, onSaved }: Props) {
+export function InvoiceManager({ asOf, data, onDeleted, onSaved }: Props) {
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState(true);
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>(
@@ -40,7 +41,7 @@ export function InvoiceManager({ data, onDeleted, onSaved }: Props) {
   const [finalMessage, setFinalMessage] = useState(data.final_message);
   const [invoiceSummary, setInvoiceSummary] = useState(
     data.invoice_summary ||
-      `Invoice for the month of ${format(new Date(), "MMMM yyyy")}.`
+      `Invoice for the month of ${new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(asOf)}.`
   );
   const [showTax, setShowTax] = useState(!data.exclude_tax);
 
