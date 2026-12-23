@@ -57,13 +57,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const validateSession = React.useCallback(
-    async (force = false) => {
+    async () => {
       const session = readStoredAuthSession();
 
       if (!session || pendingValidation.current?.token === session.token) {
         return;
       }
-      if (!force && !shouldValidateStoredAuthSession(session)) {
+      if (!shouldValidateStoredAuthSession(session)) {
         return;
       }
 
@@ -100,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setHydrated(true);
 
     if (session?.token) {
-      void validateSession(true);
+      void validateSession();
     }
   }, [validateSession]);
 
@@ -143,7 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const interval = window.setInterval(() => {
-      void validateSession(true);
+      void validateSession();
     }, AUTH_VALIDATION_INTERVAL_MS);
     return () => window.clearInterval(interval);
   }, [token, validateSession]);

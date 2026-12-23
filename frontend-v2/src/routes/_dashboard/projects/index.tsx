@@ -8,6 +8,7 @@ import { Spinner } from "~/components/custom/spinner/spinner";
 import { genericQueryOptions } from "~/hooks/useApiQuery";
 
 export const Route = createFileRoute("/_dashboard/projects/")({
+  ssr: "data-only",
   component: RouteComponent,
   pendingComponent: Spinner,
 });

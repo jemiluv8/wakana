@@ -44,7 +44,6 @@ export const Route = createFileRoute("/_dashboard/dashboard/")({
     await queryClient.ensureQueryData(summariesQueryOptions(range));
     return range;
   },
-  headers: () => ({ "Cache-Control": "no-store" }),
   pendingComponent: Spinner,
   component: DashboardHome,
 });

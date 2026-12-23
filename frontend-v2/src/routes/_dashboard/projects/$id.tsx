@@ -5,6 +5,7 @@ import startCase from "lodash/startCase";
 import { ActivityCategoriesChart } from "~/components/charts/ActivityCategoriesChart";
 import { DailyCodingSummaryLineChart } from "~/components/charts/DailyCodingSummaryLineChart";
 import { WBarChart } from "~/components/charts/WBarChart";
+import { Spinner } from "~/components/custom/spinner/spinner";
 import { DashboardPeriodSelector } from "~/components/custom/dashboard-period-selector";
 import FileActivityTreemapVisx from "~/components/custom/projects/file-activity-tree-map";
 import { ProjectFiles } from "~/components/custom/projects/project-files";
@@ -15,6 +16,8 @@ import { makePieChartDataFromRawApiResponse } from "~/lib/utils";
 import { SummariesApiResponse } from "~/types";
 
 export const Route = createFileRoute("/_dashboard/projects/$id")({
+  ssr: "data-only",
+  pendingComponent: Spinner,
   component: RouteComponent,
 });
 

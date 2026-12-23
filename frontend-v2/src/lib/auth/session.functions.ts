@@ -1,13 +1,21 @@
+import { redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import { apiFetch } from "~/lib/api";
 
-import { clearSessionCookie, setSessionCookie } from "./session.server";
+import { clearSessionCookie, readSessionToken, setSessionCookie } from "./session.server";
 import type { StoredAuthSession } from "./storage";
 
 type LoginSession = Pick<StoredAuthSession, "token" | "user">;
+
+export const requireSessionCookie = createServerFn({ method: "GET" }).handler(() => {
+  setResponseHeader("Cache-Control", "no-store");
+  if (!readSessionToken()) {
+    throw redirect({ to: "/auth/login" });
+  }
+});
 
 export const verifyOtp = createServerFn({ method: "POST" })
   .validator(z.object({
