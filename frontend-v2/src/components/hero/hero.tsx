@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { SparklesIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 import { FadeOnView } from "~/components/custom/fade-on-view";
 import { cn } from "~/lib/utils";
@@ -8,6 +9,33 @@ import { Badge } from "../ui/badge";
 import styles from "./hero.module.css";
 
 export function Hero() {
+  const previewRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const preview = previewRef.current;
+    if (!preview) return;
+
+    let frame = 0;
+
+    const updateTilt = () => {
+      frame = 0;
+      const progress = Math.min(Math.max(window.scrollY / 320, 0), 1);
+      preview.style.setProperty("--hero-tilt", `${8 * (1 - progress)}deg`);
+    };
+
+    function handleScroll() {
+      if (!frame) frame = window.requestAnimationFrame(updateTilt);
+    }
+
+    updateTilt();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
     <section className="relative flex flex-col justify-center px-6 text-center">
       <div className="min-h-[30vh] py-8">
@@ -45,35 +73,31 @@ export function Hero() {
       <FadeOnView
         delay={1}
         className={cn(
-          styles.heroBorderAnimation,
-          "mx-auto mt-16 max-w-screen-xl rounded-2xl p-px"
+          styles.heroPreviewPerspective,
+          "mx-auto mt-16 max-w-screen-xl"
         )}
-        style={{
-          maskImage: "linear-gradient(to bottom, black 30%, transparent 90%)",
-          borderWidth: 0,
-        }}
       >
         <div
-          className={cn(
-            "rounded-[1rem] overflow-hidden p-2 z-10",
-            "bg-background"
-          )}
+          ref={previewRef}
+          className={cn(styles.heroBorderAnimation, "rounded-2xl p-px")}
         >
-          <div className="z-10">
-            <img
-              src="/neo-dashboard.png"
-              alt="App img"
-              width={1920}
-              height={1080}
-              className="relative z-10 overflow-hidden rounded-[12px] border"
-            />
-            <img
-              src="/bg-blur-1.webp"
-              alt="background blur"
-              width={1920}
-              height={1080}
-              className="absolute opacity-30"
-            />
+          <div className="z-10 overflow-hidden rounded-[1rem] bg-background p-2">
+            <div className="z-10">
+              <img
+                src="/neo-dashboard.png"
+                alt="App img"
+                width={1920}
+                height={1080}
+                className="relative z-10 overflow-hidden rounded-[12px] border"
+              />
+              <img
+                src="/bg-blur-1.webp"
+                alt="background blur"
+                width={1920}
+                height={1080}
+                className="absolute opacity-30"
+              />
+            </div>
           </div>
         </div>
       </FadeOnView>
