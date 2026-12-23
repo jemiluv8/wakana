@@ -52,7 +52,7 @@ func HeartbeatsToCompat(entries []*models.Heartbeat) []*HeartbeatEntry {
 		out[i] = &HeartbeatEntry{
 			Id:            strconv.FormatUint(entry.ID, 10),
 			Branch:        entry.Branch,
-			Category:      entry.Category,
+			Category:      entry.ActivityCategory(),
 			Entity:        entry.Entity,
 			IsWrite:       entry.IsWrite,
 			Language:      entry.Language,

@@ -1,0 +1,22 @@
+[
+  {"entity": "app-1", "type": "app", "category": "ai coding", "time": 86400.000},
+  {"entity": "app-1", "type": "app", "category": "ai coding", "time": 86402.248},
+  {"entity": "app-1", "type": "app", "category": "ai coding", "time": 86403.542},
+  {"entity": "app-1", "type": "app", "category": "ai coding", "time": 86403.544},
+  {"entity": "app-1", "type": "app", "category": "ai coding", "time": 86405.330},
+  {"entity": "file-1.go", "type": "file", "time": 86412.321},
+  {"entity": "file-1.go", "type": "file", "category": "ai coding", "time": 86413.213},
+  {"entity": "file-2.go", "type": "file", "time": 86424.436},
+  {"entity": "file-3.go", "type": "file", "time": 86426.320},
+  {"entity": "file-4.go", "type": "file", "time": 86427.991},
+  {"entity": "file-5.go", "type": "file", "time": 86431.896},
+  {"entity": "file-1.go", "type": "file", "time": 86436.358},
+  {"entity": "file-1.go", "type": "file", "category": "ai coding", "time": 86486.479},
+  {"entity": "app-2", "type": "app", "category": "ai coding", "time": 86529.082425},
+  {"entity": "app-2", "type": "app", "category": "writing docs", "time": 86649.942871},
+  {"entity": "file-6.go", "type": "file", "category": "writing docs", "time": 86710.403},
+  {"entity": "file-7.go", "type": "file", "time": 86752.856},
+  {"entity": "app-2", "type": "app", "category": "writing docs", "time": 86770.814373},
+  {"entity": "file-8.go", "type": "file", "category": "ai coding", "time": 86810.448},
+  {"entity": "file-8.go", "type": "file", "category": "ai coding", "time": 86871.131}
+]

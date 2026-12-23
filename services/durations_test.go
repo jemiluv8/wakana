@@ -19,6 +19,9 @@ import (
 //go:embed testData/heartbeats.json
 var testDataJSON []byte
 
+//go:embed testData/activity_category_heartbeats.json
+var activityCategoryHeartbeats []byte
+
 //go:embed testData/durations_snapshot.json
 var durationSnapshot []byte
 
@@ -76,6 +79,60 @@ func TestDurationsWithOverlappingFirstLastHeartbeat(t *testing.T) {
 	assert.Equal(t, actualSeconds, expectedSeconds, fmt.Sprintf("Expected %f got %f", expectedSeconds, actualSeconds))
 	assert.Equal(t, result.Start, rangeFrom, "start date check")
 	assert.Equal(t, result.End, rangeTo, "end date check")
+}
+
+func TestEntityDurationsPreserveActivityCategories(t *testing.T) {
+	// Consecutive heartbeats from the December 23 capture. Entity names and the
+	// starting timestamp were replaced, preserving the gaps and category changes.
+	heartbeats := loadJSON[[]*models.Heartbeat](t, activityCategoryHeartbeats)
+	start := time.Unix(86400, 0).UTC()
+
+	blocks := MakeHeartbeatDurations(models.ProcessHeartbeatsArgs{
+		Heartbeats: heartbeats,
+		Start:      start,
+		End:        start.Add(time.Hour),
+		User:       user,
+		SliceBy:    SliceByEntity,
+	})
+
+	totals := make(map[string]time.Duration)
+	for _, block := range blocks {
+		totals[block.Category] += block.Duration
+	}
+	for category, total := range totals {
+		totals[category] = total.Round(time.Microsecond)
+	}
+	assert.Equal(t, map[string]time.Duration{
+		"coding":       80_893_373 * time.Microsecond,
+		"ai coding":    247_690_871 * time.Microsecond,
+		"writing docs": 142_546_756 * time.Microsecond,
+	}, totals)
+}
+
+func TestEntityDurationsClassifyBrowsing(t *testing.T) {
+	start := time.Unix(86400, 0).UTC()
+	blocks := MakeHeartbeatDurations(models.ProcessHeartbeatsArgs{
+		Heartbeats: []*models.Heartbeat{
+			{Time: models.CustomTime(start), Entity: "example.com", Type: "domain"},
+			{Time: models.CustomTime(start.Add(time.Minute)), Entity: "example.com", Type: "domain", Category: " Writing Docs "},
+			{Time: models.CustomTime(start.Add(2 * time.Minute)), Entity: "Terminal", Type: "app"},
+			{Time: models.CustomTime(start.Add(3 * time.Minute)), Entity: "Terminal", Type: "app"},
+		},
+		Start:   start,
+		End:     start.Add(time.Hour),
+		User:    user,
+		SliceBy: SliceByEntity,
+	})
+
+	totals := make(map[string]time.Duration)
+	for _, block := range blocks {
+		totals[block.Category] += block.Duration
+	}
+	assert.Equal(t, map[string]time.Duration{
+		"browsing":     time.Minute,
+		"writing docs": time.Minute,
+		"coding":       time.Minute,
+	}, totals)
 }
 
 func TestHeartbeatsLength(t *testing.T) {

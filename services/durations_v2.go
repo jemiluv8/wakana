@@ -92,7 +92,7 @@ func getValueForSlice(hb *models.Heartbeat, sliceBy string) string {
 	case SliceByEditor:
 		value = hb.Editor
 	case SliceByCategory:
-		value = hb.Category
+		value = hb.ActivityCategory()
 	case SliceByMachine:
 		value = hb.Machine
 	default:
@@ -128,7 +128,7 @@ func populateDurationFields(block *models.Duration, item models.MiniDurationHear
 	setField(&block.Entity, item.Entity, "entity")
 	setField(&block.OperatingSystem, item.OperatingSystem, "os")
 	setField(&block.Editor, item.Editor, "editor")
-	setField(&block.Category, item.Category, "category")
+	setField(&block.Category, item.ActivityCategory(), "category")
 	setField(&block.Machine, item.Machine, "machine")
 	setField(&block.Branch, item.Branch, "branch")
 }
@@ -139,6 +139,11 @@ func shouldJoinDuration(current models.MiniDurationHeartbeat, last models.MiniDu
 	lastSliceValue := getValueForSlice(&last.Heartbeat, sliceBy)
 
 	if !strings.EqualFold(lastSliceValue, currentSliceValue) {
+		return false
+	}
+
+	// Entity blocks supply summary metadata, including the category for the whole block.
+	if sliceBy == SliceByEntity && current.ActivityCategory() != last.ActivityCategory() {
 		return false
 	}
 
