@@ -1,0 +1,8 @@
+{
+  "name": "wakana-api-e2e",
+  "private": true,
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-socket": "0.3.3"
+  }
+}
