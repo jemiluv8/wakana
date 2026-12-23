@@ -1,22 +1,21 @@
-import { Suspense } from "react";
-import { format, subDays } from "date-fns";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { format, subDays } from "date-fns";
+import { Suspense } from "react";
 import { z } from "zod";
 
-import { summariesQueryOptions } from "~/lib/dashboard/workspace-queries";
-
-import { Spinner } from "~/components/custom/spinner/spinner";
-import { DashboardStats } from "~/components/dashboard/DashboardStats";
-import { DashboardCharts } from "~/components/dashboard/DashboardCharts";
-import { DashboardProjects } from "~/components/dashboard/DashboardProjects";
-import { DashboardTopCharts } from "~/components/dashboard/dashboard-top-charts";
 import {
   ChartsSkeleton,
   ProjectsSkeleton,
   StatsSkeleton,
   TopChartsSkeleton,
 } from "~/components/custom/section-skeleton/section-skeleton";
+import { Spinner } from "~/components/custom/spinner/spinner";
+import { DashboardTopCharts } from "~/components/dashboard/dashboard-top-charts";
+import { DashboardCharts } from "~/components/dashboard/DashboardCharts";
+import { DashboardProjects } from "~/components/dashboard/DashboardProjects";
+import { DashboardStats } from "~/components/dashboard/DashboardStats";
+import { summariesQueryOptions } from "~/lib/dashboard/workspace-queries";
 
 export const Route = createFileRoute("/_dashboard/dashboard/")({
   validateSearch: z.object({

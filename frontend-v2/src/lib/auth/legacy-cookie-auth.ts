@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
-import { getRequest } from "@tanstack/react-start/server";
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 
 import { User } from "~/types";
 
@@ -50,4 +50,3 @@ export const getAuthState = createServerFn({
     authenticated: hasCookie(request),
   };
 });
-

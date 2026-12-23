@@ -9,9 +9,10 @@ import {
   Tooltip as RechartsTooltip,
 } from "recharts";
 
-import { EmptyChartWrapper } from "./EmptyChartWrapper";
+import { convertSecondsToHoursAndMinutes } from "~/lib/utils";
 import { DailyAverage, SummariesResponse } from "~/types";
-import { cn, convertSecondsToHoursAndMinutes } from "~/lib/utils";
+
+import { EmptyChartWrapper } from "./EmptyChartWrapper";
 
 export interface WPieChartDataItem {
   name: string;

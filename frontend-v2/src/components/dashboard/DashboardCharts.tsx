@@ -1,7 +1,8 @@
-import { SummariesApiResponse } from "~/types";
-import { WBarChart } from "../charts/WBarChart";
 import { makePieChartDataFromRawApiResponse } from "~/lib/utils";
+import { SummariesApiResponse } from "~/types";
+
 import { ActivityCategoriesChart } from "../charts/ActivityCategoriesChart";
+import { WBarChart } from "../charts/WBarChart";
 import { WeekdaysBarChart } from "../charts/WeekdaysBarChart";
 
 interface DashboardChartsProps {

@@ -5,13 +5,6 @@ import { COLORS } from "~/lib/constants";
 import { cn, convertSecondsToHoursAndMinutes } from "~/lib/utils";
 import type { LeaderboardApiResponse } from "~/types";
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "../ui/tooltip";
-
 function getLanguageColor(language: string): string {
   return COLORS.languages?.[language] ?? "#6b7280";
 }
@@ -187,7 +180,11 @@ export function LeaderBoardTableV2({
 
       <div className="space-y-3 md:hidden">
         {leaderboard.map((leader) => (
-          <LeaderboardCard key={leader.rank} leader={leader} pathname={pathname} />
+          <LeaderboardCard
+            key={leader.rank}
+            leader={leader}
+            pathname={pathname}
+          />
         ))}
       </div>
 
@@ -226,7 +223,9 @@ export function LeaderBoardTableV2({
                         <span className="text-base">#1</span>
                       </div>
                     ) : (
-                      <span className="font-medium text-base">#{leader.rank}</span>
+                      <span className="font-medium text-base">
+                        #{leader.rank}
+                      </span>
                     )}
                   </div>
                 </td>
@@ -258,7 +257,9 @@ export function LeaderBoardTableV2({
                       <LeaderboardLanguageBadge
                         key={lang.name}
                         language={lang.name}
-                        time={convertSecondsToHoursAndMinutes(lang.total_seconds)}
+                        time={convertSecondsToHoursAndMinutes(
+                          lang.total_seconds
+                        )}
                         pathname={pathname}
                       />
                     ))}

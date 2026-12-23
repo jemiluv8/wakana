@@ -1,5 +1,5 @@
-import * as React from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "~/components/ui/button";
@@ -11,7 +11,12 @@ import type { UserProfile } from "~/types";
 
 type ProfileFormValues = Pick<
   UserProfile,
-  "name" | "username" | "bio" | "github_handle" | "twitter_handle" | "linked_in_handle"
+  | "name"
+  | "username"
+  | "bio"
+  | "github_handle"
+  | "twitter_handle"
+  | "linked_in_handle"
 >;
 
 export function ProfileForm({ user }: { user: UserProfile }) {
@@ -43,12 +48,15 @@ export function ProfileForm({ user }: { user: UserProfile }) {
         body: JSON.stringify(form),
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["settings", "profile"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["settings", "profile"],
+      });
       toast.success("Profile saved");
     },
     onError: (error) => {
       toast.error("Failed to save profile", {
-        description: error instanceof Error ? error.message : "Something went wrong",
+        description:
+          error instanceof Error ? error.message : "Something went wrong",
       });
     },
   });
@@ -79,7 +87,9 @@ export function ProfileForm({ user }: { user: UserProfile }) {
           value={form.name}
           onChange={(e) => setField("name", e.target.value)}
         />
-        <p className="text-sm text-muted-foreground">This is your public display name.</p>
+        <p className="text-sm text-muted-foreground">
+          This is your public display name.
+        </p>
       </div>
 
       <div className="space-y-2">
@@ -90,7 +100,9 @@ export function ProfileForm({ user }: { user: UserProfile }) {
           value={form.username}
           onChange={(e) => setField("username", e.target.value)}
         />
-        <p className="text-sm text-muted-foreground">This is your public username.</p>
+        <p className="text-sm text-muted-foreground">
+          This is your public username.
+        </p>
       </div>
 
       <div className="space-y-2">
@@ -158,4 +170,3 @@ export function ProfileForm({ user }: { user: UserProfile }) {
     </form>
   );
 }
-

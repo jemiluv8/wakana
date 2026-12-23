@@ -2,15 +2,15 @@ import { queryOptions } from "@tanstack/react-query";
 import { isNotFound, isRedirect } from "@tanstack/react-router";
 
 import {
+  getDashboardSummaries,
+  getProjectLanguages,
+} from "./summaries.functions";
+import {
   getClients,
   getInvoice,
   getInvoices,
   getProjects,
 } from "./workspace.functions";
-import {
-  getDashboardSummaries,
-  getProjectLanguages,
-} from "./summaries.functions";
 
 const queryDefaults = {
   staleTime: 10 * 60 * 1000,

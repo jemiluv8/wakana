@@ -3,11 +3,11 @@ import * as React from "react";
 import {
   AUTH_STORAGE_KEY,
   AUTH_VALIDATION_INTERVAL_MS,
-  clearStoredAuthSession,
   type AuthUser,
-  type StoredAuthSession,
+  clearStoredAuthSession,
   readStoredAuthSession,
   shouldValidateStoredAuthSession,
+  type StoredAuthSession,
   validateStoredAuthSession,
   writeStoredAuthSession,
 } from "~/lib/auth/storage";
@@ -56,38 +56,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const validateSession = React.useCallback(
-    async () => {
-      const session = readStoredAuthSession();
+  const validateSession = React.useCallback(async () => {
+    const session = readStoredAuthSession();
 
-      if (!session || pendingValidation.current?.token === session.token) {
-        return;
-      }
-      if (!shouldValidateStoredAuthSession(session)) {
-        return;
-      }
+    if (!session || pendingValidation.current?.token === session.token) {
+      return;
+    }
+    if (!shouldValidateStoredAuthSession(session)) {
+      return;
+    }
 
-      pendingValidation.current = session;
-      const result = await validateStoredAuthSession(session.token);
+    pendingValidation.current = session;
+    const result = await validateStoredAuthSession(session.token);
 
-      if (pendingValidation.current !== session) {
-        return;
-      }
-      pendingValidation.current = null;
+    if (pendingValidation.current !== session) {
+      return;
+    }
+    pendingValidation.current = null;
 
-      const currentSession = readStoredAuthSession();
-      if (currentSession?.token !== session.token) {
-        return;
-      }
+    const currentSession = readStoredAuthSession();
+    if (currentSession?.token !== session.token) {
+      return;
+    }
 
-      if (result === "unauthorized") {
-        clearSession();
-      } else if (result === "valid") {
-        writeStoredAuthSession({ ...currentSession, lastValidatedAt: Date.now() });
-      }
-    },
-    [clearSession]
-  );
+    if (result === "unauthorized") {
+      clearSession();
+    } else if (result === "valid") {
+      writeStoredAuthSession({
+        ...currentSession,
+        lastValidatedAt: Date.now(),
+      });
+    }
+  }, [clearSession]);
 
   React.useEffect(() => {
     const session = readStoredAuthSession();

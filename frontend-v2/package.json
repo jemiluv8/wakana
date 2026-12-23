@@ -8,8 +8,8 @@
     "build": "vite build && tsc --noEmit",
     "preview": "vite preview",
     "start": "node .amplify-hosting/compute/default/server.js",
-    "lint": "pnpx lint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "eslint . --ext .ts,.tsx",
+    "lint:fix": "pnpm lint --fix",
     "prettify": "prettier --write .",
     "type-check": "tsc --noEmit"
   },
@@ -69,6 +69,7 @@
   "devDependencies": {
     "@flydotio/dockerfile": "^0.5.7",
     "@tailwindcss/vite": "^4.2.2",
+    "@tanstack/eslint-plugin-start": "^0.1.1",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/lodash": "^4.17.0",
     "@types/node": "^22.5.4",
@@ -78,9 +79,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "autoprefixer": "^10.4.15",
     "eslint": "^8",
-    "eslint-config-next": "^15.0.3",
     "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-next": "^0.0.0",
     "eslint-plugin-prettier": "^5.2.1",
     "eslint-plugin-react": "^7.37.2",
     "eslint-plugin-react-hooks": "^5.0.0",

@@ -1,9 +1,12 @@
-import { Suspense } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { Suspense } from "react";
 
 import { ClientsList } from "~/components/clients/ClientsList";
 import { Spinner } from "~/components/custom/spinner/spinner";
-import { clientsQueryOptions, projectsQueryOptions } from "~/lib/dashboard/workspace-queries";
+import {
+  clientsQueryOptions,
+  projectsQueryOptions,
+} from "~/lib/dashboard/workspace-queries";
 
 export const Route = createFileRoute("/_dashboard/dashboard/clients")({
   loader: async ({ context: { queryClient } }) => {
@@ -17,7 +20,10 @@ export const Route = createFileRoute("/_dashboard/dashboard/clients")({
   head: () => ({
     meta: [
       { title: "Clients" },
-      { name: "description", content: "Wakana clients, manage your freelance clients." },
+      {
+        name: "description",
+        content: "Wakana clients, manage your freelance clients.",
+      },
     ],
   }),
   component: ClientsPage,

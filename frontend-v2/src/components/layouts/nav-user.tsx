@@ -6,11 +6,26 @@ import {
   User,
 } from "lucide-react";
 import { toast } from "sonner";
-import { SidebarMenu, useSidebar, SidebarMenuItem, SidebarMenuButton } from "../ui/sidebar";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { useAuth } from "~/lib/providers/auth-provider";
+
 import { logout } from "~/lib/auth/session.functions";
+import { useAuth } from "~/lib/providers/auth-provider";
+
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "../ui/sidebar";
 
 export function NavUser() {
   const { isMobile } = useSidebar();
@@ -103,7 +118,10 @@ export function NavUser() {
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="flex gap-2 cursor-pointer">
+            <DropdownMenuItem
+              onClick={handleLogout}
+              className="flex gap-2 cursor-pointer"
+            >
               <LogOut />
               Log out
             </DropdownMenuItem>

@@ -1,7 +1,12 @@
-import { ProjectCard } from "./ProjectCard";
 import { Link } from "@tanstack/react-router";
+
+import {
+  convertSecondsToHoursAndMinutes,
+  makePieChartDataFromRawApiResponse,
+} from "~/lib/utils";
 import { SummariesApiResponse } from "~/types";
-import { convertSecondsToHoursAndMinutes, makePieChartDataFromRawApiResponse } from "~/lib/utils";
+
+import { ProjectCard } from "./ProjectCard";
 
 interface DashboardProjectsProps {
   searchParams: Record<string, any>;

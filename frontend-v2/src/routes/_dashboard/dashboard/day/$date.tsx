@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
-import TimeTrackingVisualization from "~/components/day-dashboard/day";
 import { Spinner } from "~/components/custom/spinner/spinner";
+import TimeTrackingVisualization from "~/components/day-dashboard/day";
 import { apiFetch } from "~/lib/api";
 import { useAuth } from "~/lib/providers/auth-provider";
 import type { DurationData } from "~/types";

@@ -1,11 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Spinner } from "~/components/custom/spinner/spinner";
 import { ApiKeyCopier } from "~/components/settings/api-key-copier";
 import { KeystrokeTimeout } from "~/components/settings/keystroke-timeout";
 import { WakatimeIntegration } from "~/components/settings/wakatime-integration";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "~/components/ui/card";
 import { apiFetch } from "~/lib/api";
 import { useAuth } from "~/lib/providers/auth-provider";
 import type { UserProfile } from "~/types";
@@ -53,10 +59,14 @@ function RouteComponent() {
         <CardHeader>
           <CardTitle>Wakatime Integration - Api Key</CardTitle>
           <CardDescription>
-            Add your WakaTime api key to relay heartbeats to your WakaTime account.
+            Add your WakaTime api key to relay heartbeats to your WakaTime
+            account.
           </CardDescription>
           <p className="text-sm text-muted-foreground">
-            Current status: <span className="font-medium text-foreground">{integrationStatus}</span>
+            Current status:{" "}
+            <span className="font-medium text-foreground">
+              {integrationStatus}
+            </span>
           </p>
         </CardHeader>
         <CardContent>

@@ -1,7 +1,8 @@
 import { startOfDay } from "date-fns";
-import { SummariesApiResponse } from "~/types";
-import { useApiQuery } from "~/hooks/useApiQuery";
 import React from "react";
+
+import { useApiQuery } from "~/hooks/useApiQuery";
+import { SummariesApiResponse } from "~/types";
 
 export function CurrentWorkTime() {
   const url = React.useMemo(() => {
@@ -13,7 +14,7 @@ export function CurrentWorkTime() {
     })}`;
   }, []);
 
-  const { data, isLoading } = useApiQuery<SummariesApiResponse>(url, {
+  const { data } = useApiQuery<SummariesApiResponse>(url, {
     refetchInterval: 20_000,
   });
 

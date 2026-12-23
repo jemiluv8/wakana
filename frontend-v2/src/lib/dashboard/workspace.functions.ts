@@ -10,16 +10,16 @@ export const getProjects = createServerFn({ method: "GET" })
   .validator(z.object({ q: z.string() }))
   .handler(({ data }) =>
     authenticatedGet<ProjectsApiResponse>(
-      `/v1/users/current/projects?${new URLSearchParams(data)}`,
-    ),
+      `/v1/users/current/projects?${new URLSearchParams(data)}`
+    )
   );
 
 export const getClients = createServerFn({ method: "GET" }).handler(() =>
-  authenticatedGet<{ data: Client[] }>("/v1/users/current/clients"),
+  authenticatedGet<{ data: Client[] }>("/v1/users/current/clients")
 );
 
 export const getInvoices = createServerFn({ method: "GET" }).handler(() =>
-  authenticatedGet<{ data: Invoice[] }>("/v1/users/current/invoices"),
+  authenticatedGet<{ data: Invoice[] }>("/v1/users/current/invoices")
 );
 
 export const getInvoice = createServerFn({ method: "GET" })
@@ -29,12 +29,12 @@ export const getInvoice = createServerFn({ method: "GET" })
         .string()
         .min(1)
         .refine((id) => id !== "." && id !== ".."),
-    }),
+    })
   )
   .handler(async ({ data: { id } }) => {
     try {
       return await authenticatedGet<{ data: Invoice }>(
-        `/v1/users/current/invoices/${encodeURIComponent(id)}`,
+        `/v1/users/current/invoices/${encodeURIComponent(id)}`
       );
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) throw notFound();

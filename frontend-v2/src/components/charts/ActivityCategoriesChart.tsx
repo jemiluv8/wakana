@@ -6,12 +6,13 @@ import {
   XAxis,
 } from "recharts";
 
+import { COLORS } from "~/lib/constants";
+import { makeCategorySummaryData } from "~/lib/utils";
+import { SummariesResponse } from "~/types";
+
 import { ActivityCategoriesSummaryChart } from "./ActivityCategoriesSummaryChart";
 import { EmptyChartWrapper } from "./EmptyChartWrapper";
 import { StackedTooltipContentForCategories } from "./StackedTooltipContent";
-import { SummariesResponse } from "~/types";
-import { COLORS } from "~/lib/constants";
-import { makeCategorySummaryData } from "~/lib/utils";
 import { X_AXIS_STYLE } from "./utils";
 
 export interface iProps {

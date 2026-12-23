@@ -6,9 +6,9 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 
-import { NotFound } from "~/components/NotFound";
 import { Spinner } from "~/components/custom/spinner/spinner";
 import { InvoiceManager } from "~/components/invoices/invoice-manager";
+import { NotFound } from "~/components/NotFound";
 import {
   invoiceQueryOptions,
   invoicesQueryOptions,
@@ -63,7 +63,7 @@ function InvoiceDetailPage() {
           (current) =>
             current && {
               data: current.data.filter((invoice) => invoice.id !== id),
-            },
+            }
         );
         queryClient.removeQueries({ queryKey: options.queryKey, exact: true });
         void navigate({ to: "/dashboard/invoices" });
@@ -75,9 +75,9 @@ function InvoiceDetailPage() {
           (current) =>
             current && {
               data: current.data.map((item) =>
-                item.id === id ? invoice : item,
+                item.id === id ? invoice : item
               ),
-            },
+            }
         );
         void query.refetch();
       }}

@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { SettingsNavigation } from "~/components/settings/settings-navigation";
 import { DashboardLayout } from "~/components/layouts/dashboard-layout";
+import { SettingsNavigation } from "~/components/settings/settings-navigation";
 
 export const Route = createFileRoute("/settings")({
   component: RouteComponent,

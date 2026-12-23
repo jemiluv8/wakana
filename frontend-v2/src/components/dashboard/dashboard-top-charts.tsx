@@ -1,9 +1,8 @@
-import DeveloperActivityChart from "../custom/developer-activity-chart-v2";
-
 import { SummariesApiResponse } from "~/types";
-import { WGaugeChart } from "../charts/WGaugeChart";
-import { DailyCodingSummaryOverTime } from "../charts/DailyCodingSummaryOverTime";
 
+import { DailyCodingSummaryOverTime } from "../charts/DailyCodingSummaryOverTime";
+import { WGaugeChart } from "../charts/WGaugeChart";
+import DeveloperActivityChart from "../custom/developer-activity-chart-v2";
 
 interface DashboardTopChartsProps {
   searchParams: Record<string, any>;

@@ -6,11 +6,12 @@ import {
   XAxis,
 } from "recharts";
 
-import { EmptyChartWrapper } from "./EmptyChartWrapper";
-import { StackedTooltipContent } from "./StackedTooltipContent";
-import { SummariesResponse } from "~/types";
 import { COLORS } from "~/lib/constants";
 import { makeCategorySummaryDataForWeekdays } from "~/lib/utils";
+import { SummariesResponse } from "~/types";
+
+import { EmptyChartWrapper } from "./EmptyChartWrapper";
+import { StackedTooltipContent } from "./StackedTooltipContent";
 import { X_AXIS_STYLE } from "./utils";
 
 export interface iProps {

@@ -9,10 +9,15 @@ import { ScaleBand, ScaleLinear } from "d3-scale";
 import { BarChart2, BarChartHorizontal } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
+import { useMediaQuery } from "~/hooks/use-media-query";
+import {
+  convertSecondsToHoursAndMinutes,
+  getEntityColor,
+  getMachineColor,
+} from "~/lib/utils";
+
 import { Button } from "../ui/button";
 import { EmptyChartWrapper } from "./EmptyChartWrapper";
-import { convertSecondsToHoursAndMinutes, getEntityColor, getMachineColor } from "~/lib/utils";
-import { useMediaQuery } from "~/hooks/use-media-query";
 
 export interface WBarChartDataItem {
   key: string;
@@ -174,8 +179,7 @@ function WBarChartComponent({
       });
     }
   }, [sortedData, width, orientation, margin.left, margin.right]) as
-    | ScaleBand<string>
-    | ScaleLinear<number, number>;
+    ScaleBand<string> | ScaleLinear<number, number>;
 
   const yScale = useMemo(() => {
     if (orientation === "vertical") {
@@ -192,8 +196,7 @@ function WBarChartComponent({
       });
     }
   }, [sortedData, height, orientation, margin.bottom, margin.top]) as
-    | ScaleLinear<number, number>
-    | ScaleBand<string>;
+    ScaleLinear<number, number> | ScaleBand<string>;
 
   // Color scale for legend
   const colorScale = scaleOrdinal<string, string>({

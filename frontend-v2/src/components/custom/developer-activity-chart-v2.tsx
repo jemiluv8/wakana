@@ -1,5 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import { convertSecondsToHoursAndMinutes } from "~/lib/utils";
 
 interface DeveloperActivityChartProps {
@@ -32,10 +33,10 @@ export default function DeveloperActivityChart({
   const chartRef = useRef<HTMLDivElement>(null);
 
   const readTime = convertSecondsToHoursAndMinutes(
-    ((100 - writePercentage) / 100) * totalSeconds,
+    ((100 - writePercentage) / 100) * totalSeconds
   );
   const writeTime = convertSecondsToHoursAndMinutes(
-    (writePercentage / 100) * totalSeconds,
+    (writePercentage / 100) * totalSeconds
   );
   const readPercentage = 100 - writePercentage;
 
@@ -88,7 +89,7 @@ export default function DeveloperActivityChart({
         });
       }
     },
-    [writePercentage, readPercentage, center],
+    [writePercentage, readPercentage, center]
   );
 
   const handleMouseLeave = useCallback(() => {
@@ -100,7 +101,10 @@ export default function DeveloperActivityChart({
       className={`box-content flex flex-col items-center justify-center pb-6 ${className}`}
       style={{ height: "190px", width: "100%" }}
     >
-      <div className="relative top-[5%] flex flex-col items-center justify-center" ref={chartRef}>
+      <div
+        className="relative top-[5%] flex flex-col items-center justify-center"
+        ref={chartRef}
+      >
         <div className="relative" style={{ width: size, height: size }}>
           <svg
             width={size}

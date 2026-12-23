@@ -1,7 +1,7 @@
 import truncate from "lodash/truncate";
 import { LucideCopy } from "lucide-react";
-
 import { toast } from "sonner";
+
 import { SummariesResponse } from "~/types";
 
 export interface iProps {
@@ -59,7 +59,7 @@ function TableRow({
 export function ProjectFiles({ data, title, field, showCopy = false }: iProps) {
   const entities = data.reduce((prev: any[], curr) => {
     const newEntities = curr[field].filter(
-      (entity: any) => !prev.some((existing) => existing.name === entity.name),
+      (entity: any) => !prev.some((existing) => existing.name === entity.name)
     );
     return [...prev, ...newEntities];
   }, []);

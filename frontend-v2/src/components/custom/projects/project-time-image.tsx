@@ -1,6 +1,7 @@
-import { useAuth } from "~/lib/providers/auth-provider";
-import { Project } from "./projects-table";
 import { VITE_PUBLIC_API_URL } from "~/config";
+import { useAuth } from "~/lib/providers/auth-provider";
+
+import { Project } from "./projects-table";
 
 export function ProjectTimeImage({ project }: { project: Project }) {
   const { user, token } = useAuth();

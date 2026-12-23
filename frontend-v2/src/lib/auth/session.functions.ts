@@ -5,31 +5,42 @@ import { z } from "zod";
 
 import { apiFetch } from "~/lib/api";
 
-import { clearSessionCookie, readSessionToken, setSessionCookie } from "./session.server";
+import {
+  clearSessionCookie,
+  readSessionToken,
+  setSessionCookie,
+} from "./session.server";
 import type { StoredAuthSession } from "./storage";
 
 type LoginSession = Pick<StoredAuthSession, "token" | "user">;
 
-export const requireSessionCookie = createServerFn({ method: "GET" }).handler(() => {
-  setResponseHeader("Cache-Control", "no-store");
-  if (!readSessionToken()) {
-    throw redirect({ to: "/auth/login" });
+export const requireSessionCookie = createServerFn({ method: "GET" }).handler(
+  () => {
+    setResponseHeader("Cache-Control", "no-store");
+    if (!readSessionToken()) {
+      throw redirect({ to: "/auth/login" });
+    }
   }
-});
+);
 
 export const verifyOtp = createServerFn({ method: "POST" })
-  .validator(z.object({
-    email: z.email(),
-    otp: z.string().regex(/^[0-9]{6}$/),
-    code_verifier: z.string().min(1),
-  }))
+  .validator(
+    z.object({
+      email: z.email(),
+      otp: z.string().regex(/^[0-9]{6}$/),
+      code_verifier: z.string().min(1),
+    })
+  )
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
-    const response = await apiFetch<{ data: LoginSession }>("/v1/auth/otp/verify", {
-      method: "POST",
-      body: JSON.stringify(data),
-      redirect: "error",
-    });
+    const response = await apiFetch<{ data: LoginSession }>(
+      "/v1/auth/otp/verify",
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+        redirect: "error",
+      }
+    );
 
     if (!response.data?.token || !response.data.user) {
       throw new Error("The server did not return a session.");
