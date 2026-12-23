@@ -373,9 +373,9 @@ export function makeCategorySummaryDataForWeekdays(
   return [grouped, groupedTotals];
 }
 
-export function humanizeDate(dateString: string) {
+export function humanizeDate(dateString: string, asOf?: number) {
   const targetDate = new Date(dateString);
-  const now = dayjs();
+  const now = dayjs(asOf);
   const target = dayjs(targetDate);
   const diffDuration = dayjs.duration(target.diff(now));
   return diffDuration.humanize(true);

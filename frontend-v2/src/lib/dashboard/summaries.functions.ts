@@ -1,30 +1,37 @@
-import { redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { apiFetch } from "~/lib/api";
-import { readSessionToken } from "~/lib/auth/session.server";
-import { ApiError, type SummariesApiResponse } from "~/types";
+import { authenticatedGet } from "~/lib/auth/authenticated-api.server";
+import type { SummariesApiResponse } from "~/types";
+
+const summaryRange = z.object({ start: z.iso.date(), end: z.iso.date() });
+
+function readSummaries({
+  start,
+  end,
+  project,
+}: z.infer<typeof summaryRange> & { project?: string }) {
+  const search = new URLSearchParams({ start, end });
+  if (project !== undefined) search.set("project", project);
+
+  return authenticatedGet<SummariesApiResponse>(
+    `/v1/users/current/summaries?${search}`,
+  );
+}
 
 export const getDashboardSummaries = createServerFn({ method: "GET" })
-  .validator(z.object({ start: z.iso.date(), end: z.iso.date() }))
-  .handler(async ({ data }) => {
-    setResponseHeader("Cache-Control", "no-store");
-    const token = readSessionToken();
-    if (!token) {
-      throw redirect({ to: "/auth/login" });
-    }
+  .validator(summaryRange.extend({ project: z.string().optional() }))
+  .handler(({ data }) => readSummaries(data));
 
-    try {
-      return await apiFetch<SummariesApiResponse>(
-        `/v1/users/current/summaries?${new URLSearchParams(data)}`,
-        { headers: { token }, redirect: "error" },
-      );
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        throw redirect({ to: "/auth/login" });
-      }
-      throw error;
-    }
+export const getProjectLanguages = createServerFn({ method: "GET" })
+  .validator(summaryRange.extend({ project: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const summaries = await readSummaries(data);
+    return [
+      ...new Set(
+        summaries.data
+          .flatMap((day) => day.languages.map((language) => language.name))
+          .filter((name) => name.toLowerCase() !== "unknown"),
+      ),
+    ].slice(0, 5);
   });

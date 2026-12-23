@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { ClientOnly } from "@tanstack/react-router";
 import { Edit3 } from "lucide-react";
 
 import { Button } from "~/components/ui/button";
@@ -81,7 +82,9 @@ export function InvoicePreview({ data, onTogglePreview }: Props) {
                   Date
                 </div>
                 <div className="text-sm text-black">
-                  {format(new Date(data.created_at), "MMM dd, yyyy")}
+                  <ClientOnly fallback={data.created_at.slice(0, 10)}>
+                    {format(new Date(data.created_at), "MMM dd, yyyy")}
+                  </ClientOnly>
                 </div>
               </div>
             </div>

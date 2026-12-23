@@ -1,7 +1,6 @@
 import {
   Area,
   AreaChart,
-  Label,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -37,12 +36,11 @@ export function DailyCodingSummaryLineChart({ data }: iProps) {
         />
         <YAxis
           tickFormatter={convertSecondsToHours as any}
+          tick={{ fontSize: X_AXIS_STYLE.fontSize }}
           className="chart-x-axis"
           tickLine={true}
           axisLine={true}
-        >
-          <Label angle={-90} value="Hours" />
-        </YAxis>
+        />
         <Tooltip content={StackedTooltipContent as any} cursor={false} />
         <Area
           type="natural"

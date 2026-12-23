@@ -14,7 +14,6 @@ import { DefaultCatchBoundary } from "~/components/DefaultCatchBoundary";
 import { NotFound } from "~/components/NotFound";
 import { Toaster } from "~/components/ui/sonner";
 import { siteConfig } from "~/config/site";
-import { cn } from "~/lib/utils";
 import { AuthProvider } from "~/lib/providers/auth-provider";
 import { ThemeProvider } from "~/providers/theme-provider";
 import appCss from "~/styles/app.css?url";
@@ -63,14 +62,6 @@ export const Route = createRootRouteWithContext<{
         rel: "manifest",
         href: "/site.webmanifest",
       },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-      },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@300;400;500;600;700&display=swap",
-      },
     ],
   }),
 
@@ -98,12 +89,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
 
-      <body
-        className={cn(
-          "min-h-screen bg-background font-google-sans-flex antialiased text-foreground"
-        )}
-        style={{ fontFamily: "'Google Sans Flex', system-ui, sans-serif" }}
-      >
+      <body className="min-h-screen bg-background font-google-sans-flex antialiased text-foreground">
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

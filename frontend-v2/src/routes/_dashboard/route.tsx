@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_dashboard")({
   component: RootComponent,
 });
 
-export function RootComponent() {
+function RootComponent() {
   return (
     <DashboardLayout hasSessionCookie>
       <Outlet />

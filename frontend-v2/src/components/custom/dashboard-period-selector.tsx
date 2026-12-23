@@ -5,12 +5,15 @@ import { useNavigate } from "@tanstack/react-router";
 import React from "react";
 import { DateRange } from "react-day-picker";
 import { Button } from "../ui/button";
-import { Calendar } from "../ui/calendar";
 import { Link } from "@tanstack/react-router";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { buildQueryForRangeQuery, cn, DashboardRangeQuery, getSelectedPeriodLabel } from "~/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
+
+const Calendar = React.lazy(() =>
+  import("../ui/calendar").then(({ Calendar }) => ({ default: Calendar })),
+);
 
 export function DashboardPeriodSelector({
   searchParams,
@@ -168,13 +171,15 @@ export function DashboardPeriodSelectorV2({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
-          <Calendar
-            mode="range"
-            selected={dateRange}
-            onSelect={setDateRange as any}
-            disabled={(date: Date) => date > new Date()}
-            numberOfMonths={2}
-          />
+          <React.Suspense fallback={<div className="h-64 w-72" role="status">Loading calendar…</div>}>
+            <Calendar
+              mode="range"
+              selected={dateRange}
+              onSelect={setDateRange}
+              disabled={{ after: new Date() }}
+              numberOfMonths={2}
+            />
+          </React.Suspense>
           <div className="flex justify-end items-center px-2">
             <Button onClick={applyFilter} className="block w-full" size="sm">
               Apply

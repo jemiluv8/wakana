@@ -1,4 +1,4 @@
-import { truncate } from "lodash";
+import truncate from "lodash/truncate";
 import { LucideCopy } from "lucide-react";
 
 import { toast } from "sonner";
