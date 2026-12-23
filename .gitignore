@@ -11,6 +11,7 @@ config*.yml
 !testing/config.*.yml
 pkged.go
 package-lock.json
+!testing/e2e/package-lock.json
 node_modules
 tmp
 *log

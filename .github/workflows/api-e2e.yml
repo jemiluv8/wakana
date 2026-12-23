@@ -1,0 +1,56 @@
+name: API E2E
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  api-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.23.9'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '20.19.0'
+          cache: npm
+          cache-dependency-path: testing/e2e/package-lock.json
+
+      - name: Install PGlite
+        run: npm ci --prefix testing/e2e
+
+      - name: Run Go API E2E tests
+        env:
+          WAKANA_E2E_COVERAGE_DIR: ${{ runner.temp }}/api-e2e-coverage/counters
+        run: go test -tags=e2e -count=1 -v ./testing/e2e
+
+      - name: Generate coverage report
+        shell: bash
+        run: |
+          report_dir="$RUNNER_TEMP/api-e2e-coverage"
+          go tool covdata textfmt -i="$report_dir/counters" -o="$report_dir/coverage.out"
+          test -s "$report_dir/coverage.out"
+          sh testing/e2e/coverage-html.sh "$report_dir/coverage.out" "$report_dir/coverage.html"
+          go tool cover -func="$report_dir/coverage.out" > "$report_dir/coverage.txt"
+          total="$(awk '/^total:/ {print $NF}' "$report_dir/coverage.txt")"
+          test -n "$total"
+          printf '### API E2E coverage\n\n**%s** of Go statements covered. See the `api-e2e-coverage` artifact for the full report.\n' "$total" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-e2e-coverage
+          path: ${{ runner.temp }}/api-e2e-coverage/coverage.*
+          if-no-files-found: error
