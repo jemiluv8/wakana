@@ -75,7 +75,7 @@ func NewDurationFromHeartbeat(h *Heartbeat) *Duration {
 		Editor:          h.Editor,
 		OperatingSystem: h.OperatingSystem,
 		Machine:         h.Machine,
-		Category:        h.Category,
+		Category:        h.ActivityCategory(),
 		Branch:          h.Branch,
 		Entity:          h.Entity,
 		NumHeartbeats:   1,

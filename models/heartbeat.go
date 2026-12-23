@@ -58,6 +58,22 @@ func (h *Heartbeat) Augment(languageMappings map[string]string) {
 	}
 }
 
+// ActivityCategory resolves omitted categories when reading both new and stored heartbeats.
+func (h *Heartbeat) ActivityCategory() string {
+	if category := strings.ToLower(strings.TrimSpace(h.Category)); category != "" {
+		return category
+	}
+
+	switch strings.ToLower(h.Type) {
+	case "file", "app":
+		return "coding"
+	case "url", "domain":
+		return "browsing"
+	default:
+		return ""
+	}
+}
+
 func (h *Heartbeat) GetKey(t uint8) (key string) {
 	switch t {
 	case SummaryProject:
@@ -75,7 +91,7 @@ func (h *Heartbeat) GetKey(t uint8) (key string) {
 	case SummaryEntity:
 		key = h.Entity
 	case SummaryCategory:
-		key = h.Category
+		key = h.ActivityCategory()
 	}
 
 	if key == "" {
