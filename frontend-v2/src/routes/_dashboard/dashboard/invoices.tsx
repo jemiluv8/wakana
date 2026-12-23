@@ -7,6 +7,8 @@ import { Spinner } from "~/components/custom/spinner/spinner";
 import { Button } from "~/components/ui/button";
 
 export const Route = createFileRoute("/_dashboard/dashboard/invoices")({
+  ssr: "data-only",
+  pendingComponent: Spinner,
   head: () => ({
     meta: [
       { title: "Invoices" },

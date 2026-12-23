@@ -10,19 +10,19 @@ import { AppSidebar } from "./app-sidebar";
 
 export function DashboardLayout({
   children,
-  serverAuthenticated = false,
+  hasSessionCookie = false,
 }: {
   children: ReactNode;
-  serverAuthenticated?: boolean;
+  hasSessionCookie?: boolean;
 }) {
   const { hydrated, isAuthenticated } = useAuth();
   const defaultOpen = true;
 
-  if (!hydrated && !serverAuthenticated) {
+  if (!hasSessionCookie && !hydrated) {
     return <Spinner />;
   }
 
-  if (hydrated && !isAuthenticated) {
+  if (!hasSessionCookie && !isAuthenticated) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
         <h1 className="text-2xl font-semibold">Not authorized</h1>

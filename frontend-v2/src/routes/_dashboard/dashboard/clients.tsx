@@ -5,6 +5,8 @@ import { ClientsList } from "~/components/clients/ClientsList";
 import { Spinner } from "~/components/custom/spinner/spinner";
 
 export const Route = createFileRoute("/_dashboard/dashboard/clients")({
+  ssr: "data-only",
+  pendingComponent: Spinner,
   head: () => ({
     meta: [
       { title: "Clients" },

@@ -1,20 +1,17 @@
-import { createFileRoute, Outlet, useMatch } from "@tanstack/react-router";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { DashboardLayout } from "~/components/layouts/dashboard-layout";
+import { requireSessionCookie } from "~/lib/auth/session.functions";
 
 export const Route = createFileRoute("/_dashboard")({
+  beforeLoad: () => requireSessionCookie(),
+  headers: () => ({ "Cache-Control": "no-store" }),
   component: RootComponent,
 });
 
 export function RootComponent() {
-  const dashboardLoaded = useMatch({
-    from: "/_dashboard/dashboard/",
-    shouldThrow: false,
-    select: (match) => Boolean(match.loaderData),
-  });
-
   return (
-    <DashboardLayout serverAuthenticated={dashboardLoaded}>
+    <DashboardLayout hasSessionCookie>
       <Outlet />
     </DashboardLayout>
   );

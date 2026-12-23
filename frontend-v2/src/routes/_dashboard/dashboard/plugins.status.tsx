@@ -66,14 +66,14 @@ function PluginStatusCard({ agent }: { agent: PluginUserAgent }) {
 }
 
 function PluginStatusList() {
-  const { user } = useAuth();
+  const { hydrated, user } = useAuth();
   const query = useQuery({
     queryKey: ["plugin-status", user?.id ?? null],
     queryFn: () => apiFetch<PluginStatusResponse>("/v1/users/current/user-agents"),
     enabled: Boolean(user),
   });
 
-  if (query.isLoading) {
+  if (!hydrated || query.isLoading) {
     return <PluginStatusSkeleton />;
   }
 
