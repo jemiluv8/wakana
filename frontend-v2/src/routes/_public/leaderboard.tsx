@@ -48,7 +48,11 @@ function RouteComponent() {
 
   return (
     <div className="mx-auto w-full max-w-7xl py-12 px-4 sm:px-6 lg:px-8">
-      <LeaderBoardTableV2 title="Top Coders" data={data} searchParams={search} />
+      <LeaderBoardTableV2
+        title="Top Coders"
+        data={data}
+        searchParams={search}
+      />
     </div>
   );
 }

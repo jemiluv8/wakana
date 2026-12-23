@@ -1,7 +1,8 @@
 import { Clock, Code, GitBranch } from "lucide-react";
 
-import { SummariesApiResponse } from "~/types";
 import { convertSecondsToHoursAndMinutes } from "~/lib/utils";
+import { SummariesApiResponse } from "~/types";
+
 import { Card, CardContent } from "../ui/card";
 import { DashboardPeriodSelectorV2 } from "./dashboard-period-selector";
 

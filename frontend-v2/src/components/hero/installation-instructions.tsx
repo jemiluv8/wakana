@@ -27,8 +27,11 @@ export default function InstallationInstructions() {
                 Locate the{" "}
                 <code className="px-1 py-0.5 rounded">~/.wakatime.cfg</code>{" "}
                 file on your computer. This is usually located in your root
-                folder. On windows you might have to show hidden files to see
-                it <code className="px-1 py-0.5 rounded">(Windows: %USERPROFILE%\\.wakatime.cfg)</code>.
+                folder. On windows you might have to show hidden files to see it{" "}
+                <code className="px-1 py-0.5 rounded">
+                  (Windows: %USERPROFILE%\\.wakatime.cfg)
+                </code>
+                .
               </li>
               <li className="text-lg">
                 Update it with the API key you get in your Wakana dashboard

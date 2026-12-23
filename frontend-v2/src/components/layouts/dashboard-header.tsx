@@ -1,6 +1,7 @@
-import capitalize from "lodash/capitalize";
 import { useLocation } from "@tanstack/react-router";
-import { SidebarTrigger } from "../ui/sidebar";
+import capitalize from "lodash/capitalize";
+
+import { CurrentWorkTime } from "../custom/current-work-time";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,7 +11,7 @@ import {
   BreadcrumbSeparator,
 } from "../ui/breadcrumb";
 import { Separator } from "../ui/separator";
-import { CurrentWorkTime } from "../custom/current-work-time";
+import { SidebarTrigger } from "../ui/sidebar";
 
 export function DashboardHeader() {
   const pathname = useLocation({

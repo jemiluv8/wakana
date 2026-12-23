@@ -1,9 +1,9 @@
-import { format } from "date-fns";
 import { ClientOnly } from "@tanstack/react-router";
+import { format } from "date-fns";
 import { Edit3 } from "lucide-react";
 
 import { Button } from "~/components/ui/button";
-import { cn, formatNumber, getHours } from "~/lib/utils";
+import { formatNumber, getHours } from "~/lib/utils";
 import type { Invoice } from "~/types";
 
 type Props = {
@@ -92,7 +92,9 @@ export function InvoicePreview({ data, onTogglePreview }: Props) {
 
           {data.heading ? (
             <div className="mb-8 rounded-lg bg-gray-50 p-4">
-              <div className="whitespace-pre-line text-black">{data.heading}</div>
+              <div className="whitespace-pre-line text-black">
+                {data.heading}
+              </div>
             </div>
           ) : null}
 

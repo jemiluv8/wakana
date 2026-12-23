@@ -1,17 +1,13 @@
-import * as React from "react";
-import { Save } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Save } from "lucide-react";
+import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { apiFetch } from "~/lib/api";
 
-export function KeystrokeTimeout({
-  initialValue,
-}: {
-  initialValue?: number;
-}) {
+export function KeystrokeTimeout({ initialValue }: { initialValue?: number }) {
   const queryClient = useQueryClient();
   const [value, setValue] = React.useState(initialValue ?? 0);
 
@@ -28,7 +24,9 @@ export function KeystrokeTimeout({
         }),
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["settings", "profile"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["settings", "profile"],
+      });
       toast.success("Keystroke timeout saved", {
         description:
           "Future summaries will use the new keystroke timeout value.",
@@ -36,7 +34,8 @@ export function KeystrokeTimeout({
     },
     onError: (error) => {
       toast.error("Error updating keystroke timeout", {
-        description: error instanceof Error ? error.message : "Something went wrong",
+        description:
+          error instanceof Error ? error.message : "Something went wrong",
       });
     },
   });
@@ -63,4 +62,3 @@ export function KeystrokeTimeout({
     </div>
   );
 }
-

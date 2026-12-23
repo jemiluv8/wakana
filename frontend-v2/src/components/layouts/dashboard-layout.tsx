@@ -5,8 +5,8 @@ import { Spinner } from "~/components/custom/spinner/spinner";
 import { useAuth } from "~/lib/providers/auth-provider";
 
 import { SidebarInset, SidebarProvider } from "../ui/sidebar";
-import { DashboardHeader } from "./dashboard-header";
 import { AppSidebar } from "./app-sidebar";
+import { DashboardHeader } from "./dashboard-header";
 
 export function DashboardLayout({
   children,

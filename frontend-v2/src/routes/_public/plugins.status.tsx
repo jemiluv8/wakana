@@ -1,6 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, Clock3, Loader2, Monitor, TriangleAlert } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock3,
+  Loader2,
+  Monitor,
+  TriangleAlert,
+} from "lucide-react";
 
 import { PluginStatusSkeleton } from "~/components/custom/section-skeleton/section-skeleton";
 import { apiFetch } from "~/lib/api";
@@ -58,7 +64,8 @@ function PluginStatusPage() {
   const { hydrated, token, user } = useAuth();
   const query = useQuery({
     queryKey: ["plugin-status", user?.id ?? null],
-    queryFn: () => apiFetch<PluginStatusResponse>("/v1/users/current/user-agents"),
+    queryFn: () =>
+      apiFetch<PluginStatusResponse>("/v1/users/current/user-agents"),
     enabled: hydrated && Boolean(token && user),
   });
 
@@ -128,9 +135,9 @@ function PluginStatusPage() {
             No plugin activity yet
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
-            We have not received any plugin activity for this account yet.
-            Check your plugin configuration, generate a little coding activity,
-            and come back once a client has had time to report in.
+            We have not received any plugin activity for this account yet. Check
+            your plugin configuration, generate a little coding activity, and
+            come back once a client has had time to report in.
           </p>
         </div>
       ) : (

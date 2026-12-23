@@ -7,9 +7,14 @@ import {
   YAxis,
 } from "recharts";
 
-import { StackedTooltipContent } from "./StackedTooltipContent";
+import {
+  convertSecondsToHours,
+  prepareDailyCodingData,
+  transparentize,
+} from "~/lib/utils";
 import { SummariesResponse } from "~/types";
-import { convertSecondsToHours, prepareDailyCodingData, transparentize } from "~/lib/utils";
+
+import { StackedTooltipContent } from "./StackedTooltipContent";
 import { X_AXIS_STYLE } from "./utils";
 
 export interface iProps {

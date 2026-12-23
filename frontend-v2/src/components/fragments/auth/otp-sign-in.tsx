@@ -7,18 +7,18 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { Icons } from "~/components/icons";
-import { Button, buttonVariants } from "~/components/ui/button";
+import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
 } from "~/components/ui/input-otp";
-import { useAuth } from "~/lib/providers/auth-provider";
 import { useApiMutation } from "~/hooks";
-import { PKCEGenerator, PKCEResult } from "~/lib/oauth/pkce";
-import { cn } from "~/lib/utils";
 import { verifyOtp } from "~/lib/auth/session.functions";
+import { PKCEGenerator, PKCEResult } from "~/lib/oauth/pkce";
+import { useAuth } from "~/lib/providers/auth-provider";
+import { cn } from "~/lib/utils";
 
 const formSchema = z.object({
   email: z.string().email(),
@@ -45,7 +45,7 @@ export function OTPSignIn({ className }: Props) {
 
   const { mutate: initiateOtpLogin, isPending } =
     useApiMutation<InitOtpResponse>("/v1/auth/otp/create", {
-      onSuccess: (data) => {
+      onSuccess: () => {
         setSent(true);
         setOtp("");
         setResendCountdown(120);
@@ -234,31 +234,30 @@ export function OTPSignIn({ className }: Props) {
           form.handleSubmit();
         }}
       >
-        <form.Field
-          name="email"
-          children={(field: any) => (
+        <form.Field name="email">
+          {(field) => (
             <div className="grid gap-1">
-            <Input
-              placeholder="Email address"
-              type="email"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(e) => field.handleChange(e.target.value)}
-              autoCapitalize="none"
-              autoComplete="email"
-              autoCorrect="off"
-              spellCheck={false}
-              className="h-12 px-4 text-base sm:text-[15px]"
-            />
+              <Input
+                placeholder="Email address"
+                type="email"
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+                autoCapitalize="none"
+                autoComplete="email"
+                autoCorrect="off"
+                spellCheck={false}
+                className="h-12 px-4 text-base sm:text-[15px]"
+              />
 
-            {field.state.meta.errors.length > 0 && (
-              <p className="px-1 text-xs text-destructive">
-                {field.state.meta.errors[0]?.message}
+              {field.state.meta.errors.length > 0 && (
+                <p className="px-1 text-xs text-destructive">
+                  {field.state.meta.errors[0]?.message}
                 </p>
               )}
             </div>
           )}
-        />
+        </form.Field>
 
         <input
           type="hidden"

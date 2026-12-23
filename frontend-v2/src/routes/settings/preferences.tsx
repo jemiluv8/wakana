@@ -2,8 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Spinner } from "~/components/custom/spinner/spinner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { UserPreferences } from "~/components/settings/user-preferences";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "~/components/ui/card";
 import { apiFetch } from "~/lib/api";
 import { useAuth } from "~/lib/providers/auth-provider";
 import type { UserProfile } from "~/types";

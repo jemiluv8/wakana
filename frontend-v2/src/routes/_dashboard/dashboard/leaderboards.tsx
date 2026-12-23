@@ -15,9 +15,7 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/_dashboard/dashboard/leaderboards")({
   validateSearch: searchSchema,
   head: () => ({
-    meta: [
-      { title: "Leaderboards" },
-    ],
+    meta: [{ title: "Leaderboards" }],
   }),
   component: LeaderboardsPage,
 });
@@ -30,7 +28,9 @@ function LeaderboardsPage() {
   const query = useQuery({
     queryKey: ["leaderboard", user?.id ?? null, language ?? null],
     queryFn: () => {
-      const suffix = language ? `?language=${encodeURIComponent(language)}` : "";
+      const suffix = language
+        ? `?language=${encodeURIComponent(language)}`
+        : "";
       return apiFetch<LeaderboardApiResponse>(`/v1/leaders${suffix}`);
     },
     enabled: hydrated && Boolean(token && user),

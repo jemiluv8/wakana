@@ -1,9 +1,8 @@
-import { tanstackStart } from '@tanstack/react-start/plugin/vite'
-import { defineConfig } from 'vite'
-import viteReact from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
-import basicSsl from "@vitejs/plugin-basic-ssl"
+import { defineConfig } from "vite";
 
 export default defineConfig({
   server: {
@@ -14,7 +13,9 @@ export default defineConfig({
   },
   plugins: [
     // basicSsl(),
-    tailwindcss(), tanstackStart(), viteReact(),
-    nitro({ preset: 'aws_amplify' }),
+    tailwindcss(),
+    tanstackStart(),
+    viteReact(),
+    nitro({ preset: "aws_amplify" }),
   ],
-})
+});

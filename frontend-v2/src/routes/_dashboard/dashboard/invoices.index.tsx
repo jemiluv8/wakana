@@ -1,9 +1,9 @@
-import { useState, Suspense } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
+import { Suspense, useState } from "react";
 
-import { InvoicesList } from "~/components/invoices/InvoicesList";
 import { Spinner } from "~/components/custom/spinner/spinner";
+import { InvoicesList } from "~/components/invoices/InvoicesList";
 import { Button } from "~/components/ui/button";
 import {
   clientsQueryOptions,

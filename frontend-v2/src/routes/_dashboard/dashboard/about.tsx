@@ -30,10 +30,9 @@ function AboutPage() {
         </p>
 
         <p>
-          Unlike some of the open source alternatives, we aim for feature
-          parity with wakatime first and foremost. We start with a focus on
-          individual features and then proceed towards
-          enterprise/organizational features.
+          Unlike some of the open source alternatives, we aim for feature parity
+          with wakatime first and foremost. We start with a focus on individual
+          features and then proceed towards enterprise/organizational features.
         </p>
 
         <p>

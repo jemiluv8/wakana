@@ -1,6 +1,6 @@
-import * as React from "react";
-import { Pen, PenOff, Save } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Pen, PenOff, Save } from "lucide-react";
+import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "~/components/ui/button";
@@ -35,7 +35,9 @@ export function WakatimeIntegration() {
         });
       }
 
-      await queryClient.invalidateQueries({ queryKey: ["settings", "profile"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["settings", "profile"],
+      });
       setShowEditable(false);
       setApiKey("");
       toast.success("WakaTime integration saved");
@@ -65,7 +67,11 @@ export function WakatimeIntegration() {
         variant="outline"
         onClick={() => setShowEditable((current) => !current)}
       >
-        {showEditable ? <PenOff className="size-4" /> : <Pen className="size-4" />}
+        {showEditable ? (
+          <PenOff className="size-4" />
+        ) : (
+          <Pen className="size-4" />
+        )}
       </Button>
       {showEditable ? (
         <Button
@@ -85,4 +91,3 @@ export function WakatimeIntegration() {
     </div>
   );
 }
-

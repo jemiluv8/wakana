@@ -18,7 +18,11 @@ export type ProjectsApiResponse = {
   data: Project[];
 };
 
-export function ProjectsTable({ projects, asOf, summaryRange }: {
+export function ProjectsTable({
+  projects,
+  asOf,
+  summaryRange,
+}: {
   projects: Project[];
   asOf: number;
   summaryRange: { start: string; end: string };
@@ -51,7 +55,12 @@ export function ProjectsTable({ projects, asOf, summaryRange }: {
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {filteredProjects.map((p) => (
-          <ProjectListCard key={p.id} project={p} asOf={asOf} summaryRange={summaryRange} />
+          <ProjectListCard
+            key={p.id}
+            project={p}
+            asOf={asOf}
+            summaryRange={summaryRange}
+          />
         ))}
       </div>
       <div className="flex items-center justify-end space-x-2 py-4">

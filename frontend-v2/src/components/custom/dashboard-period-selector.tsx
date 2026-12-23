@@ -1,18 +1,36 @@
+import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { format, subDays } from "date-fns";
 import startCase from "lodash/startCase";
 import { CalendarIcon, Zap } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
 import React from "react";
 import { DateRange } from "react-day-picker";
+
+import {
+  buildQueryForRangeQuery,
+  cn,
+  DashboardRangeQuery,
+  getSelectedPeriodLabel,
+} from "~/lib/utils";
+
 import { Button } from "../ui/button";
-import { Link } from "@tanstack/react-router";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { buildQueryForRangeQuery, cn, DashboardRangeQuery, getSelectedPeriodLabel } from "~/lib/utils";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 
 const Calendar = React.lazy(() =>
-  import("../ui/calendar").then(({ Calendar }) => ({ default: Calendar })),
+  import("../ui/calendar").then(({ Calendar }) => ({ default: Calendar }))
 );
 
 export function DashboardPeriodSelector({
@@ -88,7 +106,7 @@ export function DashboardPeriodSelectorV2({
       const start = format(dateRange.from, "yyyy-MM-dd");
       const end = format(dateRange.to, "yyyy-MM-dd");
       const route = `${baseUrl}?start=${start}&end=${end}`;
-      navigate({ to: route })
+      navigate({ to: route });
     }
   }, [dateRange, navigate, baseUrl]);
 
@@ -171,7 +189,13 @@ export function DashboardPeriodSelectorV2({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
-          <React.Suspense fallback={<div className="h-64 w-72" role="status">Loading calendar…</div>}>
+          <React.Suspense
+            fallback={
+              <div className="h-64 w-72" role="status">
+                Loading calendar…
+              </div>
+            }
+          >
             <Calendar
               mode="range"
               selected={dateRange}

@@ -1,7 +1,6 @@
-import { useMemo, useState } from "react";
-
 import { format } from "date-fns";
 import { Eye, LucidePlusCircle, LucideTrash2, Save } from "lucide-react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { apiFetch } from "~/lib/api";
@@ -39,7 +38,7 @@ export function InvoiceManager({ asOf, data, onDeleted, onSaved }: Props) {
   const [tax, setTax] = useState(String(data.tax ?? ""));
   const [heading, setHeading] = useState(data.heading);
   const [finalMessage, setFinalMessage] = useState(data.final_message);
-  const [invoiceSummary, setInvoiceSummary] = useState(
+  const [invoiceSummary] = useState(
     data.invoice_summary ||
       `Invoice for the month of ${new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(asOf)}.`
   );
@@ -347,7 +346,8 @@ export function InvoiceManager({ asOf, data, onDeleted, onSaved }: Props) {
                       </td>
                       <td className="px-4 py-2 text-black">
                         {formatNumber(
-                          getHours(item.total_seconds) * data.client.hourly_rate,
+                          getHours(item.total_seconds) *
+                            data.client.hourly_rate,
                           {
                             style: "currency",
                             currency: data.client.currency,

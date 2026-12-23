@@ -2,6 +2,7 @@
 // import { SummariesApiResponse } from "@/lib/types";
 
 import { SummariesApiResponse } from "~/types";
+
 import DashboardStatsSummary from "../custom/dashboard-stats-summary";
 
 interface DashboardStatsProps {
@@ -9,9 +10,6 @@ interface DashboardStatsProps {
   data: SummariesApiResponse;
 }
 
-export function DashboardStats({
-  searchParams,
-  data,
-}: DashboardStatsProps) {
+export function DashboardStats({ searchParams, data }: DashboardStatsProps) {
   return <DashboardStatsSummary searchParams={searchParams} data={data} />;
 }

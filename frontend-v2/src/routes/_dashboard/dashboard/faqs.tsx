@@ -10,9 +10,7 @@ import { TOP_FAQS } from "~/lib/constants/faqs";
 
 export const Route = createFileRoute("/_dashboard/dashboard/faqs")({
   head: () => ({
-    meta: [
-      { title: "FAQs" },
-    ],
+    meta: [{ title: "FAQs" }],
   }),
   component: FaqPage,
 });

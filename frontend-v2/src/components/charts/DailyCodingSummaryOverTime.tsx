@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import {
@@ -10,11 +10,16 @@ import {
   XAxis,
 } from "recharts";
 
+import { SAMPLE_COLORS } from "~/lib/constants";
+import {
+  getUniqueProjects,
+  prepareDailyCodingData,
+  transparentize,
+} from "~/lib/utils";
+import { SummariesResponse } from "~/types";
+
 import { EmptyChartWrapper } from "./EmptyChartWrapper";
 import { StackedTooltipContent } from "./StackedTooltipContent";
-import { SummariesResponse } from "~/types";
-import { getUniqueProjects, prepareDailyCodingData, transparentize } from "~/lib/utils";
-import { SAMPLE_COLORS } from "~/lib/constants";
 import { X_AXIS_STYLE } from "./utils";
 
 const CustomBarShape = (props: any) => {
@@ -72,7 +77,7 @@ export interface iProps {
 }
 
 export function DailyCodingSummaryOverTimeComponent({ data }: iProps) {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
   // const router = useRouter();
   const { theme } = useTheme();
   const lineColor = theme === "dark" ? "#ffffff" : "#000";

@@ -1,8 +1,9 @@
+import { useAuth } from "~/lib/providers/auth-provider";
+
 import { FadeOnView } from "../custom/fade-on-view";
 import PublicFooter from "../fragments/sections/components/public-footer";
 import { MainHeader } from "./main-header";
 import { PublicMobileHeader } from "./public-mobile-header";
-import { useAuth } from "~/lib/providers/auth-provider";
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();

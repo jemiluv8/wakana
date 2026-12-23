@@ -17,8 +17,8 @@ interface ConfigDisplayProps {
 
 export function Installation({ className = "" }: ConfigDisplayProps) {
   const [copied, setCopied] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [apiKey, setApiKey] = useState("2df5863c-86ec-590b-a9d3-1755c28c39da");
+  const [loading] = useState(false);
+  const [apiKey] = useState("2df5863c-86ec-590b-a9d3-1755c28c39da");
 
   // const { session } = useSession();
 

@@ -3,13 +3,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { format, subDays } from "date-fns";
 import startCase from "lodash/startCase";
 import { z } from "zod";
+
 import { ActivityCategoriesChart } from "~/components/charts/ActivityCategoriesChart";
 import { DailyCodingSummaryLineChart } from "~/components/charts/DailyCodingSummaryLineChart";
 import { WBarChart } from "~/components/charts/WBarChart";
-import { Spinner } from "~/components/custom/spinner/spinner";
 import { DashboardPeriodSelector } from "~/components/custom/dashboard-period-selector";
 import FileActivityTreemapVisx from "~/components/custom/projects/file-activity-tree-map";
 import { ProjectFiles } from "~/components/custom/projects/project-files";
+import { Spinner } from "~/components/custom/spinner/spinner";
 import { VITE_PUBLIC_API_URL } from "~/config";
 import { summariesQueryOptions } from "~/lib/dashboard/workspace-queries";
 import { useAuth } from "~/lib/providers/auth-provider";
@@ -44,9 +45,7 @@ function RouteComponent() {
   const { id } = Route.useParams();
   const search = Route.useSearch();
   const range = Route.useLoaderData();
-  const { data: durationData } = useSuspenseQuery(
-    summariesQueryOptions(range),
-  );
+  const { data: durationData } = useSuspenseQuery(summariesQueryOptions(range));
   return (
     <main>
       <div className="flex items-center justify-between align-middle mb-4">
@@ -85,7 +84,7 @@ function RouteComponent() {
             title="Languages"
             data={makePieChartDataFromRawApiResponse(
               durationData.data,
-              "languages",
+              "languages"
             )}
             colorNamespace="languages"
             durationSubtitle="Languages used over the "
@@ -96,7 +95,7 @@ function RouteComponent() {
             title="Editors"
             data={makePieChartDataFromRawApiResponse(
               durationData.data,
-              "editors",
+              "editors"
             )}
             colorNamespace="editors"
             durationSubtitle="Editors used over the "

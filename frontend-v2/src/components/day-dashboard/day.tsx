@@ -1,13 +1,11 @@
-import type React from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
+import { useNavigate } from "@tanstack/react-router";
 import { Group } from "@visx/group";
 import { scaleLinear, scaleTime } from "@visx/scale";
 import { Bar, Line } from "@visx/shape";
 import { addDays, format, isToday, subDays } from "date-fns";
 import { startCase } from "lodash";
 import { ChevronLeft, ChevronRight, FileBarChart, X } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { COLORS } from "~/lib/constants";
 import { convertSecondsToHoursAndMinutes } from "~/lib/utils";
@@ -119,13 +117,7 @@ function ActivityModal({
   );
 }
 
-function DayHeader({
-  data,
-  totalTime,
-}: {
-  data: RawData;
-  totalTime: number;
-}) {
+function DayHeader({ data, totalTime }: { data: RawData; totalTime: number }) {
   const navigate = useNavigate();
 
   const totalHours = Math.floor(totalTime / 3600);
@@ -380,7 +372,9 @@ export default function TimeTrackingVisualization({
                     <text
                       x={x}
                       y={15}
-                      textAnchor={isEdge ? (index === 0 ? "start" : "end") : "middle"}
+                      textAnchor={
+                        isEdge ? (index === 0 ? "start" : "end") : "middle"
+                      }
                       fill="#6b7280"
                       fontSize={12}
                       fontFamily="monospace"
@@ -490,7 +484,9 @@ export default function TimeTrackingVisualization({
                 Duration:{" "}
                 {convertSecondsToHoursAndMinutes(tooltip.activity.duration)}
               </div>
-              {sliceBy !== "project" && <div>Project: {tooltip.activity.project}</div>}
+              {sliceBy !== "project" && (
+                <div>Project: {tooltip.activity.project}</div>
+              )}
             </div>
           )}
         </>

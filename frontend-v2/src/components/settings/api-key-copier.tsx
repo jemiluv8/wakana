@@ -1,6 +1,6 @@
-import * as React from "react";
-import { Copy, Eye, EyeOff, RefreshCcw } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Copy, Eye, EyeOff, RefreshCcw } from "lucide-react";
+import * as React from "react";
 import { toast } from "sonner";
 
 import { Button } from "~/components/ui/button";
@@ -23,17 +23,21 @@ export function ApiKeyCopier() {
   });
 
   const refreshMutation = useMutation({
-    mutationFn: () => apiFetch<ApiKeyResponse>("/v1/auth/api-key/refresh", { method: "POST" }),
-    onSuccess: async (response) => {
+    mutationFn: () =>
+      apiFetch<ApiKeyResponse>("/v1/auth/api-key/refresh", { method: "POST" }),
+    onSuccess: async () => {
       setMasked(false);
-      await queryClient.invalidateQueries({ queryKey: ["settings", "api-key"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["settings", "api-key"],
+      });
       toast.success("API key refreshed", {
         description: "Copy the new key into your editor configuration.",
       });
     },
     onError: (error) => {
       toast.error("Failed to refresh api key", {
-        description: error instanceof Error ? error.message : "Something went wrong",
+        description:
+          error instanceof Error ? error.message : "Something went wrong",
       });
     },
   });
@@ -83,7 +87,11 @@ export function ApiKeyCopier() {
         }}
         disabled={refreshMutation.isPending}
       >
-        <RefreshCcw className={refreshMutation.isPending ? "size-4 animate-spin" : "size-4"} />
+        <RefreshCcw
+          className={
+            refreshMutation.isPending ? "size-4 animate-spin" : "size-4"
+          }
+        />
       </Button>
       <Button
         type="button"
@@ -98,4 +106,3 @@ export function ApiKeyCopier() {
     </div>
   );
 }
-

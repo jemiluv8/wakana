@@ -15,7 +15,7 @@ function readSummaries({
   if (project !== undefined) search.set("project", project);
 
   return authenticatedGet<SummariesApiResponse>(
-    `/v1/users/current/summaries?${search}`,
+    `/v1/users/current/summaries?${search}`
   );
 }
 
@@ -31,7 +31,7 @@ export const getProjectLanguages = createServerFn({ method: "GET" })
       ...new Set(
         summaries.data
           .flatMap((day) => day.languages.map((language) => language.name))
-          .filter((name) => name.toLowerCase() !== "unknown"),
+          .filter((name) => name.toLowerCase() !== "unknown")
       ),
     ].slice(0, 5);
   });

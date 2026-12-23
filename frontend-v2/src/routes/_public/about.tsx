@@ -1,5 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowUpRight, Heart, History, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ArrowUpRight,
+  Heart,
+  History,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 
 const highlights = [
   {
@@ -82,8 +88,8 @@ function AboutPage() {
           <div className="mt-4 space-y-4 text-base leading-8 text-muted-foreground">
             <p>
               The project started with the same practical expectation users have
-              always had from WakaTime: point your plugin at an endpoint and
-              get reliable tracking.
+              always had from WakaTime: point your plugin at an endpoint and get
+              reliable tracking.
             </p>
             <p>
               From there, the rewrite focuses on clearer page structure, a more
@@ -104,8 +110,8 @@ function AboutPage() {
           </h3>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">
             The rewrite was sped up by the broader open source ecosystem around
-            WakaTime-compatible tooling, including projects that proved the
-            core workflow was worth building on.
+            WakaTime-compatible tooling, including projects that proved the core
+            workflow was worth building on.
           </p>
           <a
             href="https://github.com/muety/wakapi"

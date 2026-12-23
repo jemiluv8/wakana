@@ -1,11 +1,17 @@
-import { useMemo, useState } from "react";
-
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, MoreVertical, Plus, PencilLine, Trash2 } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  MoreVertical,
+  PencilLine,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { Badge } from "~/components/ui/badge";
 import { Icons } from "~/components/icons";
+import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
   DropdownMenu,
@@ -28,9 +34,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
-import { CURRENCIES } from "~/lib/constants/currencies";
 import { apiFetch } from "~/lib/api";
-import { clientsQueryOptions, projectsQueryOptions } from "~/lib/dashboard/workspace-queries";
+import { CURRENCIES } from "~/lib/constants/currencies";
+import {
+  clientsQueryOptions,
+  projectsQueryOptions,
+} from "~/lib/dashboard/workspace-queries";
 import { humanizeDate } from "~/lib/utils";
 import type { Client } from "~/types";
 
@@ -76,7 +85,10 @@ function ProjectMultiSelect({
   }, [filter, options]);
 
   const selectedLabels = value
-    .map((selected) => options.find((option) => option.value === selected)?.label ?? selected)
+    .map(
+      (selected) =>
+        options.find((option) => option.value === selected)?.label ?? selected
+    )
     .filter(Boolean);
 
   const toggle = (nextValue: string) => {
@@ -98,7 +110,11 @@ function ProjectMultiSelect({
           <div className="flex min-w-0 flex-1 flex-wrap gap-1 text-left">
             {selectedLabels.length ? (
               selectedLabels.map((label) => (
-                <Badge key={label} variant="secondary" className="max-w-full truncate">
+                <Badge
+                  key={label}
+                  variant="secondary"
+                  className="max-w-full truncate"
+                >
                   {label}
                 </Badge>
               ))
@@ -135,9 +151,13 @@ function ProjectMultiSelect({
                         : "border-border",
                     ].join(" ")}
                   >
-                    <Check className={`size-3.5 ${selected ? "opacity-100" : "opacity-0"}`} />
+                    <Check
+                      className={`size-3.5 ${selected ? "opacity-100" : "opacity-0"}`}
+                    />
                   </span>
-                  <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {option.label}
+                  </span>
                 </button>
               );
             })
@@ -168,7 +188,9 @@ function ProjectMultiSelect({
 
 export function ClientsList({ asOf }: { asOf: number }) {
   const queryClient = useQueryClient();
-  const { data: { data: clients } } = useSuspenseQuery(clientsQueryOptions);
+  const {
+    data: { data: clients },
+  } = useSuspenseQuery(clientsQueryOptions);
   const { data: projectsData } = useSuspenseQuery(projectsQueryOptions());
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState(false);
@@ -187,7 +209,9 @@ export function ClientsList({ asOf }: { asOf: number }) {
     }));
 
     return Array.from(
-      new Map([...existing, ...fromApi].map((project) => [project.value, project])).values()
+      new Map(
+        [...existing, ...fromApi].map((project) => [project.value, project])
+      ).values()
     );
   }, [form.projects, projectsData.data]);
 
@@ -253,10 +277,16 @@ export function ClientsList({ asOf }: { asOf: number }) {
           return;
         }
 
-        queryClient.setQueryData(clientsQueryOptions.queryKey, (current) =>
-          current && { data: current.data.map((client) =>
-            client.id === editing.id ? response.data ?? { ...client, ...payload } : client
-          ) },
+        queryClient.setQueryData(
+          clientsQueryOptions.queryKey,
+          (current) =>
+            current && {
+              data: current.data.map((client) =>
+                client.id === editing.id
+                  ? (response.data ?? { ...client, ...payload })
+                  : client
+              ),
+            }
         );
         toast.success("Client updated");
       } else {
@@ -279,8 +309,9 @@ export function ClientsList({ asOf }: { asOf: number }) {
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         };
-        queryClient.setQueryData(clientsQueryOptions.queryKey, (current) =>
-          current && { data: [nextClient, ...current.data] },
+        queryClient.setQueryData(
+          clientsQueryOptions.queryKey,
+          (current) => current && { data: [nextClient, ...current.data] }
         );
         toast.success("Client created");
       }
@@ -308,8 +339,12 @@ export function ClientsList({ asOf }: { asOf: number }) {
         return;
       }
 
-      queryClient.setQueryData(clientsQueryOptions.queryKey, (current) =>
-        current && { data: current.data.filter((item) => item.id !== client.id) },
+      queryClient.setQueryData(
+        clientsQueryOptions.queryKey,
+        (current) =>
+          current && {
+            data: current.data.filter((item) => item.id !== client.id),
+          }
       );
       toast.success("Client deleted");
     } finally {
@@ -326,7 +361,11 @@ export function ClientsList({ asOf }: { asOf: number }) {
           onChange={(event) => setFilter(event.target.value)}
           className="w-full md:max-w-md"
         />
-        <Button type="button" className="gap-2 whitespace-nowrap" onClick={openCreate}>
+        <Button
+          type="button"
+          className="gap-2 whitespace-nowrap"
+          onClick={openCreate}
+        >
           <Plus className="size-4" />
           New Client
         </Button>
@@ -355,8 +394,12 @@ export function ClientsList({ asOf }: { asOf: number }) {
                   </td>
                   <td className="p-3">{client.currency}</td>
                   <td className="p-3">{client.hourly_rate}</td>
-                  <td className="p-3">{humanizeDate(client.created_at, asOf)}</td>
-                  <td className="p-3">{humanizeDate(client.updated_at, asOf)}</td>
+                  <td className="p-3">
+                    {humanizeDate(client.created_at, asOf)}
+                  </td>
+                  <td className="p-3">
+                    {humanizeDate(client.updated_at, asOf)}
+                  </td>
                   <td className="p-3">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -434,7 +477,10 @@ export function ClientsList({ asOf }: { asOf: number }) {
                 <Input
                   value={form.name}
                   onChange={(event) =>
-                    setForm((current) => ({ ...current, name: event.target.value }))
+                    setForm((current) => ({
+                      ...current,
+                      name: event.target.value,
+                    }))
                   }
                 />
               </label>
@@ -495,7 +541,11 @@ export function ClientsList({ asOf }: { asOf: number }) {
               </label>
 
               <div className="flex justify-end gap-2 pt-2">
-                <Button variant="outline" onClick={closeModal} disabled={loading}>
+                <Button
+                  variant="outline"
+                  onClick={closeModal}
+                  disabled={loading}
+                >
                   Cancel
                 </Button>
                 <Button onClick={submit} disabled={loading}>

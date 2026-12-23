@@ -10,9 +10,10 @@ import {
   YAxis,
 } from "recharts";
 
-import { StackedTooltipContent } from "./StackedTooltipContent";
-import { GoalChartData } from "~/types";
 import { convertSecondsToHours } from "~/lib/utils";
+import { GoalChartData } from "~/types";
+
+import { StackedTooltipContent } from "./StackedTooltipContent";
 
 interface iProps {
   data: GoalChartData[];

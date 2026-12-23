@@ -69,7 +69,8 @@ function PluginStatusList() {
   const { hydrated, user } = useAuth();
   const query = useQuery({
     queryKey: ["plugin-status", user?.id ?? null],
-    queryFn: () => apiFetch<PluginStatusResponse>("/v1/users/current/user-agents"),
+    queryFn: () =>
+      apiFetch<PluginStatusResponse>("/v1/users/current/user-agents"),
     enabled: Boolean(user),
   });
 

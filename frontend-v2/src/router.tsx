@@ -13,7 +13,7 @@ export function getRouter() {
   const queryClient = new QueryClient();
   const auth: AuthContext = {
     userId: null,
-    authenticated: false
+    authenticated: false,
   };
 
   const router = createRouter({

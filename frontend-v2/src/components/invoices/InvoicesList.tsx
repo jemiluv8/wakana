@@ -1,9 +1,14 @@
-import { useState } from "react";
-
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { ClientOnly, Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { useNavigate, Link, ClientOnly } from "@tanstack/react-router";
-import { CalendarIcon, Eye, FilePenLine, MoreVertical, Plus, Trash2 } from "lucide-react";
+import {
+  CalendarIcon,
+  Eye,
+  FilePenLine,
+  MoreVertical,
+  Trash2,
+} from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Icons } from "~/components/icons";
@@ -17,12 +22,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "~/components/ui/popover";
 import { apiFetch } from "~/lib/api";
-import { clientsQueryOptions, invoiceQueryOptions, invoicesQueryOptions } from "~/lib/dashboard/workspace-queries";
+import {
+  clientsQueryOptions,
+  invoiceQueryOptions,
+  invoicesQueryOptions,
+} from "~/lib/dashboard/workspace-queries";
 import { convertSecondsToHours, formatNumber, humanizeDate } from "~/lib/utils";
-import type { Invoice } from "~/types";
-import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
 import { cn } from "~/lib/utils";
+import type { Invoice } from "~/types";
 
 type InvoicesListProps = {
   asOf: number;
@@ -30,7 +43,11 @@ type InvoicesListProps = {
   setCreateOpen: (open: boolean) => void;
 };
 
-export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListProps) {
+export function InvoicesList({
+  asOf,
+  createOpen,
+  setCreateOpen,
+}: InvoicesListProps) {
   const [filter, setFilter] = useState("");
   const [selectedClient, setSelectedClient] = useState("");
   const [startDate, setStartDate] = useState<Date | undefined>();
@@ -38,7 +55,9 @@ export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListPr
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const clientsQuery = useSuspenseQuery(clientsQueryOptions);
-  const { data: { data: invoiceRows } } = useSuspenseQuery(invoicesQueryOptions);
+  const {
+    data: { data: invoiceRows },
+  } = useSuspenseQuery(invoicesQueryOptions);
 
   const search = filter.toLowerCase();
   const invoices = invoiceRows.filter((invoice) => {
@@ -73,15 +92,20 @@ export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListPr
         method: "POST",
         body: JSON.stringify({
           client_id: selectedClient,
-          start_date: new Date(format(startDate, "yyyy-MM-dd") + "T00:00:00").toISOString(),
-          end_date: new Date(format(endDate, "yyyy-MM-dd") + "T23:59:59").toISOString(),
+          start_date: new Date(
+            format(startDate, "yyyy-MM-dd") + "T00:00:00"
+          ).toISOString(),
+          end_date: new Date(
+            format(endDate, "yyyy-MM-dd") + "T23:59:59"
+          ).toISOString(),
         }),
       }
     );
 
     toast.success("Invoice created successfully");
-    queryClient.setQueryData(invoicesQueryOptions.queryKey, (current) =>
-      current && { data: [response.data, ...current.data] },
+    queryClient.setQueryData(
+      invoicesQueryOptions.queryKey,
+      (current) => current && { data: [response.data, ...current.data] }
     );
     closeCreateModal();
     await navigate({
@@ -107,10 +131,17 @@ export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListPr
       return;
     }
 
-    queryClient.setQueryData(invoicesQueryOptions.queryKey, (current) =>
-      current && { data: current.data.filter((item) => item.id !== invoice.id) },
+    queryClient.setQueryData(
+      invoicesQueryOptions.queryKey,
+      (current) =>
+        current && {
+          data: current.data.filter((item) => item.id !== invoice.id),
+        }
     );
-    queryClient.removeQueries({ queryKey: invoiceQueryOptions(invoice.id).queryKey, exact: true });
+    queryClient.removeQueries({
+      queryKey: invoiceQueryOptions(invoice.id).queryKey,
+      exact: true,
+    });
     toast.success("Invoice deleted");
   };
 
@@ -145,12 +176,15 @@ export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListPr
                   (total, item) => total + item.total_seconds,
                   0
                 );
-                const amount = (totalSeconds / 3600) * invoice.client.hourly_rate;
+                const amount =
+                  (totalSeconds / 3600) * invoice.client.hourly_rate;
 
                 return (
                   <tr key={invoice.id} className="border-b border-border/60">
                     <td className="p-3">{invoice.client.name}</td>
-                    <td className="p-3">{convertSecondsToHours(totalSeconds)}</td>
+                    <td className="p-3">
+                      {convertSecondsToHours(totalSeconds)}
+                    </td>
                     <td className="p-3">
                       {formatNumber(amount, {
                         style: "currency",
@@ -159,14 +193,21 @@ export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListPr
                     </td>
                     <td className="p-3">{invoice.client.currency}</td>
                     <td className="p-3">
-                      <ClientOnly fallback={`${invoice.start_date.slice(0, 10)} - ${invoice.end_date.slice(0, 10)}`}>
+                      <ClientOnly
+                        fallback={`${invoice.start_date.slice(0, 10)} - ${invoice.end_date.slice(0, 10)}`}
+                      >
                         {format(new Date(invoice.start_date), "dd/MM/yyyy")} -{" "}
                         {format(new Date(invoice.end_date), "dd/MM/yyyy")}
                       </ClientOnly>
                     </td>
-                    <td className="p-3">{humanizeDate(invoice.created_at, asOf)}</td>
                     <td className="p-3">
-                      {humanizeDate(invoice.updated_at ?? invoice.created_at, asOf)}
+                      {humanizeDate(invoice.created_at, asOf)}
+                    </td>
+                    <td className="p-3">
+                      {humanizeDate(
+                        invoice.updated_at ?? invoice.created_at,
+                        asOf
+                      )}
                     </td>
                     <td className="p-3">
                       <DropdownMenu>
@@ -223,9 +264,7 @@ export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListPr
         </table>
       </div>
       <div className="flex items-center justify-end space-x-2 py-4">
-        <div className="flex-1 text-sm">
-          showing {invoices.length} results.
-        </div>
+        <div className="flex-1 text-sm">showing {invoices.length} results.</div>
         <div className="text-sm text-muted-foreground">
           {clientsQuery.data.data.length} clients available.
         </div>
@@ -281,7 +320,11 @@ export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListPr
                           !startDate && "text-muted-foreground"
                         )}
                       >
-                        {startDate ? format(startDate, "PPP") : <span>Pick a date</span>}
+                        {startDate ? (
+                          format(startDate, "PPP")
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
                         <CalendarIcon className="size-4 opacity-50" />
                       </Button>
                     </PopoverTrigger>
@@ -311,7 +354,11 @@ export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListPr
                           !endDate && "text-muted-foreground"
                         )}
                       >
-                        {endDate ? format(endDate, "PPP") : <span>Pick a date</span>}
+                        {endDate ? (
+                          format(endDate, "PPP")
+                        ) : (
+                          <span>Pick a date</span>
+                        )}
                         <CalendarIcon className="size-4 opacity-50" />
                       </Button>
                     </PopoverTrigger>
@@ -321,7 +368,8 @@ export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListPr
                         selected={endDate}
                         onSelect={setEndDate}
                         disabled={(date: Date) =>
-                          date > new Date() || (startDate ? date < startDate : false)
+                          date > new Date() ||
+                          (startDate ? date < startDate : false)
                         }
                       />
                     </PopoverContent>
@@ -330,7 +378,11 @@ export function InvoicesList({ asOf, createOpen, setCreateOpen }: InvoicesListPr
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <Button variant="outline" type="button" onClick={closeCreateModal}>
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={closeCreateModal}
+                >
                   Cancel
                 </Button>
                 <Button type="button" onClick={createInvoice}>

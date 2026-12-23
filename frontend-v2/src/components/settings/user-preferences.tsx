@@ -1,6 +1,6 @@
-import * as React from "react";
-import { Loader2 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
+import * as React from "react";
 import { toast } from "sonner";
 
 import { Label } from "~/components/ui/label";
@@ -8,10 +8,7 @@ import { Switch } from "~/components/ui/switch";
 import { apiFetch } from "~/lib/api";
 import type { UserProfile } from "~/types";
 
-type PreferenceKey =
-  | "hireable"
-  | "show_email_in_public"
-  | "public_leaderboard";
+type PreferenceKey = "hireable" | "show_email_in_public" | "public_leaderboard";
 
 export function UserPreferences({ user }: { user: UserProfile }) {
   const queryClient = useQueryClient();
@@ -20,7 +17,8 @@ export function UserPreferences({ user }: { user: UserProfile }) {
     show_email_in_public: user.show_email_in_public,
     public_leaderboard: user.public_leaderboard,
   });
-  const [pendingPreference, setPendingPreference] = React.useState<PreferenceKey | null>(null);
+  const [pendingPreference, setPendingPreference] =
+    React.useState<PreferenceKey | null>(null);
 
   React.useEffect(() => {
     setValues({
@@ -31,24 +29,21 @@ export function UserPreferences({ user }: { user: UserProfile }) {
   }, [user]);
 
   const savePreference = useMutation({
-    mutationFn: ({
-      key,
-      value,
-    }: {
-      key: PreferenceKey;
-      value: boolean;
-    }) =>
+    mutationFn: ({ key, value }: { key: PreferenceKey; value: boolean }) =>
       apiFetch<UserProfile>("/v1/profile", {
         method: "PUT",
         body: JSON.stringify({ [key]: value }),
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["settings", "profile"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["settings", "profile"],
+      });
       toast.success("Preference updated");
     },
     onError: (error) => {
       toast.error("Error updating preference", {
-        description: error instanceof Error ? error.message : "Something went wrong",
+        description:
+          error instanceof Error ? error.message : "Something went wrong",
       });
     },
     onSettled: () => {
@@ -75,7 +70,9 @@ export function UserPreferences({ user }: { user: UserProfile }) {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {pendingPreference === "hireable" ? <Loader2 className="size-4 animate-spin" /> : null}
+          {pendingPreference === "hireable" ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : null}
           <Switch
             id="hireable-badge"
             checked={values.hireable}
@@ -99,7 +96,9 @@ export function UserPreferences({ user }: { user: UserProfile }) {
           <Switch
             id="display-email"
             checked={values.show_email_in_public}
-            onCheckedChange={(checked) => toggle("show_email_in_public", checked)}
+            onCheckedChange={(checked) =>
+              toggle("show_email_in_public", checked)
+            }
             disabled={pendingPreference !== null}
           />
         </div>
@@ -127,4 +126,3 @@ export function UserPreferences({ user }: { user: UserProfile }) {
     </div>
   );
 }
-

@@ -1,8 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { formatDistance } from "date-fns";
 import startCase from "lodash/startCase";
 import truncate from "lodash/truncate";
-import { useQuery } from "@tanstack/react-query";
 import { useInView } from "react-intersection-observer";
 
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -19,7 +19,11 @@ interface ProjectData {
   created_at: string;
 }
 
-export default function ProjectListCard({ project, asOf, summaryRange }: {
+export default function ProjectListCard({
+  project,
+  asOf,
+  summaryRange,
+}: {
   project: ProjectData;
   asOf: number;
   summaryRange: { start: string; end: string };
@@ -62,7 +66,10 @@ export default function ProjectListCard({ project, asOf, summaryRange }: {
   };
 
   const displayName = startCase(truncate(project.name, { length: 20 }));
-  const { ref, inView } = useInView({ triggerOnce: true, fallbackInView: true });
+  const { ref, inView } = useInView({
+    triggerOnce: true,
+    fallbackInView: true,
+  });
   const languages = useQuery({
     ...projectLanguagesQueryOptions({ ...summaryRange, project: project.name }),
     enabled: inView,
@@ -109,8 +116,11 @@ export default function ProjectListCard({ project, asOf, summaryRange }: {
               <span className="text-foreground">
                 {languages.data?.length
                   ? languages.data.join(", ")
-                  : languages.isSuccess ? "No languages detected"
-                  : languages.isError ? "Languages unavailable" : "Loading languages…"}
+                  : languages.isSuccess
+                    ? "No languages detected"
+                    : languages.isError
+                      ? "Languages unavailable"
+                      : "Loading languages…"}
               </span>
             </div>
             <div className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between">

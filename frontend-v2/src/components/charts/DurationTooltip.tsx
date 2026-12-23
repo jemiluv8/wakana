@@ -1,7 +1,14 @@
 import { useSearch } from "@tanstack/react-router";
 import { CircleQuestionMarkIcon } from "lucide-react";
+
 import { getSelectedPeriodLabel } from "~/lib/utils";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
+
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "../ui/tooltip";
 
 interface iProps {
   title: string;

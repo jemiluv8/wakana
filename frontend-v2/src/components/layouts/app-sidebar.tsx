@@ -1,21 +1,29 @@
+import { Link } from "@tanstack/react-router";
 import {
   FolderGit2,
-  Goal,
   Info,
   LayoutDashboardIcon,
   Quote,
   Receipt,
   Settings2,
   SquareActivity,
-  TrendingUpIcon,
   Trophy,
   UsersIcon,
 } from "lucide-react";
 
-import { NavUser } from "./nav-user";
-import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter } from "../ui/sidebar";
-import { Link } from "@tanstack/react-router";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "../ui/sidebar";
 import { AppSidebarLogo } from "./app-sidebar-logo";
+import { NavUser } from "./nav-user";
 
 const SIMPLE_MENU_ITEMS = [
   {
