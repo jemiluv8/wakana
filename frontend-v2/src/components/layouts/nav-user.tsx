@@ -5,14 +5,14 @@ import {
   Settings2,
   User,
 } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { SidebarMenu, useSidebar, SidebarMenuItem, SidebarMenuButton } from "../ui/sidebar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { useAuth } from "~/lib/providers/auth-provider";
+import { logout } from "~/lib/auth/session.functions";
 
 export function NavUser() {
-  const navigate = useNavigate();
   const { isMobile } = useSidebar();
   const { user, clearSession } = useAuth();
 
@@ -23,12 +23,14 @@ export function NavUser() {
   const displayName =
     user.name || user.full_name || user.display_name || user.email;
 
-  const handleLogout = () => {
-    clearSession();
-    void navigate({
-      to: "/auth/login",
-      replace: true,
-    });
+  const handleLogout = async () => {
+    try {
+      await logout();
+      clearSession();
+      window.location.replace("/auth/login");
+    } catch {
+      toast.error("Unable to log out. Please try again.");
+    }
   };
 
   return (

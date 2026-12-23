@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import * as React from "react";
@@ -17,7 +18,7 @@ import { useAuth } from "~/lib/providers/auth-provider";
 import { useApiMutation } from "~/hooks";
 import { PKCEGenerator, PKCEResult } from "~/lib/oauth/pkce";
 import { cn } from "~/lib/utils";
-import type { AuthUser } from "~/lib/auth/storage";
+import { verifyOtp } from "~/lib/auth/session.functions";
 
 const formSchema = z.object({
   email: z.string().email(),
@@ -31,21 +32,11 @@ type InitOtpResponse = {
   message: string;
 };
 
-type AuthLoginResponse = {
-  message: string;
-  status: number;
-  data: {
-    token: string;
-    user: AuthUser;
-  };
-};
-
 export function OTPSignIn({ className }: Props) {
   const navigate = useNavigate();
   const { setSession } = useAuth();
   const [isSent, setSent] = React.useState(false);
   const [email, setEmail] = React.useState<string>();
-  const [isLoading, setIsLoading] = React.useState(false);
   const [pkce, setPKCE] = React.useState<PKCEResult>();
   const [otp, setOtp] = React.useState("");
   const [resendCountdown, setResendCountdown] = React.useState(120);
@@ -67,29 +58,16 @@ export function OTPSignIn({ className }: Props) {
       },
     });
 
-  const { mutate: verifyToken } = useApiMutation<AuthLoginResponse>(
-    "/v1/auth/otp/verify",
-    {
-      onSuccess: (data: AuthLoginResponse) => {
-        const token = data?.data?.token;
-        const user = data?.data?.user;
-
-        if (token && user) {
-          setSession({ token, user });
-        }
-
-        navigate({
-          to: "/dashboard",
-        });
-      },
-      onError: (error) => {
-        console.error("Failed:", error.message);
-        toast.error(error.message, {
-          description: "Failed to verify OTP",
-        });
-      },
-    }
-  );
+  const { mutate: verifyToken, isPending: isLoading } = useMutation({
+    mutationFn: verifyOtp,
+    onSuccess: (session) => {
+      setSession(session);
+      void navigate({ to: "/dashboard" });
+    },
+    onError: (error) => {
+      toast.error(error.message, { description: "Failed to verify OTP" });
+    },
+  });
 
   React.useEffect(() => {
     const generator = new PKCEGenerator();
@@ -127,29 +105,15 @@ export function OTPSignIn({ className }: Props) {
     },
   });
 
-  async function onComplete(otp: string) {
-    try {
-      setIsLoading(true);
-
-      if (!email || !pkce?.code_verifier) {
-        toast.error("Invalid OTP", {
-          description: "Please check your OTP and try again.",
-        });
-        return;
-      }
-
-      verifyToken({
-        body: {
-          email,
-          otp,
-          code_verifier: pkce.code_verifier,
-        },
+  function onComplete(otp: string) {
+    if (!email || !pkce?.code_verifier) {
+      toast.error("Invalid OTP", {
+        description: "Please check your OTP and try again.",
       });
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsLoading(false);
+      return;
     }
+
+    verifyToken({ data: { email, otp, code_verifier: pkce.code_verifier } });
   }
 
   const formatCountdown = (seconds: number) => {

@@ -8,15 +8,21 @@ import { SidebarInset, SidebarProvider } from "../ui/sidebar";
 import { DashboardHeader } from "./dashboard-header";
 import { AppSidebar } from "./app-sidebar";
 
-export function DashboardLayout({ children }: { children: ReactNode }) {
+export function DashboardLayout({
+  children,
+  serverAuthenticated = false,
+}: {
+  children: ReactNode;
+  serverAuthenticated?: boolean;
+}) {
   const { hydrated, isAuthenticated } = useAuth();
   const defaultOpen = true;
 
-  if (!hydrated) {
+  if (!hydrated && !serverAuthenticated) {
     return <Spinner />;
   }
 
-  if (!isAuthenticated) {
+  if (hydrated && !isAuthenticated) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
         <h1 className="text-2xl font-semibold">Not authorized</h1>

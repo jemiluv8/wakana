@@ -36,6 +36,7 @@ import { Route as PublicAboutRouteImport } from './routes/_public/about'
 import { Route as PathlessLayoutNestedLayoutRouteImport } from './routes/_pathlessLayout/_nested-layout'
 import { Route as DashboardDashboardRouteImport } from './routes/_dashboard/dashboard'
 import { Route as DashboardProjectsIndexRouteImport } from './routes/_dashboard/projects/index'
+import { Route as DashboardDashboardIndexRouteImport } from './routes/_dashboard/dashboard/index'
 import { Route as PostsPostIdDeepRouteImport } from './routes/posts_.$postId.deep'
 import { Route as ApiUsersIdRouteImport } from './routes/api/users.$id'
 import { Route as PublicPluginsStatusRouteImport } from './routes/_public/plugins.status'
@@ -184,6 +185,11 @@ const DashboardProjectsIndexRoute = DashboardProjectsIndexRouteImport.update({
   path: '/projects/',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardDashboardIndexRoute = DashboardDashboardIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardDashboardRoute,
+} as any)
 const PostsPostIdDeepRoute = PostsPostIdDeepRouteImport.update({
   id: '/posts_/$postId/deep',
   path: '/posts/$postId/deep',
@@ -303,6 +309,7 @@ export interface FileRoutesByFullPath {
   '/plugins/status': typeof PublicPluginsStatusRoute
   '/api/users/$id': typeof ApiUsersIdRoute
   '/posts/$postId/deep': typeof PostsPostIdDeepRoute
+  '/dashboard/': typeof DashboardDashboardIndexRoute
   '/projects/': typeof DashboardProjectsIndexRoute
   '/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
@@ -313,7 +320,6 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRouteRouteWithChildren
   '/deferred': typeof DeferredRoute
   '/redirect': typeof RedirectRoute
-  '/dashboard': typeof DashboardDashboardRouteWithChildren
   '/about': typeof PublicAboutRoute
   '/faqs': typeof PublicFaqsRoute
   '/leaderboard': typeof PublicLeaderboardRoute
@@ -340,6 +346,7 @@ export interface FileRoutesByTo {
   '/plugins/status': typeof PublicPluginsStatusRoute
   '/api/users/$id': typeof ApiUsersIdRoute
   '/posts/$postId/deep': typeof PostsPostIdDeepRoute
+  '/dashboard': typeof DashboardDashboardIndexRoute
   '/projects': typeof DashboardProjectsIndexRoute
   '/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
@@ -385,6 +392,7 @@ export interface FileRoutesById {
   '/_public/plugins/status': typeof PublicPluginsStatusRoute
   '/api/users/$id': typeof ApiUsersIdRoute
   '/posts_/$postId/deep': typeof PostsPostIdDeepRoute
+  '/_dashboard/dashboard/': typeof DashboardDashboardIndexRoute
   '/_dashboard/projects/': typeof DashboardProjectsIndexRoute
   '/_dashboard/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/_dashboard/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
@@ -427,6 +435,7 @@ export interface FileRouteTypes {
     | '/plugins/status'
     | '/api/users/$id'
     | '/posts/$postId/deep'
+    | '/dashboard/'
     | '/projects/'
     | '/dashboard/day/$date'
     | '/dashboard/invoices/$id'
@@ -437,7 +446,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/deferred'
     | '/redirect'
-    | '/dashboard'
     | '/about'
     | '/faqs'
     | '/leaderboard'
@@ -464,6 +472,7 @@ export interface FileRouteTypes {
     | '/plugins/status'
     | '/api/users/$id'
     | '/posts/$postId/deep'
+    | '/dashboard'
     | '/projects'
     | '/dashboard/day/$date'
     | '/dashboard/invoices/$id'
@@ -508,6 +517,7 @@ export interface FileRouteTypes {
     | '/_public/plugins/status'
     | '/api/users/$id'
     | '/posts_/$postId/deep'
+    | '/_dashboard/dashboard/'
     | '/_dashboard/projects/'
     | '/_dashboard/dashboard/day/$date'
     | '/_dashboard/dashboard/invoices/$id'
@@ -720,6 +730,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardProjectsIndexRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/_dashboard/dashboard/': {
+      id: '/_dashboard/dashboard/'
+      path: '/'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof DashboardDashboardIndexRouteImport
+      parentRoute: typeof DashboardDashboardRoute
+    }
     '/posts_/$postId/deep': {
       id: '/posts_/$postId/deep'
       path: '/posts/$postId/deep'
@@ -849,6 +866,7 @@ interface DashboardDashboardRouteChildren {
   DashboardDashboardInvoicesRoute: typeof DashboardDashboardInvoicesRouteWithChildren
   DashboardDashboardLeaderboardsRoute: typeof DashboardDashboardLeaderboardsRoute
   DashboardDashboardSetupRoute: typeof DashboardDashboardSetupRoute
+  DashboardDashboardIndexRoute: typeof DashboardDashboardIndexRoute
   DashboardDashboardDayDateRoute: typeof DashboardDashboardDayDateRoute
   DashboardDashboardPluginsStatusRoute: typeof DashboardDashboardPluginsStatusRoute
 }
@@ -860,6 +878,7 @@ const DashboardDashboardRouteChildren: DashboardDashboardRouteChildren = {
   DashboardDashboardInvoicesRoute: DashboardDashboardInvoicesRouteWithChildren,
   DashboardDashboardLeaderboardsRoute: DashboardDashboardLeaderboardsRoute,
   DashboardDashboardSetupRoute: DashboardDashboardSetupRoute,
+  DashboardDashboardIndexRoute: DashboardDashboardIndexRoute,
   DashboardDashboardDayDateRoute: DashboardDashboardDayDateRoute,
   DashboardDashboardPluginsStatusRoute: DashboardDashboardPluginsStatusRoute,
 }

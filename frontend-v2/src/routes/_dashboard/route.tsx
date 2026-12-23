@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useMatch } from "@tanstack/react-router";
 
 import { DashboardLayout } from "~/components/layouts/dashboard-layout";
 
@@ -7,8 +7,14 @@ export const Route = createFileRoute("/_dashboard")({
 });
 
 export function RootComponent() {
+  const dashboardLoaded = useMatch({
+    from: "/_dashboard/dashboard/",
+    shouldThrow: false,
+    select: (match) => Boolean(match.loaderData),
+  });
+
   return (
-    <DashboardLayout>
+    <DashboardLayout serverAuthenticated={dashboardLoaded}>
       <Outlet />
     </DashboardLayout>
   );
