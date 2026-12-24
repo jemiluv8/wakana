@@ -23,6 +23,12 @@ type SummariesViewModel struct {
 	CumulativeTotal *SummariesCumulativeTotal `json:"cumulative_total"`
 	DailyAverage    *SummariesDailyAverage    `json:"daily_average"`
 	WritePercentage float64                   `json:"write_percentage"`
+	LatestMachine   *SummariesLatestMachine   `json:"latest_machine,omitempty"`
+}
+
+type SummariesLatestMachine struct {
+	Name            string `json:"name"`
+	OperatingSystem string `json:"operating_system"`
 }
 
 type SummariesCumulativeTotal struct {

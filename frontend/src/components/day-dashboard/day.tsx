@@ -1,10 +1,9 @@
-import { useNavigate } from "@tanstack/react-router";
 import { Group } from "@visx/group";
 import { scaleLinear, scaleTime } from "@visx/scale";
 import { Bar, Line } from "@visx/shape";
-import { addDays, format, isToday, subDays } from "date-fns";
-import { startCase } from "lodash";
-import { ChevronLeft, ChevronRight, FileBarChart, X } from "lucide-react";
+import { format } from "date-fns";
+import startCase from "lodash/startCase";
+import { FileBarChart, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { COLORS } from "~/lib/constants";
@@ -46,7 +45,7 @@ interface TimeTrackingProps {
   sliceBy?: string;
 }
 
-const defaultMargin = { top: 80, right: 40, bottom: 40, left: 220 };
+const defaultMargin = { top: 52, right: 40, bottom: 40, left: 220 };
 const ROW_HEIGHT = 45;
 const LANE_HEIGHT = 33;
 
@@ -117,64 +116,6 @@ function ActivityModal({
   );
 }
 
-function DayHeader({ data, totalTime }: { data: RawData; totalTime: number }) {
-  const navigate = useNavigate();
-
-  const totalHours = Math.floor(totalTime / 3600);
-  const totalMinutes = Math.floor((totalTime % 3600) / 60);
-
-  const currentDate = new Date(data.start);
-  const formattedDate = currentDate.toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-
-  const DATE_FORMAT = "yyyy-MM-dd";
-  const onCurrentDay = isToday(currentDate);
-
-  return (
-    <div className="flex w-full items-center justify-center p-4">
-      <button
-        onClick={() =>
-          navigate({
-            to: `/dashboard/day/${format(subDays(currentDate, 1), DATE_FORMAT)}`,
-          })
-        }
-        className="flex size-8 items-center justify-start rounded-full border border-blue-500/50 transition-all hover:bg-blue-500/10"
-        aria-label="Previous day"
-      >
-        <ChevronLeft className="size-8 text-blue-500 transition-colors hover:text-blue-400" />
-      </button>
-
-      <div className="mx-5 flex items-center">
-        <span className="mr-3 text-4xl font-bold text-white">
-          {totalHours} hrs {totalMinutes} mins
-        </span>
-        <span className="mr-3 text-2xl text-gray-400">on</span>
-        <span className="text-3xl text-blue-500">{formattedDate}</span>
-      </div>
-
-      <button
-        onClick={() => {
-          if (onCurrentDay) return;
-
-          const nextDate = addDays(currentDate, 1);
-          navigate({
-            to: `/dashboard/day/${format(nextDate, DATE_FORMAT)}`,
-          });
-        }}
-        className="flex size-8 items-center justify-end rounded-full border border-blue-500/50 transition-all hover:bg-blue-500/10"
-        aria-label="Next day"
-        disabled={onCurrentDay}
-      >
-        <ChevronRight className="size-8 text-blue-500 transition-colors hover:text-blue-400" />
-      </button>
-    </div>
-  );
-}
-
 function EmptyState({ date }: { date: Date }) {
   const formattedDate = date.toLocaleDateString("en-US", {
     weekday: "short",
@@ -185,13 +126,13 @@ function EmptyState({ date }: { date: Date }) {
 
   return (
     <div className="flex h-96 w-full flex-col items-center justify-center">
-      <div className="mb-6 rounded-full bg-blue-500/10 p-6">
-        <FileBarChart className="size-16 text-blue-500" />
+      <div className="mb-6 rounded-full bg-muted p-6">
+        <FileBarChart className="size-16 text-muted-foreground" />
       </div>
-      <h3 className="mb-2 text-2xl font-bold text-white">
+      <h3 className="mb-2 text-2xl font-bold">
         No time entries found
       </h3>
-      <p className="mb-6 max-w-md text-center text-gray-400">
+      <p className="mb-6 max-w-md text-center text-muted-foreground">
         There are no time entries recorded for {formattedDate}.
       </p>
     </div>
@@ -257,7 +198,12 @@ export default function TimeTrackingVisualization({
     };
   }, []);
 
-  const { timeScale, yScale, groups, totalTime, calculatedHeight } =
+  const chartLeft =
+    margin === defaultMargin
+      ? Math.min(margin.left, Math.round(dimensions.width * 0.45))
+      : margin.left;
+
+  const { timeScale, yScale, groups, calculatedHeight } =
     useMemo(() => {
       const startDate = new Date(rawData.start);
       const endDate = new Date(rawData.end);
@@ -292,17 +238,12 @@ export default function TimeTrackingVisualization({
         }))
         .sort((a, b) => b.totalDuration - a.totalDuration);
 
-      const totalTime = groups.reduce(
-        (sum, group) => sum + group.totalDuration,
-        0
-      );
-
       const calculatedHeight =
         groups.length * ROW_HEIGHT + margin.top + margin.bottom;
 
       const timeScale = scaleTime({
         domain: [startDate, endDate],
-        range: [margin.left, dimensions.width - margin.right],
+        range: [chartLeft, dimensions.width - margin.right],
       });
 
       const yScale = scaleLinear({
@@ -310,8 +251,8 @@ export default function TimeTrackingVisualization({
         range: [margin.top, calculatedHeight - margin.bottom],
       });
 
-      return { timeScale, yScale, groups, totalTime, calculatedHeight };
-    }, [dimensions.width, margin, rawData, sliceBy]);
+      return { timeScale, yScale, groups, calculatedHeight };
+    }, [chartLeft, dimensions.width, margin, rawData, sliceBy]);
 
   useEffect(() => {
     setDimensions((prev) => ({ ...prev, height: calculatedHeight }));
@@ -334,21 +275,16 @@ export default function TimeTrackingVisualization({
   const hasNoData = rawData.data.length === 0;
 
   return (
-    <div
-      ref={containerRef}
-      className="relative h-full w-full rounded-xl bg-[rgb(18,18,18)] p-4"
-    >
-      <DayHeader data={rawData} totalTime={totalTime} />
-
+    <div ref={containerRef} className="relative w-full">
       {hasNoData ? (
         <EmptyState date={new Date(rawData.start)} />
       ) : (
         <>
           <svg width="100%" height={dimensions.height}>
             <Line
-              from={{ x: margin.left, y: margin.top }}
-              to={{ x: margin.left, y: calculatedHeight - margin.bottom }}
-              stroke="rgba(255,255,255,0.1)"
+              from={{ x: chartLeft, y: margin.top }}
+              to={{ x: chartLeft, y: calculatedHeight - margin.bottom }}
+              className="stroke-border"
               strokeWidth={1}
             />
             <Line
@@ -357,7 +293,7 @@ export default function TimeTrackingVisualization({
                 x: dimensions.width - margin.right,
                 y: calculatedHeight - margin.bottom,
               }}
-              stroke="rgba(255,255,255,0.1)"
+              className="stroke-border"
               strokeWidth={1}
             />
 
@@ -375,7 +311,7 @@ export default function TimeTrackingVisualization({
                       textAnchor={
                         isEdge ? (index === 0 ? "start" : "end") : "middle"
                       }
-                      fill="#6b7280"
+                      className="fill-muted-foreground"
                       fontSize={12}
                       fontFamily="monospace"
                     >
@@ -384,7 +320,7 @@ export default function TimeTrackingVisualization({
                     <Line
                       from={{ x, y: 20 }}
                       to={{ x, y: 25 }}
-                      stroke="rgba(255,255,255,0.1)"
+                      className="stroke-border"
                       strokeWidth={1}
                     />
                   </g>
@@ -399,25 +335,25 @@ export default function TimeTrackingVisualization({
                 <Group key={group.name} top={yPos}>
                   {index === 0 && (
                     <Line
-                      from={{ x: margin.left, y: 0 }}
+                      from={{ x: chartLeft, y: 0 }}
                       to={{ x: dimensions.width - margin.right, y: 0 }}
-                      stroke="rgba(255,255,255,0.1)"
+                      className="stroke-border"
                       strokeWidth={1}
                     />
                   )}
 
                   <rect
-                    x={margin.left}
+                    x={chartLeft}
                     y={0}
-                    width={dimensions.width - margin.left - margin.right}
+                    width={dimensions.width - chartLeft - margin.right}
                     height={ROW_HEIGHT}
-                    fill="rgba(255,255,255,0.03)"
+                    className="fill-muted/50"
                   />
 
                   <text
-                    x={margin.left - 20}
+                    x={chartLeft - 20}
                     y={ROW_HEIGHT / 2 + 10}
-                    fill="#fff"
+                    className="fill-current"
                     textAnchor="end"
                     fontSize={14}
                     fontFamily="monospace"
@@ -453,9 +389,9 @@ export default function TimeTrackingVisualization({
                   ))}
 
                   <Line
-                    from={{ x: margin.left, y: ROW_HEIGHT }}
+                    from={{ x: chartLeft, y: ROW_HEIGHT }}
                     to={{ x: dimensions.width - margin.right, y: ROW_HEIGHT }}
-                    stroke="rgba(255,255,255,0.1)"
+                    className="stroke-border"
                     strokeWidth={1}
                   />
                 </Group>

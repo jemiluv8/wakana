@@ -135,6 +135,41 @@ func TestEntityDurationsClassifyBrowsing(t *testing.T) {
 	}, totals)
 }
 
+func TestFocusDurationsPreserveBranchAndEditorChanges(t *testing.T) {
+	start := time.Date(2026, 12, 23, 23, 56, 0, 0, time.UTC)
+	heartbeats := make([]*models.Heartbeat, 0, 4)
+	for i, context := range []struct{ branch, editor string }{
+		{"main", "VS Code"},
+		{"main", "VS Code"},
+		{"feature", "VS Code"},
+		{"feature", "Terminal"},
+	} {
+		heartbeats = append(heartbeats, &models.Heartbeat{
+			Time:    models.CustomTime(start.Add(time.Duration(i) * time.Minute)),
+			Project: "wakana", Entity: "duration.go", Category: "coding",
+			Branch: context.branch, Editor: context.editor,
+		})
+	}
+	tomorrow := *heartbeats[3]
+	tomorrow.Time = models.CustomTime(start.Add(4 * time.Minute))
+	tomorrow.Branch = "main"
+	blocks := MakeHeartbeatDurations(models.ProcessHeartbeatsArgs{
+		Heartbeats: heartbeats, User: user, SliceBy: SliceByFocus,
+		Start: start.Add(-time.Hour), End: tomorrow.Time.T().Add(-time.Nanosecond),
+		FirstHeartbeatTomorrow: &tomorrow,
+	})
+
+	if !assert.Len(t, blocks, 3) {
+		return
+	}
+	assert.Equal(t, "main", blocks[0].Branch)
+	assert.Equal(t, 120.0, blocks[0].DurationSecs)
+	assert.Equal(t, "feature", blocks[1].Branch)
+	assert.Equal(t, 60.0, blocks[1].DurationSecs)
+	assert.Equal(t, "Terminal", blocks[2].Editor)
+	assert.Zero(t, blocks[2].DurationSecs)
+}
+
 func TestHeartbeatsLength(t *testing.T) {
 	data := loadJSON[[]*models.Heartbeat](t, testDataJSON)
 

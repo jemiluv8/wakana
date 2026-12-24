@@ -118,13 +118,21 @@ export interface SummariesApiResponse {
   cumulative_total: CumulativeTotal;
   daily_average: DailyAverage;
   write_percentage: number;
+  latest_machine?: { name: string; operating_system: string };
 }
 
-type TimeEntry = {
+export type TimeEntry = {
   time: number; // Unix timestamp in seconds (with decimals)
   project: string;
   duration: number; // duration in seconds
   color: string | null;
+  branch?: string;
+  entity?: string;
+  category?: string;
+  editor?: string;
+  language?: string;
+  machine?: string;
+  operating_system?: string;
 };
 
 type GrandTotal = {

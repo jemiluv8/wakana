@@ -1,41 +1,42 @@
-import { startOfDay } from "date-fns";
-import React from "react";
+import { useQuery } from "@tanstack/react-query";
 
-import { useApiQuery } from "~/hooks/useApiQuery";
-import { SummariesApiResponse } from "~/types";
+import { apiFetch } from "~/lib/api";
+import { useAuth } from "~/lib/providers/auth-provider";
+import type { SummariesApiResponse } from "~/types";
 
 export function CurrentWorkTime() {
-  const url = React.useMemo(() => {
-    const start = startOfDay(new Date()).toISOString();
-
-    return `/v1/users/current/summaries?${new URLSearchParams({
-      start,
-      end: new Date().toISOString(),
-    })}`;
-  }, []);
-
-  const { data } = useApiQuery<SummariesApiResponse>(url, {
+  const { user, token } = useAuth();
+  const { data } = useQuery({
+    queryKey: ["current-work-time", user?.id],
+    enabled: Boolean(user && token),
+    queryFn: () =>
+      apiFetch<SummariesApiResponse>(
+        "/v1/users/current/summaries?range=today&include_latest_machine=true",
+      ),
     refetchInterval: 20_000,
   });
 
+  const latestMachine = data?.latest_machine;
+  const machine = [latestMachine?.name, latestMachine?.operating_system]
+    .map((part) => part?.trim())
+    .filter((part) => part && part.toLowerCase() !== "unknown")
+    .join(" · ");
   const todaysCodingTime = data?.cumulative_total.text ?? "- hrs - mins";
 
   return (
-    <div
-      className="flex items-center justify-center rounded-lg border-2 border-gray-800 px-3 align-middle text-slate-100 shadow"
-      style={{
-        paddingLeft: "10px",
-        paddingRight: "10px",
-        fontWeight: "bold",
-        lineHeight: "2rem",
-        fontFamily: "monaco",
-        fontSize: "0.95rem",
-      }}
-    >
-      <div className="flex items-center justify-center gap-1">
-        <div className="h-1.5 w-1.5 rounded-full border-double bg-red-500 outline outline-white mr-1 slow-pulse"></div>
+    <div className="ml-auto flex min-h-9 min-w-0 max-w-full items-center gap-3 rounded-lg border bg-card px-3 font-mono text-sm font-medium text-card-foreground shadow-sm">
+      {machine && (
+        <span className="truncate text-muted-foreground" title={machine}>
+          {machine}
+        </span>
+      )}
+      <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+        <span
+          aria-hidden="true"
+          className="slow-pulse size-1.5 rounded-full bg-red-500"
+        />
         {todaysCodingTime}
-      </div>
+      </span>
     </div>
   );
 }

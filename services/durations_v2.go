@@ -39,6 +39,7 @@ const (
 	SliceByCategory string = "category"
 	SliceByMachine  string = "machine"
 	SliceByBranch   string = "branch"
+	SliceByFocus    string = "focus"
 )
 
 var AllowedSliceBy = map[string]bool{
@@ -49,6 +50,7 @@ var AllowedSliceBy = map[string]bool{
 	SliceByEditor:   true,
 	SliceByCategory: true,
 	SliceByMachine:  true,
+	SliceByFocus:    true,
 }
 
 func HeartbeatsToMiniDurations(heartbeats []*models.Heartbeat, timeoutDuration time.Duration) []models.MiniDurationHeartbeat {
@@ -83,7 +85,7 @@ func getValueForSlice(hb *models.Heartbeat, sliceBy string) string {
 	switch sliceBy {
 	case SliceByProject:
 		value = hb.Project
-	case SliceByEntity:
+	case SliceByEntity, SliceByFocus:
 		value = hb.Entity
 	case SliceByLanguage:
 		value = hb.Language
@@ -133,6 +135,17 @@ func populateDurationFields(block *models.Duration, item models.MiniDurationHear
 	setField(&block.Branch, item.Branch, "branch")
 }
 
+// Focus lanes and breakdowns need each block to retain its original context.
+func sameFocusContext(a, b *models.Heartbeat) bool {
+	return a.Project == b.Project &&
+		a.Branch == b.Branch &&
+		a.Editor == b.Editor &&
+		a.Machine == b.Machine &&
+		a.OperatingSystem == b.OperatingSystem &&
+		a.Language == b.Language &&
+		a.ActivityCategory() == b.ActivityCategory()
+}
+
 func shouldJoinDuration(current models.MiniDurationHeartbeat, last models.MiniDurationHeartbeat, timeoutDuration time.Duration, sliceBy string) bool {
 
 	currentSliceValue := getValueForSlice(&current.Heartbeat, sliceBy)
@@ -144,6 +157,10 @@ func shouldJoinDuration(current models.MiniDurationHeartbeat, last models.MiniDu
 
 	// Entity blocks supply summary metadata, including the category for the whole block.
 	if sliceBy == SliceByEntity && current.ActivityCategory() != last.ActivityCategory() {
+		return false
+	}
+
+	if sliceBy == SliceByFocus && !sameFocusContext(&current.Heartbeat, &last.Heartbeat) {
 		return false
 	}
 
@@ -169,6 +186,7 @@ func CombineMiniDurations(miniDurations []models.MiniDurationHeartbeat, timeoutM
 
 	finalDurations := make([]*models.Duration, 0)
 	var lastProcessed models.MiniDurationHeartbeat
+	respectSliceBy := sliceBy != SliceByEntity && sliceBy != SliceByFocus
 
 	firstHB := miniDurations[0]
 	firstBlock := models.Duration{
@@ -178,7 +196,7 @@ func CombineMiniDurations(miniDurations []models.MiniDurationHeartbeat, timeoutM
 		Color:        nil,
 	}
 
-	populateDurationFields(&firstBlock, firstHB, sliceBy, sliceBy != SliceByEntity)
+	populateDurationFields(&firstBlock, firstHB, sliceBy, respectSliceBy)
 
 	if firstBlock.Duration < 0 {
 		firstBlock.Duration = 0
@@ -199,7 +217,7 @@ func CombineMiniDurations(miniDurations []models.MiniDurationHeartbeat, timeoutM
 			currentBlock.Duration = max(newDuration, time.Duration(0))
 			currentBlock.DurationSecs = currentBlock.Duration.Seconds()
 
-			populateDurationFields(currentBlock, currentItem, sliceBy, sliceBy != SliceByEntity)
+			populateDurationFields(currentBlock, currentItem, sliceBy, respectSliceBy)
 
 		} else {
 			newBlock := models.Duration{
@@ -207,7 +225,7 @@ func CombineMiniDurations(miniDurations []models.MiniDurationHeartbeat, timeoutM
 				Duration: currentItem.Duration,
 				Color:    nil,
 			}
-			populateDurationFields(&newBlock, currentItem, sliceBy, sliceBy != SliceByEntity)
+			populateDurationFields(&newBlock, currentItem, sliceBy, respectSliceBy)
 
 			if newBlock.Duration < 0 {
 				newBlock.Duration = 0
@@ -230,7 +248,8 @@ func handleBoundaryHeartbeats(args models.ProcessHeartbeatsArgs) []*models.Heart
 		yesterdaySliceValue := getValueForSlice(args.LastHeartbeatYesterday, args.SliceBy)
 		firstDaySliceValue := getValueForSlice(args.Heartbeats[0], args.SliceBy)
 
-		if diff > 0 && diff < timeoutDuration && strings.EqualFold(yesterdaySliceValue, firstDaySliceValue) {
+		if diff > 0 && diff < timeoutDuration && strings.EqualFold(yesterdaySliceValue, firstDaySliceValue) &&
+			(args.SliceBy != SliceByFocus || sameFocusContext(args.LastHeartbeatYesterday, args.Heartbeats[0])) {
 			yesterdayCopy := *args.LastHeartbeatYesterday
 			yesterdayCopy.Time = models.CustomTime(args.Start)
 			tempHeartbeats = append(tempHeartbeats, &yesterdayCopy)
@@ -248,7 +267,8 @@ func handleBoundaryHeartbeats(args models.ProcessHeartbeatsArgs) []*models.Heart
 		tomorrowSliceValue := getValueForSlice(args.FirstHeartbeatTomorrow, args.SliceBy)
 		lastDaySliceValue := getValueForSlice(lastHeartbeat, args.SliceBy)
 
-		if diff > 0 && diff < timeoutDuration && strings.EqualFold(tomorrowSliceValue, lastDaySliceValue) {
+		if diff > 0 && diff < timeoutDuration && strings.EqualFold(tomorrowSliceValue, lastDaySliceValue) &&
+			(args.SliceBy != SliceByFocus || sameFocusContext(args.FirstHeartbeatTomorrow, lastHeartbeat)) {
 			tomorrowCopy := *args.FirstHeartbeatTomorrow
 			tomorrowCopy.Time = models.CustomTime(args.End)
 			tempHeartbeats = append(tempHeartbeats, &tomorrowCopy)

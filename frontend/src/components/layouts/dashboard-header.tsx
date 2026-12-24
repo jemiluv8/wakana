@@ -23,8 +23,8 @@ export function DashboardHeader() {
   const currentPageTitle = capitalize(currentPage.replace(/-/g, " "));
 
   return (
-    <header className="flex justify-between h-16 shrink-0 items-center gap-2 px-4">
-      <div className="flex items-center gap-2">
+    <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-2">
+      <div className="flex min-w-0 items-center gap-2">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-2 h-4" />
         <Breadcrumb>

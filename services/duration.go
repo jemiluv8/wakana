@@ -41,9 +41,6 @@ func NewTestDurationService(heartbeatService IHeartbeatService) *DurationService
 }
 
 func (srv *DurationService) Get(from, to time.Time, user *models.User, filters *models.Filters, sliceBy string) (models.Durations, error) {
-	if sliceBy == "" {
-		sliceBy = SliceByEntity
-	}
 	heartbeats, err := srv.heartbeatService.GetAllWithin(from, to, user)
 	if err != nil {
 		return nil, err
@@ -59,11 +56,16 @@ func (srv *DurationService) Get(from, to time.Time, user *models.User, filters *
 			return nil, err
 		}
 
-		first_heartbeat_from_tomorrow, err = srv.FirstHearbeatFromTomorrow(user, from)
+		first_heartbeat_from_tomorrow, err = srv.FirstHearbeatFromTomorrow(user, to)
 		if err != nil {
 			return nil, err
 		}
 
+	}
+
+	grouping := SliceByEntity
+	if sliceBy == SliceByFocus {
+		grouping = SliceByFocus
 	}
 
 	args := models.ProcessHeartbeatsArgs{
@@ -73,7 +75,7 @@ func (srv *DurationService) Get(from, to time.Time, user *models.User, filters *
 		User:                   user,
 		LastHeartbeatYesterday: last_heartbeat_from_yesterday,
 		FirstHeartbeatTomorrow: first_heartbeat_from_tomorrow,
-		SliceBy:                SliceByEntity,
+		SliceBy:                grouping,
 	}
 
 	return srv.MakeDurationsFromHeartbeats(args, filters)
@@ -92,14 +94,22 @@ func (srv *DurationService) MakeDurationsFromHeartbeats(args models.ProcessHeart
 	}
 
 	if len(args.Heartbeats) == 1 && len(durations) == 1 {
-		durations[0].Duration = args.User.HeartbeatsTimeout()
+		block := durations[0]
+		if args.SliceBy == SliceByFocus {
+			if block.DurationSecs == 0 {
+				block.Duration = min(args.User.HeartbeatsTimeout(), args.End.Sub(block.Time.T()))
+				block.DurationSecs = block.Duration.Seconds()
+			}
+		} else {
+			block.Duration = args.User.HeartbeatsTimeout()
+		}
 	}
 
 	return durations.Sorted(), nil
 }
 
 func (srv *DurationService) FirstHearbeatFromTomorrow(user *models.User, rangeTo time.Time) (*models.Heartbeat, error) {
-	startOfTomorrow := rangeTo.Add(time.Second)
+	startOfTomorrow := rangeTo.Add(time.Nanosecond)
 	var firstHeartbeatFromTomorrow models.Heartbeat
 	result := srv.db.
 		Where("user_id = ? AND time >= ?", user.ID, startOfTomorrow).

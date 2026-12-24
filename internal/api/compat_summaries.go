@@ -67,6 +67,14 @@ func (a *APIv1) GetSummaries(w http.ResponseWriter, r *http.Request) {
 
 	vm := v1.NewSummariesFrom(summaries)
 	vm.WritePercentage = writePercentage
+	if r.URL.Query().Get("include_latest_machine") == "true" {
+		if latest, err := a.services.Heartbeat().GetLatestByUser(user); err == nil && latest != nil {
+			vm.LatestMachine = &v1.SummariesLatestMachine{
+				Name:            latest.Machine,
+				OperatingSystem: latest.OperatingSystem,
+			}
+		}
+	}
 
 	helpers.RespondJSON(w, r, http.StatusOK, vm)
 }

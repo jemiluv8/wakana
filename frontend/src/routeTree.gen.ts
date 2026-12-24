@@ -50,9 +50,11 @@ import { Route as DashboardDashboardFaqsRouteImport } from './routes/_dashboard/
 import { Route as DashboardDashboardClientsRouteImport } from './routes/_dashboard/dashboard/clients'
 import { Route as DashboardDashboardAboutRouteImport } from './routes/_dashboard/dashboard/about'
 import { Route as DashboardDashboardInvoicesIndexRouteImport } from './routes/_dashboard/dashboard/invoices.index'
+import { Route as DashboardDayFocusDateRouteImport } from './routes/_dashboard/day/focus/$date'
 import { Route as DashboardDashboardPluginsStatusRouteImport } from './routes/_dashboard/dashboard/plugins.status'
 import { Route as DashboardDashboardInvoicesIdRouteImport } from './routes/_dashboard/dashboard/invoices.$id'
 import { Route as DashboardDashboardDayDateRouteImport } from './routes/_dashboard/dashboard/day/$date'
+import { Route as DashboardDashboardDayFocusDateRouteImport } from './routes/_dashboard/dashboard/day/focus/$date'
 
 const RedirectRoute = RedirectRouteImport.update({
   id: '/redirect',
@@ -262,6 +264,11 @@ const DashboardDashboardInvoicesIndexRoute =
     path: '/',
     getParentRoute: () => DashboardDashboardInvoicesRoute,
   } as any)
+const DashboardDayFocusDateRoute = DashboardDayFocusDateRouteImport.update({
+  id: '/day/focus/$date',
+  path: '/day/focus/$date',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardDashboardPluginsStatusRoute =
   DashboardDashboardPluginsStatusRouteImport.update({
     id: '/plugins/status',
@@ -278,6 +285,12 @@ const DashboardDashboardDayDateRoute =
   DashboardDashboardDayDateRouteImport.update({
     id: '/day/$date',
     path: '/day/$date',
+    getParentRoute: () => DashboardDashboardRoute,
+  } as any)
+const DashboardDashboardDayFocusDateRoute =
+  DashboardDashboardDayFocusDateRouteImport.update({
+    id: '/day/focus/$date',
+    path: '/day/focus/$date',
     getParentRoute: () => DashboardDashboardRoute,
   } as any)
 
@@ -321,7 +334,9 @@ export interface FileRoutesByFullPath {
   '/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
   '/dashboard/plugins/status': typeof DashboardDashboardPluginsStatusRoute
+  '/day/focus/$date': typeof DashboardDayFocusDateRoute
   '/dashboard/invoices/': typeof DashboardDashboardInvoicesIndexRoute
+  '/dashboard/day/focus/$date': typeof DashboardDashboardDayFocusDateRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -358,7 +373,9 @@ export interface FileRoutesByTo {
   '/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
   '/dashboard/plugins/status': typeof DashboardDashboardPluginsStatusRoute
+  '/day/focus/$date': typeof DashboardDayFocusDateRoute
   '/dashboard/invoices': typeof DashboardDashboardInvoicesIndexRoute
+  '/dashboard/day/focus/$date': typeof DashboardDashboardDayFocusDateRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -405,7 +422,9 @@ export interface FileRoutesById {
   '/_dashboard/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/_dashboard/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
   '/_dashboard/dashboard/plugins/status': typeof DashboardDashboardPluginsStatusRoute
+  '/_dashboard/day/focus/$date': typeof DashboardDayFocusDateRoute
   '/_dashboard/dashboard/invoices/': typeof DashboardDashboardInvoicesIndexRoute
+  '/_dashboard/dashboard/day/focus/$date': typeof DashboardDashboardDayFocusDateRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -449,7 +468,9 @@ export interface FileRouteTypes {
     | '/dashboard/day/$date'
     | '/dashboard/invoices/$id'
     | '/dashboard/plugins/status'
+    | '/day/focus/$date'
     | '/dashboard/invoices/'
+    | '/dashboard/day/focus/$date'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -486,7 +507,9 @@ export interface FileRouteTypes {
     | '/dashboard/day/$date'
     | '/dashboard/invoices/$id'
     | '/dashboard/plugins/status'
+    | '/day/focus/$date'
     | '/dashboard/invoices'
+    | '/dashboard/day/focus/$date'
   id:
     | '__root__'
     | '/'
@@ -532,7 +555,9 @@ export interface FileRouteTypes {
     | '/_dashboard/dashboard/day/$date'
     | '/_dashboard/dashboard/invoices/$id'
     | '/_dashboard/dashboard/plugins/status'
+    | '/_dashboard/day/focus/$date'
     | '/_dashboard/dashboard/invoices/'
+    | '/_dashboard/dashboard/day/focus/$date'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -839,6 +864,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDashboardInvoicesIndexRouteImport
       parentRoute: typeof DashboardDashboardInvoicesRoute
     }
+    '/_dashboard/day/focus/$date': {
+      id: '/_dashboard/day/focus/$date'
+      path: '/day/focus/$date'
+      fullPath: '/day/focus/$date'
+      preLoaderRoute: typeof DashboardDayFocusDateRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/_dashboard/dashboard/plugins/status': {
       id: '/_dashboard/dashboard/plugins/status'
       path: '/plugins/status'
@@ -858,6 +890,13 @@ declare module '@tanstack/react-router' {
       path: '/day/$date'
       fullPath: '/dashboard/day/$date'
       preLoaderRoute: typeof DashboardDashboardDayDateRouteImport
+      parentRoute: typeof DashboardDashboardRoute
+    }
+    '/_dashboard/dashboard/day/focus/$date': {
+      id: '/_dashboard/dashboard/day/focus/$date'
+      path: '/day/focus/$date'
+      fullPath: '/dashboard/day/focus/$date'
+      preLoaderRoute: typeof DashboardDashboardDayFocusDateRouteImport
       parentRoute: typeof DashboardDashboardRoute
     }
   }
@@ -889,6 +928,7 @@ interface DashboardDashboardRouteChildren {
   DashboardDashboardIndexRoute: typeof DashboardDashboardIndexRoute
   DashboardDashboardDayDateRoute: typeof DashboardDashboardDayDateRoute
   DashboardDashboardPluginsStatusRoute: typeof DashboardDashboardPluginsStatusRoute
+  DashboardDashboardDayFocusDateRoute: typeof DashboardDashboardDayFocusDateRoute
 }
 
 const DashboardDashboardRouteChildren: DashboardDashboardRouteChildren = {
@@ -901,6 +941,7 @@ const DashboardDashboardRouteChildren: DashboardDashboardRouteChildren = {
   DashboardDashboardIndexRoute: DashboardDashboardIndexRoute,
   DashboardDashboardDayDateRoute: DashboardDashboardDayDateRoute,
   DashboardDashboardPluginsStatusRoute: DashboardDashboardPluginsStatusRoute,
+  DashboardDashboardDayFocusDateRoute: DashboardDashboardDayFocusDateRoute,
 }
 
 const DashboardDashboardRouteWithChildren =
@@ -910,12 +951,14 @@ interface DashboardRouteRouteChildren {
   DashboardDashboardRoute: typeof DashboardDashboardRouteWithChildren
   DashboardProjectsIdRoute: typeof DashboardProjectsIdRoute
   DashboardProjectsIndexRoute: typeof DashboardProjectsIndexRoute
+  DashboardDayFocusDateRoute: typeof DashboardDayFocusDateRoute
 }
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardDashboardRoute: DashboardDashboardRouteWithChildren,
   DashboardProjectsIdRoute: DashboardProjectsIdRoute,
   DashboardProjectsIndexRoute: DashboardProjectsIndexRoute,
+  DashboardDayFocusDateRoute: DashboardDayFocusDateRoute,
 }
 
 const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(

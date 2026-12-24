@@ -25,7 +25,13 @@ func (a *APIv1) GetDurations(w http.ResponseWriter, r *http.Request) {
 
 	params := r.URL.Query()
 	dateParam := params.Get("date")
-	date, err := time.Parse(conf.SimpleDateFormat, dateParam)
+	sliceBy := strings.ToLower(params.Get("slice_by"))
+	timezone := user.TZ()
+	if sliceBy == services.SliceByFocus && timezone == time.Local {
+		// Timezone names sent to the focus dashboard must be usable by Intl.
+		timezone = time.UTC
+	}
+	date, err := time.ParseInLocation(conf.SimpleDateFormat, dateParam, timezone)
 	if err != nil {
 		helpers.RespondJSON(w, r, http.StatusBadRequest, map[string]interface{}{
 			"message": "Invalid date",
@@ -34,21 +40,16 @@ func (a *APIv1) GetDurations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sliceBy := params.Get("slice_by")
 	if sliceBy == "" {
 		sliceBy = services.SliceByProject
-	} else {
-		if _, ok := services.AllowedSliceBy[strings.ToLower(sliceBy)]; !ok {
-			helpers.RespondJSON(w, r, http.StatusBadRequest, map[string]interface{}{
-				"message": fmt.Sprintf("Invalid slice_by value '%s'. Allowed values are: %v", sliceBy, utilities.MapKeys(services.AllowedSliceBy)),
-			})
-			return
-		}
-		sliceBy = strings.ToLower(sliceBy)
+	} else if !services.AllowedSliceBy[sliceBy] {
+		helpers.RespondJSON(w, r, http.StatusBadRequest, map[string]interface{}{
+			"message": fmt.Sprintf("Invalid slice_by value '%s'. Allowed values are: %v", params.Get("slice_by"), utilities.MapKeys(services.AllowedSliceBy)),
+		})
+		return
 	}
 
-	timezone := user.TZ()
-	rangeFrom, rangeTo := datetime.BeginOfDay(date.In(timezone)), datetime.EndOfDay(date.In(timezone))
+	rangeFrom, rangeTo := datetime.BeginOfDay(date), datetime.EndOfDay(date)
 
 	durations, err := a.services.Duration().Get(rangeFrom, rangeTo, user, &models.Filters{}, sliceBy)
 
@@ -65,6 +66,7 @@ func (a *APIv1) GetDurations(w http.ResponseWriter, r *http.Request) {
 		Data:       durations,
 		Start:      rangeFrom,
 		End:        rangeTo,
+		Timezone:   timezone.String(),
 		GrandTotal: durations.GrandTotal(),
 	}
 
