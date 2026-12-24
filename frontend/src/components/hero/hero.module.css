@@ -51,6 +51,10 @@
   opacity: 0.76;
 }
 
+.heroPreviewPerspective {
+  perspective: 1600px;
+}
+
 .heroBorderAnimation {
   overflow: hidden;
   position: relative;
@@ -59,6 +63,15 @@
   align-items: center;
 
   background-color: hsl(var(--hero-ring));
+  mask-image: linear-gradient(to bottom, black 30%, transparent 90%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .heroBorderAnimation {
+    transform: rotateX(var(--hero-tilt, 8deg));
+    transform-origin: center top;
+    transition: transform 120ms linear;
+  }
 }
 
 .heroBorderAnimation::before {
