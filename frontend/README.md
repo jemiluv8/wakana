@@ -32,6 +32,20 @@ To build the app for production:
 pnpm build
 ```
 
+## OTP login end-to-end test
+
+Run the frontend against a local Wakana API configured to send SMTP mail to
+MailHog. The API must be available to the frontend at the URL in
+`VITE_PUBLIC_API_URL`, and MailHog's HTTP API must be available at
+`MAILHOG_URL` (defaults to `http://127.0.0.1:8025`). Then run:
+
+```sh
+pnpm test:e2e
+```
+
+The test requests a real OTP, reads the six-digit code from MailHog, enters it
+in the browser, and checks that login reaches the dashboard.
+
 ## Reproduce the AWS Amplify dependency install
 
 The checked-in Amplify preBuild installs the current pnpm release and runs

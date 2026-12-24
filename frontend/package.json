@@ -10,6 +10,7 @@
     "start": "node .amplify-hosting/compute/default/server.js",
     "lint": "eslint . --ext .ts,.tsx",
     "lint:fix": "pnpm lint --fix",
+    "test:e2e": "playwright test",
     "prettify": "prettier --write .",
     "type-check": "tsc --noEmit"
   },
