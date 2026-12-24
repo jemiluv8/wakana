@@ -13,10 +13,7 @@ Before editing files for a substantial task:
 
 Wakana is an open-source, self-hosted WakaTime alternative.
 
-The repo is split into a Go backend at the root and two frontend codebases:
-
-- `frontend-v2/` is the active TanStack Start rewrite. All new frontend features should go here.
-- `frontend/` is the legacy Next.js app. Treat it as maintenance-only unless you are explicitly working on legacy code.
+The repo has a Go backend at the root and a TanStack Start app in `frontend/`.
 
 Backend layout:
 
@@ -31,5 +28,3 @@ Useful supporting areas:
 - `routes/` and `middlewares/` — legacy/edge request handling pieces.
 - `config/` — app configuration and defaults.
 - `static/` and `frontend/public/` — static assets.
-
-

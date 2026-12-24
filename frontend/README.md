@@ -1,32 +1,76 @@
-# FRONTEND FOR WAKAPI FORK
+# TanStack Start - Basic React Query Example
 
-## Overview
+A TanStack Start example demonstrating integration with TanStack Query (React Query).
 
-### 1. Setup
+- [TanStack Router Docs](https://tanstack.com/router)
+- [TanStack Query Docs](https://tanstack.com/query)
 
-```
-yarn && yarn dev
-```
+## Start a new project based on this example
 
-### 2. Configure your local environment
+To start a new project based on this example, run:
 
-Copy the .env.local.example file in this directory to .env.local (which will be ignored by Git):
-
-```
-cp .env.local.example .env.local
+```sh
+npx gitpick TanStack/router/tree/main/examples/react/start-basic-react-query start-basic-react-query
 ```
 
-### 5. Preparing for Production
+## Getting Started
 
-Follow the [Deployment documentation](https://authjs.dev/getting-started/deployment)
+From your terminal:
 
-## Acknowledgements
+```sh
+pnpm install
+pnpm dev
+```
 
-- [Next.js](https://nextjs.org/)
-- [Shadcn/ui](https://ui.shadcn.com/)
-- [Tailwind CSS](https://tailwindcss.com/)
-- [IronSession](https://github.com/vvo/iron-session)
+This starts your app in development mode, rebuilding assets on file changes.
 
-## License
+## Build
 
-ISC
+To build the app for production:
+
+```sh
+pnpm build
+```
+
+## Reproduce the AWS Amplify dependency install
+
+The checked-in Amplify preBuild installs the current pnpm release and runs
+`pnpm install --frozen-lockfile`. From `frontend`, switch to the Node.js
+version used by your Amplify build and run:
+
+```sh
+sh scripts/check-amplify-install.sh
+```
+
+The check prints the Node.js and pnpm versions and installs from the current
+lockfile in a temporary directory with CI mode and a fresh pnpm store. It
+leaves your working copy and local `node_modules` alone.
+
+To replay an older deployment, set `AMPLIFY_PNPM_VERSION` to the exact version
+from that build. If Amplify sets `NODE_ENV` or registry settings, export the same
+values before running the check. The checked-in build uses the default dependency
+selection. To test a production-only install separately, pass `--prod`:
+
+```sh
+sh scripts/check-amplify-install.sh --prod
+```
+
+To check Linux x86-64 dependency selection on a Mac, run the same check in
+Docker. Replace `node:24-slim` with a tag that matches the Node.js version from
+your build log.
+
+```sh
+docker run --rm --platform linux/amd64 \
+  --mount "type=bind,source=$PWD,target=/app,readonly" \
+  --workdir /app --env AMPLIFY_PNPM_VERSION --env NODE_ENV \
+  node:24-slim sh scripts/check-amplify-install.sh
+```
+
+## TanStack Query Integration
+
+This example demonstrates how to use TanStack Query with TanStack Start for:
+
+- Server-side data fetching
+- Client-side caching and synchronization
+- Optimistic updates
+- Automatic refetching

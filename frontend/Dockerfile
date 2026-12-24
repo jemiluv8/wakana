@@ -1,47 +1,30 @@
-# syntax = docker/dockerfile:1
+FROM node:24-slim AS base
 
-# Adjust NODE_VERSION as desired
-ARG NODE_VERSION=20.11.1
-FROM node:${NODE_VERSION}-slim as base
-
-LABEL fly_launch_runtime="Next.js"
-
-# Next.js app lives here
 WORKDIR /app
 
-# Set production environment
-ENV NODE_ENV="production"
-ARG YARN_VERSION=1.22.22
-RUN npm install -g yarn@$YARN_VERSION --force
+RUN corepack enable
 
+FROM base AS deps
 
-# Throw-away build stage to reduce size of final image
-FROM base as build
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
-# Install packages needed to build node modules
-RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential node-gyp pkg-config python-is-python3
+FROM deps AS build
 
-# Install node modules
-COPY --link package.json yarn.lock ./
-RUN yarn install --frozen-lockfile --production=false
+COPY . .
 
-# Copy application code
-COPY --link . .
+ARG VITE_PUBLIC_API_URL
+ENV VITE_PUBLIC_API_URL=$VITE_PUBLIC_API_URL
 
-# Build application
-RUN yarn run build
+RUN pnpm build
 
-# Remove development dependencies
-RUN yarn install --production=true
+FROM base AS final
 
+WORKDIR /app
+ENV NODE_ENV=production
 
-# Final stage for app image
-FROM base
-
-# Copy built application
 COPY --from=build /app /app
 
-# Start the server by default, this can be overwritten at runtime
 EXPOSE 3000
-CMD [ "yarn", "run", "start" ]
+
+CMD ["pnpm", "start"]

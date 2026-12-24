@@ -17,7 +17,7 @@ jobs:
       contents: read
     defaults:
       run:
-        working-directory: frontend-v2
+        working-directory: frontend
     steps:
       - name: Check out code
         uses: actions/checkout@v6
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: '24.22.3'
           cache: pnpm
-          cache-dependency-path: frontend-v2/pnpm-lock.yaml
+          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -46,7 +46,7 @@ jobs:
       contents: read
     defaults:
       run:
-        working-directory: frontend-v2
+        working-directory: frontend
     steps:
       - name: Check out code
         uses: actions/checkout@v6
@@ -61,7 +61,7 @@ jobs:
         with:
           node-version: '24.22.3'
           cache: pnpm
-          cache-dependency-path: frontend-v2/pnpm-lock.yaml
+          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
