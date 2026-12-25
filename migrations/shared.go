@@ -4,14 +4,11 @@ import (
 	"log/slog"
 
 	"github.com/muety/wakapi/models"
-	"github.com/muety/wakapi/utils"
 	"gorm.io/gorm"
 )
 
 func hasRun(name string, db *gorm.DB) bool {
-	condition := utils.QuoteSql(db, "%s = ?", "key")
-
-	lookupResult := db.Where(condition, name).First(&models.KeyStringValue{})
+	lookupResult := db.Where(`"key" = ?`, name).First(&models.KeyStringValue{})
 	if lookupResult.Error == nil && lookupResult.RowsAffected > 0 {
 		slog.Info("no need to migrate", "name", name)
 		return true

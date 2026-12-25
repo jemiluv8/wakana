@@ -6,7 +6,6 @@ services:
     restart: unless-stopped
     environment:
       # See README.md and config.default.yml for all config options
-      WAKAPI_DB_TYPE: "postgres"
       WAKAPI_DB_NAME: "wakapi"
       WAKAPI_DB_USER: "wakapi"
       WAKAPI_DB_HOST: "db"

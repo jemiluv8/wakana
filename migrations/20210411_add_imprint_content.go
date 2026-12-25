@@ -3,7 +3,6 @@ package migrations
 import (
 	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/models"
-	"github.com/muety/wakapi/utils"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -17,12 +16,10 @@ func init() {
 				return nil
 			}
 
-			condition := utils.QuoteSql(db, "%s = ?", "key")
-
 			imprintKv := &models.KeyStringValue{Key: "imprint", Value: "no content here"}
 			if err := db.
 				Clauses(clause.OnConflict{UpdateAll: false, DoNothing: true}).
-				Where(condition, imprintKv.Key).
+				Where(`"key" = ?`, imprintKv.Key).
 				Assign(imprintKv).
 				Create(imprintKv).Error; err != nil {
 				return err

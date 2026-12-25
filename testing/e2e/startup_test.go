@@ -101,17 +101,12 @@ server:
   listen_ipv6: "-"
   listen_socket: %q
 db:
-  dialect: postgres
   DSN: %q
-  host: %q
-  port: %s
-  user: postgres
-  name: postgres
 security:
   allow_signup: true
   password_salt: e2e-only-password-salt
   jwt_secret: e2e-only-jwt-secret
-`, socket, dsn, dbHost, dbPort)
+`, socket, dsn)
 	if smtpAddr == nil {
 		config += "mail:\n  enabled: false\n"
 	} else {

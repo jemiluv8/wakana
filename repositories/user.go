@@ -8,7 +8,6 @@ import (
 	"github.com/duke-git/lancet/v2/condition"
 
 	"github.com/muety/wakapi/models"
-	"github.com/muety/wakapi/utils"
 	"gorm.io/gorm"
 )
 
@@ -92,12 +91,12 @@ func (r *UserRepository) GetByLoggedInBefore(t time.Time) ([]*models.User, error
 // NOTE: Only ID field will be populated
 func (r *UserRepository) GetByLastActiveAfter(t time.Time) ([]*models.User, error) {
 	subQuery1 := r.db.Model(&models.Heartbeat{}).
-		Select(utils.QuoteSql(r.db, "user_id as %s, max(time) as time", "user")).
+		Select(`user_id as "user", max(time) as time`).
 		Group("user_id")
 
 	var userIds []string
 	if err := r.db.
-		Select(utils.QuoteSql(r.db, "user as %s", "id")).
+		Select(`"user" as id`).
 		Table("(?) as q", subQuery1).
 		Where("time >= ?", t.Local()).
 		Scan(&userIds).Error; err != nil {

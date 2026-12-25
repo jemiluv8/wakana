@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgerrcode"
 	conf "github.com/muety/wakapi/config"
 	"github.com/sirupsen/logrus"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -121,8 +122,8 @@ func InitDB(config *conf.Config) (*gorm.DB, *sql.DB, error) {
 
 	// Connect to database
 	var err error
-	slog.Info("starting with database", "dialect", config.Db.Dialect)
-	db, err := gorm.Open(config.Db.GetDialector(), &gorm.Config{Logger: gormLogger}, conf.GetWakapiDBOpts(&config.Db))
+	slog.Info("starting with PostgreSQL")
+	db, err := gorm.Open(postgres.Open(config.GetPgConnectionString()), &gorm.Config{Logger: gormLogger})
 	if err != nil {
 		// Use NewPostgresError to check if it's a Postgres-specific error
 		if pgErr := NewPostgresError(err); pgErr != nil {

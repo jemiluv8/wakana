@@ -16,4 +16,4 @@ Please provide information on:
 - Operating system
   - If Linux: which distro?
   - If Docker: which image and tag?
-- Database (SQLite, MySQL, ... ?)
+- PostgreSQL version

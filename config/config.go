@@ -22,11 +22,6 @@ import (
 const (
 	DefaultConfigPath = "./config.default.yml"
 
-	SQLDialectMysql    = "mysql"
-	SQLDialectPostgres = "postgres"
-	SQLDialectSqlite   = "sqlite3"
-	SQLDialectMssql    = "mssql"
-
 	KeyLatestTotalTime              = "latest_total_time"
 	KeyLatestTotalUsers             = "latest_total_users"
 	KeyLastImport                   = "last_import"            // import attempt
@@ -128,15 +123,11 @@ type securityConfig struct {
 }
 
 type dbConfig struct {
-	Host                    string `env:"WAKAPI_DB_HOST"`
-	Socket                  string `env:"WAKAPI_DB_SOCKET"`
-	Port                    uint   `env:"WAKAPI_DB_PORT"`
-	User                    string `env:"WAKAPI_DB_USER"`
+	Host                    string `default:"localhost" env:"WAKAPI_DB_HOST"`
+	Port                    uint   `default:"5432" env:"WAKAPI_DB_PORT"`
+	User                    string `default:"wakapi" env:"WAKAPI_DB_USER"`
 	Password                string `env:"WAKAPI_DB_PASSWORD"`
-	Name                    string `default:"wakapi_db.db" env:"WAKAPI_DB_NAME"`
-	Dialect                 string `yaml:"-"`
-	Charset                 string `default:"utf8mb4" env:"WAKAPI_DB_CHARSET"`
-	Type                    string `yaml:"dialect" default:"sqlite3" env:"WAKAPI_DB_TYPE"`
+	Name                    string `default:"wakapi" env:"WAKAPI_DB_NAME"`
 	DSN                     string `yaml:"DSN" default:"" env:"WAKAPI_DB_DSN"`
 	MaxConn                 uint   `yaml:"max_conn" default:"2" env:"WAKAPI_DB_MAX_CONNECTIONS"`
 	Ssl                     bool   `default:"false" env:"WAKAPI_DB_SSL"`
@@ -224,16 +215,6 @@ type Config struct {
 	Mail           mailConfig
 	API            ApiConfig
 	Logging        LoggingConfig
-}
-
-func (c *Config) GetPgConnectionString() string {
-	sslMode := "disable" // Default to disable if Ssl is false
-	if c.Db.Ssl {
-		sslMode = "require"
-	}
-	formatString := "postgresql://%s:%s@%s:%d/%s?sslmode=%s"
-	return fmt.Sprintf(formatString,
-		c.Db.User, c.Db.Password, c.Db.Host, c.Db.Port, c.Db.Name, sslMode)
 }
 
 func (c *Config) IsDev() bool {
@@ -396,22 +377,6 @@ func (c *securityConfig) parseRate(rate string) (int, time.Duration) {
 	return limit, time.Duration(window) * windowScale
 }
 
-func (c *dbConfig) IsSQLite() bool {
-	return c.Dialect == "sqlite3"
-}
-
-func (c *dbConfig) IsMySQL() bool {
-	return c.Dialect == "mysql"
-}
-
-func (c *dbConfig) IsPostgres() bool {
-	return c.Dialect == "postgres"
-}
-
-func (c *dbConfig) IsMssql() bool {
-	return c.Dialect == SQLDialectMssql
-}
-
 func (c *serverConfig) GetPublicUrl() string {
 	return strings.TrimSuffix(c.PublicUrl, "/")
 }
@@ -426,19 +391,6 @@ func (c *SMTPMailConfig) ConnStr() string {
 
 func IsDev(env string) bool {
 	return env == "dev" || env == "development"
-}
-
-func resolveDbDialect(dbType string) string {
-	if dbType == "cockroach" {
-		return "postgres"
-	}
-	if dbType == "sqlite" {
-		return "sqlite3"
-	}
-	if dbType == "mariadb" {
-		return "mysql"
-	}
-	return dbType
 }
 
 func Set(config *Config) {
@@ -466,7 +418,6 @@ func Load(configFlag string, version string) *Config {
 	}
 
 	config.InstanceId = uuid.Must(uuid.NewV4()).String()
-	config.Db.Dialect = resolveDbDialect(config.Db.Type)
 
 	hashKey := securecookie.GenerateRandomKey(64)
 	blockKey := securecookie.GenerateRandomKey(32)
@@ -514,10 +465,6 @@ func Load(configFlag string, version string) *Config {
 	}
 	if config.Db.MaxConn <= 0 {
 		Log().Fatal("you must allow at least one database connection")
-	}
-	if config.Db.MaxConn > 1 && config.Db.IsSQLite() {
-		slog.Warn("with sqlite, only a single connection is supported") // otherwise 'PRAGMA foreign_keys=ON' would somehow have to be set for every connection in the pool
-		config.Db.MaxConn = 1
 	}
 	if config.Mail.Provider != "" && utils.FindString(config.Mail.Provider, emailProviders, "") == "" {
 		Log().Fatal("unknown mail provider", "provider", config.Mail.Provider)

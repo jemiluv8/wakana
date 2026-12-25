@@ -257,7 +257,7 @@ def args_to_params(parsed_args: argparse.Namespace) -> (ConfigParams, bool):
 
 
 def randomword(length: int) -> str:
-    letters = string.ascii_lowercase + 'äöü💩'  # test utf8 and utf8mb4 characters as well
+    letters = string.ascii_lowercase + 'äöü💩'  # Exercise multibyte UTF-8 characters.
     return ''.join(random.choice(letters) for _ in range(length))
 
 
@@ -269,7 +269,6 @@ def run(params: ConfigParams, update_progress: Callable[[int], None]):
         params.offset * -1 if params.offset < 0 else params.offset
     )
 
-    # batch-mode won't work when using sqlite backend
     if params.batch:
         post_data_sync(data, f'{params.api_url}/heartbeats', params.api_key)
         update_progress(len(data))

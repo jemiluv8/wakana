@@ -1,4 +1,4 @@
-SELECT s2.user_id, sum(c) as count, total, (sum(c) / total) as ratio
+SELECT s2.user_id, sum(c) as count, total, (sum(c)::numeric / total) as ratio
 FROM (
          SELECT time, user_id, entity, is_write, branch, editor, machine, operating_system, COUNT(time) as c
          FROM heartbeats
@@ -6,5 +6,5 @@ FROM (
          HAVING COUNT(time) > 1
      ) s2
          LEFT JOIN (SELECT user_id, count(id) AS total FROM heartbeats GROUP BY user_id) s3 ON s2.user_id = s3.user_id
-GROUP BY user_id
+GROUP BY s2.user_id, total
 ORDER BY count DESC;

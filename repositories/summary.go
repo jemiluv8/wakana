@@ -6,7 +6,6 @@ import (
 
 	"github.com/duke-git/lancet/v2/slice"
 	"github.com/muety/wakapi/models"
-	"github.com/muety/wakapi/utils"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -126,7 +125,7 @@ func (r *SummaryRepository) GetLastByUser() ([]*models.TimeByUser, error) {
 		return nil, err
 	}
 	err = r.db.Model(&models.User{}).
-		Select(utils.QuoteSql(r.db, "users.id as %s, max(to_time) as time", "user")).
+		Select(`users.id as "user", max(to_time) as time`).
 		Joins("left join summaries on users.id = summaries.user_id and summaries.id > ?", cutoff).
 		Group("users.id").
 		Scan(&result).Error
