@@ -52,12 +52,12 @@ func TestPGliteStartup(t *testing.T) {
 	})
 }
 
-func startAPI(t *testing.T, smtpAddr *net.TCPAddr) (*http.Client, *pgx.Conn, *process) {
+func startAPI(t *testing.T, smtpAddr *net.TCPAddr, extraEnv ...string) (*http.Client, *pgx.Conn, *process) {
 	t.Helper()
 	dir := t.TempDir()
 	binary := filepath.Join(dir, "wakana")
 	buildArgs := []string{"build", "-o", binary}
-	appEnv := []string{"TZ=UTC"}
+	appEnv := append([]string{"TZ=UTC"}, extraEnv...)
 	coverageDir := os.Getenv("WAKANA_E2E_COVERAGE_DIR")
 	if coverageDir != "" {
 		absoluteDir, err := filepath.Abs(coverageDir)

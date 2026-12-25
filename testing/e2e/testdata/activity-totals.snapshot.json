@@ -1,0 +1,25 @@
+{
+  "timezone": "UTC",
+  "capture_through": "2026-12-25T19:46:18.535Z",
+  "capture_sha256": "9195159bc01c6e98949aa9a8a3fcce591e46db6b6e231f5d5490757a7db4e5b9",
+  "periods": [
+    {
+      "name": "day",
+      "from": "2026-12-23",
+      "through": "2026-12-23",
+      "observed_summary_total_seconds": 7234
+    },
+    {
+      "name": "week",
+      "from": "2026-12-21",
+      "through": "2026-12-27",
+      "observed_summary_total_seconds": 15289
+    },
+    {
+      "name": "month",
+      "from": "2026-12-01",
+      "through": "2026-12-31",
+      "observed_summary_total_seconds": 81174
+    }
+  ]
+}

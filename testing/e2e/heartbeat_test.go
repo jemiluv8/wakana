@@ -288,6 +288,11 @@ func registerHeartbeatUser(t *testing.T, client *http.Client, email string) (str
 
 func heartbeatRequest(t *testing.T, client *http.Client, method, path, key, body string, status int) (*http.Response, []byte) {
 	t.Helper()
+	return doAuth(t, client, newHeartbeatRequest(t, method, path, key, body), status)
+}
+
+func newHeartbeatRequest(t *testing.T, method, path, key, body string) *http.Request {
+	t.Helper()
 	req, err := http.NewRequest(method, "http://wakana"+path, strings.NewReader(body))
 	require.NoError(t, err)
 	if key != "" {
@@ -296,7 +301,7 @@ func heartbeatRequest(t *testing.T, client *http.Client, method, path, key, body
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "e2e-heartbeat-client")
 	req.Header.Set("X-Machine-Name", heartbeatMachine)
-	return doAuth(t, client, req, status)
+	return req
 }
 
 func requireHeartbeatResponses(t *testing.T, body []byte, count int) {

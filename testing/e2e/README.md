@@ -42,3 +42,28 @@ Run `make e2e-coverage` from the repository root to run the suite and refresh th
 The [heartbeat fixture](testdata/heartbeats.ndjson) contains three representative batches copied from lines 1, 3, and 7 of `log/payloads.ndjson`. One line represents one captured request. The fixture preserves batched file, app, and domain events, WakaTime placeholders, and relative timestamps. Paths, domains, project names, branches, dependency names, and user agents use synthetic values so the fixture can run in CI.
 
 `TestHeartbeatAPI` places the newest event at noon UTC yesterday and replays the batches over HTTP with an API key. It verifies the response for every submitted event and reads back all 22 heartbeats by date to check ownership, content, times, and metadata. It also checks all write aliases, duplicate retries, invalid batches, authorization, metadata overrides, CORS preflight, and database error responses in the disposable test database.
+
+## Full activity baseline
+
+`TestActivityBaseline` records or verifies the current heartbeat-to-duration-to-summary pipeline using a sanitized, frozen copy of the complete capture. It uses the same disposable PGlite setup as the other API tests.
+
+Record into a new private directory from the repository root.
+
+```sh
+WAKANA_E2E_ACTIVITY_BASELINE="$PWD/tmp/activity-baseline" \
+WAKANA_E2E_ACTIVITY_RECORD_FROM="$PWD/log/payloads.ndjson" \
+go test -tags=e2e -count=1 -v ./testing/e2e -run '^TestActivityBaseline$'
+```
+
+Recording reads only the bytes present when it opens the source and takes the complete NDJSON lines. It replaces identifying paths, project names, branches, machines, dependencies, and session IDs with stable labels, and normalizes user-agent text to printable ASCII before replay. It saves the sanitized rows as `payloads.ndjson` with the original timestamps and batch order.
+
+The test replays every nonblank line through the heartbeat API and reads back every active date in UTC. The private `activity.json` contains the input digest, ingest and storage counts, rejected batches, heartbeat readbacks, interval rows and totals, and all daily summaries. The period section shows the latest day whose current summary totals at least two hours, the Monday-through-Sunday week containing it, and its calendar month. Each period records the direct range summary and the sum of observed daily results.
+
+Verify against the frozen input and recorded output with the recording variable unset.
+
+```sh
+WAKANA_E2E_ACTIVITY_BASELINE="$PWD/tmp/activity-baseline" \
+go test -tags=e2e -count=1 -v ./testing/e2e -run '^TestActivityBaseline$'
+```
+
+Verification reads the frozen file and checks its digest before replay. Later writes to the live log are outside this test. A mismatch saves `activity.actual.json` beside the expected output for local comparison. The fixture preserves real activity times, so keep the full capture and its results in the ignored `tmp/` directory.
