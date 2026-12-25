@@ -38,8 +38,8 @@ type KeyedInterval struct {
 type CustomTime time.Time
 
 func (j CustomTime) GormDBDataType(_ *gorm.DB, field *schema.Field) string {
-	if scale, ok := field.TagSettings["TIMESCALE"]; ok {
-		return "timestamp(" + scale + ")"
+	if columnType, ok := field.TagSettings["TYPE"]; ok {
+		return columnType
 	}
 	return "timestamp"
 }

@@ -11,6 +11,8 @@ import (
 
 	"github.com/jackc/pgconn"
 	"github.com/jackc/pgerrcode"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 	conf "github.com/muety/wakapi/config"
 	"github.com/sirupsen/logrus"
 	"gorm.io/driver/postgres"
@@ -123,7 +125,13 @@ func InitDB(config *conf.Config) (*gorm.DB, *sql.DB, error) {
 	// Connect to database
 	var err error
 	slog.Info("starting with PostgreSQL")
-	db, err := gorm.Open(postgres.Open(config.GetPgConnectionString()), &gorm.Config{Logger: gormLogger})
+	conn, err := pgx.ParseConfig(config.GetPgConnectionString())
+	if err != nil {
+		return nil, nil, fmt.Errorf("parse database configuration: %w", err)
+	}
+	conn.RuntimeParams["timezone"] = "UTC"
+	pool := stdlib.OpenDB(*conn)
+	db, err := gorm.Open(postgres.New(postgres.Config{Conn: pool}), &gorm.Config{Logger: gormLogger})
 	if err != nil {
 		// Use NewPostgresError to check if it's a Postgres-specific error
 		if pgErr := NewPostgresError(err); pgErr != nil {

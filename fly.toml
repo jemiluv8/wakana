@@ -6,6 +6,9 @@
 app = 'wakana'
 primary_region = 'ams'
 
+[env]
+  TZ = "UTC"
+
 [build]
 
 [deploy]

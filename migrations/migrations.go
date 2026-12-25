@@ -24,6 +24,9 @@ var (
 )
 
 func migrateSchema(db *gorm.DB, cfg *config.Config) error {
+	if err := migrateActivityTimestamps(db); err != nil {
+		return err
+	}
 	for _, model := range []any{
 		&models.User{},
 		&models.KeyStringValue{},

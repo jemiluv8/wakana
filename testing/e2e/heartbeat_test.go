@@ -30,7 +30,8 @@ type heartbeatInput map[string]json.RawMessage
 func TestHeartbeatAPI(t *testing.T) {
 	day := time.Now().UTC().Truncate(24 * time.Hour).Add(-24 * time.Hour)
 	batches, origin := loadHeartbeatCapture(t, day)
-	client, db, _ := startAPI(t, nil)
+	// Exercise the server’s UTC policy on a host configured for another zone.
+	client, db, _ := startAPI(t, nil, "TZ=Europe/Amsterdam")
 
 	t.Run("replay captured batches", func(t *testing.T) {
 		id, key := registerHeartbeatUser(t, client, "heartbeat-replay@example.test")
