@@ -69,7 +69,7 @@ $ curl -L https://wakana.io/get | bash
 $ eget muety/wakapi
 ```
 
-### 🐳 Option 3: Use Docker
+### 🐳 Option 3: Use the upstream Wakapi Docker image
 
 ```bash
 # Create a persistent volume
@@ -85,28 +85,6 @@ $ docker run -d \
   --name wakapi \
   ghcr.io/muety/wakapi:latest
 ```
-
-**Note:** By default, SQLite is used as a database. To run Wakana in Docker with MySQL or Postgres, see [Dockerfile](https://github.com/muety/wakapi/blob/master/Dockerfile) and [config.default.yml](https://github.com/muety/wakapi/blob/master/config.default.yml) for further options.
-
-If you want to run Wakana on **Kubernetes**, there is [wakapi-helm-chart](https://github.com/andreymaznyak/wakapi-helm-chart) for quick and easy deployment.
-
-#### Docker Compose
-
-Alternatively, you can use Docker Compose for an even more straightforward deployment. See [compose.yml](https://github.com/muety/wakapi/blob/master/compose.yml) for configuration details.
-
-Wakana supports [Docker Secrets](https://docs.docker.com/compose/how-tos/use-secrets/) for the following variables: `WAKAPI_PASSWORD_SALT`, `WAKAPI_DB_PASSWORD`, `WAKAPI_MAIL_SMTP_PASS`. You can set these either by having them mounted as a secret file, or directly pass them as environment variables.
-
-##### Example
-
-```bash
-export WAKAPI_PASSWORD_SALT=changeme
-export WAKAPI_DB_PASSWORD=changeme
-export WAKAPI_MAIL_SMTP_PASS=changeme
-
-docker compose up -d
-```
-
-If you prefer to persist data in a local directory while using SQLite as the database, make sure to set the correct `user` option in the Docker Compose configuration to avoid permission issues.
 
 ### 🧑‍💻 Option 4: Compile and run from source
 
@@ -245,8 +223,8 @@ Wakana uses [GORM](https://gorm.io) as an ORM. As a consequence, a set of differ
 
 Wakana supports different types of user authentication.
 
-- **Cookie:** This method is used in the browser. Users authenticate by sending along an encrypted, secure, HTTP-only
-  cookie (`wakapi_auth`) that was set in the server's response upon login.
+- **Cookie:** Set `set_cookie: true` in the JSON body of `POST /api/v1/auth/otp/create` to opt in. On successful
+  `POST /api/v1/auth/otp/verify`, the API sets an encrypted, HTTP-only `wakapi_auth` cookie for subsequent requests.
 - **API key:**
   - **Via header:** This method is inspired
     by [WakaTime's auth. mechanism](https://wakatime.com/developers/#authentication) and is the common way to
@@ -447,36 +425,16 @@ alongside [stretchr/testify](https://pkg.go.dev/github.com/stretchr/testify).
 $ CGO_ENABLED=0 go test `go list ./... | grep -v 'github.com/muety/wakapi/scripts'` -json -coverprofile=coverage/coverage.out ./... -run ./...
 ```
 
-### API tests
+### API end-to-end tests
 
-API tests are implemented as black box tests, which interact with a fully-fledged, standalone Wakana through HTTP
-requests. They are supposed to check Wakana's web stack and endpoints, including response codes, headers and data on a
-syntactical level, rather than checking the actual content that is returned.
+The Go suite starts Wakana with an in-memory PGlite database and checks API startup, password signup and login, and email OTP login over HTTP. Run it from the repository root.
 
-Our API (or end-to-end, in some way) tests are implemented as a [Postman](https://www.postman.com/) collection and can
-be run either from inside Postman, or using [newman](https://www.npmjs.com/package/newman) as a command-line runner.
-
-To get a predictable environment, tests are run against a fresh and clean Wakana instance with a SQLite database that is
-populated with nothing but some seed data (see [data.sql](testing/data.sql)). It is usually recommended for software
-tests to be [safe](https://www.restapitutorial.com/lessons/idempotency.html), stateless and without side effects. In
-contrary to that paradigm, our API tests strictly require a fixed execution order (which Postman assures) and their
-assertions may rely on specific previous tests having succeeded.
-
-#### Prerequisites (Linux only)
-
-```bash
-# 1. sqlite (cli)
-$ sudo apt install sqlite  # Fedora: sudo dnf install sqlite
-
-# 2. newman
-$ npm install -g newman
+```sh
+npm ci --prefix testing/e2e
+go test -tags=e2e -count=1 -v ./testing/e2e
 ```
 
-#### How to run (Linux only)
-
-```bash
-$ ./testing/run_api_tests.sh
-```
+Run `make e2e-coverage` to run the suite and generate the HTML coverage report. See the [E2E setup guide](testing/e2e/README.md) for prerequisites and focused test commands.
 
 ## 🤓 Developer notes
 

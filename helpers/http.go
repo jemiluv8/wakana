@@ -14,34 +14,18 @@ import (
 
 var JWT_TOKEN_DURATION = time.Hour * 24
 
-func CreateCookie(name, value, path string, maxAge int) *http.Cookie {
-	if path == "" {
-		path = "/"
-	}
-
-	return &http.Cookie{
-		Name:     name,
-		Value:    value,
-		Path:     path,
-		MaxAge:   maxAge,
-		Secure:   false,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-	}
-}
-
 func RespondJSONWithAuthCookie(
 	w http.ResponseWriter,
 	r *http.Request,
 	status int,
 	object interface{},
-	username string,
+	userID string,
 ) {
 	conf := conf.Get()
 
 	w.Header().Set("Content-Type", "application/json")
 
-	encodedCookie, err := conf.Security.SecureCookie.Encode(models.AuthCookieKey, username)
+	encodedCookie, err := conf.Security.SecureCookie.Encode(models.AuthCookieKey, userID)
 	if err != nil {
 		config.Log().Request(r).Error(
 			"error while encoding auth cookie",
@@ -51,15 +35,14 @@ func RespondJSONWithAuthCookie(
 		return
 	}
 
-	http.SetCookie(
-		w,
-		CreateCookie(
-			models.AuthCookieKey,
-			encodedCookie,
-			"/",
-			int((24*time.Hour).Seconds()),
-		),
-	)
+	http.SetCookie(w, &http.Cookie{
+		Name:     models.AuthCookieKey,
+		Value:    encodedCookie,
+		Path:     "/",
+		MaxAge:   int((24 * time.Hour).Seconds()),
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
 
 	w.WriteHeader(status)
 
@@ -69,10 +52,6 @@ func RespondJSONWithAuthCookie(
 			"error", err,
 		)
 	}
-}
-
-func GetClearCookie(name, path string) *http.Cookie {
-	return CreateCookie(name, "", path, -1)
 }
 
 // this is fucking diabolical. We have to use session cookie.

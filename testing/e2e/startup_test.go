@@ -36,6 +36,7 @@ func TestPGliteStartup(t *testing.T) {
 		response.Body.Close()
 		require.NoError(t, err)
 		require.Equal(t, http.StatusCreated, response.StatusCode, "%s: %s", request.path, body)
+		require.Empty(t, response.Cookies(), "%s", request.path)
 	}
 
 	waitFor(t, api, "River's startup weekly report job", func(ctx context.Context) error {

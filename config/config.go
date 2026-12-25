@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
-	"net/http"
 	"os"
 	"regexp"
 	"strconv"
@@ -240,26 +239,6 @@ func (c *Config) GetPgConnectionString() string {
 	formatString := "postgresql://%s:%s@%s:%d/%s?sslmode=%s"
 	return fmt.Sprintf(formatString,
 		c.Db.User, c.Db.Password, c.Db.Host, c.Db.Port, c.Db.Name, sslMode)
-}
-
-func (c *Config) CreateCookie(name, value string) *http.Cookie {
-	return c.createCookie(name, value, c.Server.BasePath, c.Security.CookieMaxAgeSec)
-}
-
-func (c *Config) GetClearCookie(name string) *http.Cookie {
-	return c.createCookie(name, "", c.Server.BasePath, -1)
-}
-
-func (c *Config) createCookie(name, value, path string, maxAge int) *http.Cookie {
-	return &http.Cookie{
-		Name:     name,
-		Value:    value,
-		Path:     path,
-		MaxAge:   maxAge,
-		Secure:   !c.Security.InsecureCookies,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-	}
 }
 
 func (c *Config) IsDev() bool {
