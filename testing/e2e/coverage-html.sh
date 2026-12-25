@@ -11,5 +11,13 @@ awk -v prefix="$module_path/" '
 	{ print }
 ' "$1" > "$report_profile"
 
-go run github.com/rayque/go-coverage/cmd/go-coverage@v0.1.2 \
-	-input="$report_profile" -output="$2"
+write_report() {
+	go run github.com/rayque/go-coverage/cmd/go-coverage@v0.1.2 \
+		-input="$1" -output="$2"
+}
+
+write_report "$report_profile" "$2"
+if [ "$#" -eq 3 ]; then
+	# Keep the module-qualified paths for the summary without source listings.
+	write_report "$1" "$3"
+fi

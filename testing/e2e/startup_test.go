@@ -21,6 +21,38 @@ import (
 )
 
 func TestPGliteStartup(t *testing.T) {
+	client, db, api := startAPI(t, nil)
+
+	for _, request := range []struct {
+		path string
+		body string
+	}{
+		{"/api/v1/auth/signup", `{"email":"smoke@example.test","password":"test-password","password_repeat":"test-password"}`},
+		{"/api/v1/auth/login", `{"email":"smoke@example.test","password":"test-password"}`},
+	} {
+		response, err := client.Post("http://wakana"+request.path, "application/json", strings.NewReader(request.body))
+		require.NoError(t, err, "%s", request.path)
+		body, err := io.ReadAll(response.Body)
+		response.Body.Close()
+		require.NoError(t, err)
+		require.Equal(t, http.StatusCreated, response.StatusCode, "%s: %s", request.path, body)
+	}
+
+	waitFor(t, api, "River's startup weekly report job", func(ctx context.Context) error {
+		var state string
+		err := db.QueryRow(ctx, `SELECT state::text FROM river_job WHERE kind = 'weekly_reports' ORDER BY id DESC LIMIT 1`).Scan(&state)
+		if err != nil {
+			return err
+		}
+		if state != "completed" {
+			return fmt.Errorf("weekly_reports job state is %q", state)
+		}
+		return nil
+	})
+}
+
+func startAPI(t *testing.T, smtpAddr *net.TCPAddr) (*http.Client, *pgx.Conn, *process) {
+	t.Helper()
 	dir := t.TempDir()
 	binary := filepath.Join(dir, "wakana")
 	buildArgs := []string{"build", "-o", binary}
@@ -58,6 +90,8 @@ func TestPGliteStartup(t *testing.T) {
 
 	socket := filepath.Join(dir, "api.sock")
 	configPath := filepath.Join(dir, "e2e.yml")
+	// PGlite multiplexes clients over one session, so named statement caches can collide.
+	dsn := fmt.Sprintf("postgres://postgres@%s:%s/postgres?sslmode=disable&default_query_exec_mode=exec", dbHost, dbPort)
 	config := fmt.Sprintf(`env: production
 server:
   listen_ipv4: "-"
@@ -65,6 +99,7 @@ server:
   listen_socket: %q
 db:
   dialect: postgres
+  DSN: %q
   host: %q
   port: %s
   user: postgres
@@ -73,9 +108,19 @@ security:
   allow_signup: true
   password_salt: e2e-only-password-salt
   jwt_secret: e2e-only-jwt-secret
-mail:
-  enabled: false
-`, socket, dbHost, dbPort)
+`, socket, dsn, dbHost, dbPort)
+	if smtpAddr == nil {
+		config += "mail:\n  enabled: false\n"
+	} else {
+		config += fmt.Sprintf(`mail:
+  enabled: true
+  provider: smtp
+  sender: noreply@example.test
+  smtp:
+    host: %q
+    port: %d
+`, smtpAddr.IP.String(), smtpAddr.Port)
+	}
 	require.NoError(t, os.WriteFile(configPath, []byte(config), 0600))
 
 	for _, command := range []string{"migrate", "migrate-jobs"} {
@@ -91,7 +136,7 @@ mail:
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	db, err := pgx.Connect(ctx, fmt.Sprintf("postgres://postgres@%s:%s/postgres?sslmode=disable", dbHost, dbPort))
+	db, err := pgx.Connect(ctx, dsn)
 	cancel()
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close(context.Background()) })
@@ -108,6 +153,17 @@ mail:
 	serve.Dir = dir
 	serve.Env = appEnv
 	api := startProcess(t, dir, "serve", serve)
+	if coverageDir != "" {
+		t.Cleanup(func() {
+			require.NoError(t, serve.Process.Signal(os.Interrupt))
+			select {
+			case <-api.done:
+				require.NoError(t, api.err, "stop coverage-instrumented API")
+			case <-time.After(5 * time.Second):
+				t.Error("timed out waiting for the API to write coverage and exit")
+			}
+		})
+	}
 	transport := &http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, "unix", socket)
@@ -139,43 +195,7 @@ mail:
 	})
 	t.Logf("API ready in %s", time.Since(started).Round(time.Millisecond))
 
-	for _, request := range []struct {
-		path string
-		body string
-	}{
-		{"/api/v1/auth/signup", `{"email":"smoke@example.test","password":"test-password","password_repeat":"test-password"}`},
-		{"/api/v1/auth/login", `{"email":"smoke@example.test","password":"test-password"}`},
-	} {
-		response, err := client.Post("http://wakana"+request.path, "application/json", strings.NewReader(request.body))
-		require.NoError(t, err, "%s", request.path)
-		body, err := io.ReadAll(response.Body)
-		response.Body.Close()
-		require.NoError(t, err)
-		require.Equal(t, http.StatusCreated, response.StatusCode, "%s: %s", request.path, body)
-	}
-
-	waitFor(t, api, "River's startup weekly report job", func(ctx context.Context) error {
-		var state string
-		err := db.QueryRow(ctx, `SELECT state::text FROM river_job WHERE kind = 'weekly_reports' ORDER BY id DESC LIMIT 1`).Scan(&state)
-		if err != nil {
-			return err
-		}
-		if state != "completed" {
-			return fmt.Errorf("weekly_reports job state is %q", state)
-		}
-		return nil
-	})
-	t.Logf("API requests passed and River job completed %s after starting serve", time.Since(started).Round(time.Millisecond))
-
-	if coverageDir != "" {
-		require.NoError(t, serve.Process.Signal(os.Interrupt))
-		select {
-		case <-api.done:
-			require.NoError(t, api.err, "stop coverage-instrumented API")
-		case <-time.After(5 * time.Second):
-			t.Fatal("timed out waiting for the API to write coverage and exit")
-		}
-	}
+	return client, db, api
 }
 
 type process struct {
