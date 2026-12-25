@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/muety/wakapi/models"
+	compat "github.com/muety/wakapi/models/compat/wakatime/v1"
 	"github.com/stretchr/testify/require"
 )
 
@@ -79,6 +80,32 @@ func TestAttributedDurations(t *testing.T) {
 	require.Equal(t, 4*time.Minute, summary.TotalTime())
 	require.Equal(t, 2*time.Minute, summary.TotalTimeByKey(models.SummaryLanguage, "Go"))
 	require.Equal(t, 2*time.Minute, summary.TotalTimeByKey(models.SummaryLanguage, "Python"))
+
+	t.Run("project summaries only include the selected project", func(t *testing.T) {
+		const route = "/api/v1/users/current/summaries"
+		date := day.Format(time.DateOnly)
+		query := url.Values{"start": {date}, "end": {date}, "timezone": {"UTC"}, "project": {"repo"}}
+		_, body := heartbeatRequest(t, client, http.MethodGet, route+"?"+query.Encode(), key, "", http.StatusOK)
+		var result compat.SummariesViewModel
+		require.NoError(t, json.Unmarshal(body, &result))
+		require.Len(t, result.Data, 1)
+		require.Len(t, result.Data[0].Projects, 1)
+		require.Equal(t, "repo", result.Data[0].Projects[0].Name)
+		require.Equal(t, 240.0, result.Data[0].GrandTotal.TotalSeconds)
+		require.Len(t, result.Data[0].Entities, 1)
+		require.Equal(t, "code", result.Data[0].Entities[0].Name)
+		require.Len(t, result.Data[0].Branches, 2)
+
+		query.Set("project", "project-without-activity")
+		_, body = heartbeatRequest(t, client, http.MethodGet, route+"?"+query.Encode(), key, "", http.StatusOK)
+		var empty compat.SummariesViewModel
+		require.NoError(t, json.Unmarshal(body, &empty))
+		require.Len(t, empty.Data, 1)
+		require.Zero(t, empty.Data[0].GrandTotal.TotalSeconds)
+		require.Empty(t, empty.Data[0].Projects)
+		require.Empty(t, empty.Data[0].Entities)
+		require.Empty(t, empty.Data[0].Branches)
+	})
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

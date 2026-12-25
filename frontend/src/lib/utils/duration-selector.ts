@@ -71,6 +71,12 @@ export function getSelectedPeriodLabel(searchParams: Record<string, any>) {
   if (!start || !end) {
     return DashboardRangeQuery.Last7Days;
   }
+  if (start === end) {
+    const today = new Date();
+    if (start === formatDate(today)) return "Today";
+    if (start === formatDate(subDays(today, 1))) return "Yesterday";
+    return format(parseDate(start), "MMM d, yyyy");
+  }
   const startDate = new Date(start);
   const endDate = new Date(end);
   const difference = differenceInCalendarDays(endDate, startDate);

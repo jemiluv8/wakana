@@ -36,16 +36,13 @@ export const Route = createFileRoute("/_dashboard/projects/$id")({
   component: RouteComponent,
 });
 
-const prepareEntitiesData = (data: any[], field: string) => {
-  return data.reduce((prev: any[], curr) => [...prev, ...curr[field]], []);
-};
-
 function RouteComponent() {
   const { user, token } = useAuth();
   const { id } = Route.useParams();
   const search = Route.useSearch();
   const range = Route.useLoaderData();
   const { data: durationData } = useSuspenseQuery(summariesQueryOptions(range));
+  const files = durationData.data.flatMap((day) => day.entities ?? []);
   return (
     <main>
       <div className="flex items-center justify-between align-middle mb-4">
@@ -63,62 +60,64 @@ function RouteComponent() {
         </div>
       </div>
       <div className="m-0 mb-5 mt-2 text-lg">
-        <b>{durationData.cumulative_total.text}</b> <span>over the last</span>{" "}
+        <b>{durationData.cumulative_total.text}</b> <span>for</span>{" "}
         <DashboardPeriodSelector
           searchParams={search}
           baseUrl={`/projects/${id}`}
         />{" "}
         <span>in {id}</span>
       </div>
-      <section className="charts-grid">
-        <div className="min-h-52">
-          <DailyCodingSummaryLineChart data={durationData.data} />
-        </div>
-        <div className="min-h-52">
-          <ActivityCategoriesChart data={durationData.data} />
-        </div>
-      </section>
-      <section className="charts-grid">
-        <div>
-          <WBarChart
-            title="Languages"
-            data={makePieChartDataFromRawApiResponse(
-              durationData.data,
-              "languages"
-            )}
-            colorNamespace="languages"
-            durationSubtitle="Languages used over the "
-          />
-        </div>
-        <div>
-          <WBarChart
-            title="Editors"
-            data={makePieChartDataFromRawApiResponse(
-              durationData.data,
-              "editors"
-            )}
-            colorNamespace="editors"
-            durationSubtitle="Editors used over the "
-          />
-        </div>
-      </section>
-      <FileActivityTreemapVisx
-        rawData={prepareEntitiesData(durationData.data, "entities")}
-      />
-      <div className="mt-12 flex justify-center gap-5">
-        <div className="flex justify-between gap-40">
-          <ProjectFiles
-            data={durationData.data}
-            field="entities"
-            title="Files"
-            showCopy={true}
-          />
-          <ProjectFiles
-            data={durationData.data}
-            field="branches"
-            title="Branches"
-          />
-        </div>
+      <div className="space-y-4">
+        <section className="charts-grid">
+          <div className="chart-box min-h-52">
+            <DailyCodingSummaryLineChart data={durationData.data} />
+          </div>
+          <div className="chart-box min-h-52">
+            <ActivityCategoriesChart data={durationData.data} />
+          </div>
+        </section>
+        <section className="charts-grid project-chart-labels">
+          <div className="chart-box">
+            <WBarChart
+              title="Languages"
+              data={makePieChartDataFromRawApiResponse(
+                durationData.data,
+                "languages"
+              )}
+              colorNamespace="languages"
+              durationSubtitle="Languages used over the "
+            />
+          </div>
+          <div className="chart-box">
+            <WBarChart
+              title="Editors"
+              data={makePieChartDataFromRawApiResponse(
+                durationData.data,
+                "editors"
+              )}
+              colorNamespace="editors"
+              durationSubtitle="Editors used over the "
+            />
+          </div>
+        </section>
+        <FileActivityTreemapVisx rawData={files} />
+        <section className="charts-grid">
+          <div className="flex justify-center">
+            <ProjectFiles
+              data={durationData.data}
+              field="entities"
+              title="Files"
+              showCopy={true}
+            />
+          </div>
+          <div className="flex justify-center">
+            <ProjectFiles
+              data={durationData.data}
+              field="branches"
+              title="Branches"
+            />
+          </div>
+        </section>
       </div>
     </main>
   );

@@ -40,6 +40,10 @@ export function DashboardPeriodSelector({
   searchParams: Record<string, any>;
   baseUrl?: string;
 }) {
+  const now = new Date();
+  const today = format(now, "yyyy-MM-dd");
+  const yesterday = format(subDays(now, 1), "yyyy-MM-dd");
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger>
@@ -55,20 +59,13 @@ export function DashboardPeriodSelector({
           className="cursor-pointer hover:bg-primary hover:text-white"
           asChild
         >
-          <a href={`${baseUrl}/day?date=${format(new Date(), "yyyy-MM-dd")}`}>
-            Today
-          </a>
+          <a href={`${baseUrl}?start=${today}&end=${today}`}>Today</a>
         </DropdownMenuItem>
         <DropdownMenuItem
           className="cursor-pointer hover:bg-primary hover:text-white"
           asChild
         >
-          <a
-            href={`${baseUrl}/day?date=${format(
-              subDays(new Date(), 1),
-              "yyyy-MM-dd"
-            )}`}
-          >
+          <a href={`${baseUrl}?start=${yesterday}&end=${yesterday}`}>
             Yesterday
           </a>
         </DropdownMenuItem>
