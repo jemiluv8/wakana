@@ -91,8 +91,9 @@ func startAPI(t *testing.T, smtpAddr *net.TCPAddr) (*http.Client, *pgx.Conn, *pr
 
 	socket := filepath.Join(dir, "api.sock")
 	configPath := filepath.Join(dir, "e2e.yml")
-	// PGlite multiplexes clients over one session, so named statement caches can collide.
-	dsn := fmt.Sprintf("postgres://postgres@%s:%s/postgres?sslmode=disable&default_query_exec_mode=exec", dbHost, dbPort)
+	// PGlite multiplexes clients over one session. Simple queries avoid sharing
+	// prepared statement and portal state across the API and test connections.
+	dsn := fmt.Sprintf("postgres://postgres@%s:%s/postgres?sslmode=disable&default_query_exec_mode=simple_protocol", dbHost, dbPort)
 	config := fmt.Sprintf(`env: production
 server:
   listen_ipv4: "-"
