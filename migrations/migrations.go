@@ -38,7 +38,6 @@ func migrateSchema(db *gorm.DB, cfg *config.Config) error {
 		&models.ProjectLabel{},
 		&models.Diagnostics{},
 		&models.LeaderboardItem{},
-		&models.Goal{},
 		&models.UserOauth{},
 		&models.PluginUserAgent{},
 		&models.Client{},

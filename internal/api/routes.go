@@ -151,14 +151,6 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 				r.Get("/{id}/invoice/items", api.FetchInvoiceLineItemsForClient)
 			})
 
-			r.Route("/goals", func(r chi.Router) {
-				r.Post("/", api.CreateGoal)
-				r.Get("/", api.FetchUserGoals)
-				r.Get("/{id}", api.GetGoal)
-				r.Put("/{id}", api.UpdateGoal)
-				r.Delete("/{id}", api.DeleteGoal)
-			})
-
 			r.Route("/invoices", func(r chi.Router) {
 				r.Post("/", api.CreateInvoice)
 				r.Get("/", api.FetchUserInvoices)
