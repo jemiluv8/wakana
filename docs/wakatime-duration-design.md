@@ -1,20 +1,37 @@
 # A WakaTime-compatible duration engine for Wakana
 
-Wakana already implements the core of [Alan Hamlett’s public WakaTime duration example](https://gist.github.com/alanhamlett/0d0c496fe40d977dbdbf0abf0b34ec57). Keep the adjacent-heartbeat calculation and review the adaptations Wakana added around it. Derive duration timelines and summary totals from the same attributed intervals, then check the edge cases against WakaTime’s API before changing existing totals. See [Wakana’s current architecture](../old.md) for the baseline.
+Wakana already implements the core of [Alan Hamlett’s public WakaTime duration example](https://gist.github.com/alanhamlett/0d0c496fe40d977dbdbf0abf0b34ec57). Keep the adjacent-heartbeat calculation and review the adaptations Wakana added around it. Derive duration timelines and summary totals from the same attributed intervals, then check the edge cases against WakaTime’s API before changing existing totals. See [Wakana’s legacy architecture](../old.md) for the baseline.
 
 ## What changes for the same heartbeats
 
-Both designs start by assigning a short gap to the earlier heartbeat. In Wakana today, the merged entity blocks become the input to filtering and summaries. The proposal preserves each gap’s original metadata for accounting. It merges intervals only when building the requested timeline.
+Both designs start by assigning a short gap to the earlier heartbeat. Legacy Wakana used merged entity blocks as input to filtering and summaries. The current calculation preserves each gap’s original metadata for accounting and merges intervals when building the requested timeline.
 
 Assume a five-minute timeout and no nearby events outside the examples.
 
-| Input | Wakana today | Proposed Wakana |
+| Input | Legacy Wakana | Current Wakana |
 | --- | --- | --- |
-| One heartbeat at `10:00`. | The duration row shows 0 seconds, but the grand total counts 300 seconds. | The day counts 0 seconds. Whether to include a zero-length row is an API display decision. |
+| One heartbeat at `10:00`. | The duration row shows 0 seconds, but the grand total counts 300 seconds. | The day counts 0 seconds and returns an empty timeline. |
 | Three heartbeats for the same file and category. The language is Go at `10:00`, then Python at `10:02` and `10:04`. | The merge produces one four-minute block labeled Python. The language summary gives all four minutes to Python. | The summary gives two minutes to Go and two to Python. A project timeline can still show four continuous minutes for that project. |
 | Several files in one project, with short gaps, and a request for `slice_by=project`. | The service still groups by entity, so the response can split when the file changes. | The project timeline can join touching intervals across files. Requesting `slice_by=entity` preserves those file boundaries. The counted time stays the same. |
 
-The singleton and grouping rules above describe the proposal. The hosted WakaTime API still needs to be measured for those response details. The [public example](https://gist.github.com/alanhamlett/0d0c496fe40d977dbdbf0abf0b34ec57) gives us a starting point for the timeout behavior.
+The hosted WakaTime API still needs to be measured for singleton and grouping details. Its [public example](https://gist.github.com/alanhamlett/0d0c496fe40d977dbdbf0abf0b34ec57) documents the timeout calculation.
+
+## Compare the implementation
+
+Wakana derives duration rows from stored heartbeats at request time. The existing duration snapshots capture API rows, and the database persists summary fragments. The duration calculation reads an expanded heartbeat window in one query and calculates fresh intervals for the requested range.
+
+- `GET /api/compat/wakatime/v1/users/current/durations?date=2026-12-23&timezone=UTC` uses the new calculation and returns fractional epoch starts and durations in seconds. It accepts `project`, comma-separated `branches`, an integer `timeout` in minutes, `writes_only`, and the supported `slice_by` values.
+- `GET /api/v1/users/current/durations?date=2026-12-23` exposes the same calculation through Wakana’s native duration response with a grand total. Its default entity slice provides the metadata used by the day dashboard.
+- `GET /api/v1/summary?from=2026-12-23T00:00:00Z&to=2026-12-24T00:00:00Z` summarizes the same attributed intervals over a half-open range. Summary buckets retain Wakana’s whole-second serialization. A one-time database cutoff keeps fragments from the old calculation out of active totals. Older ranges are recomputed from retained heartbeats.
+
+The calculation filters writes before pairing and applies project and branch filters after attributing each gap. These are candidate behaviors pending a comparison with hosted WakaTime responses for the same heartbeat stream. Dependency slicing and WakaTime’s AI metrics require additional heartbeat data. [WakaTime Durations](https://wakatime.com/developers#durations)
+
+```sh
+WAKANA_E2E_ACTIVITY_BASELINE="$PWD/tmp/activity-baseline-v1" \
+go test -tags=e2e -count=1 -v ./testing/e2e -run '^TestActivityBaseline$'
+```
+
+See the [frozen capture comparison](wakatime-duration-comparison.md) for the measured day, week, and month results.
 
 ## Evidence from WakaTime
 
@@ -26,7 +43,7 @@ The singleton and grouping rules above describe the proposal. The hosted WakaTim
 
 ### 1. Resolve the request once
 
-Resolve the user, local date or date range, IANA timezone, effective timeout, writes-only setting, and projection. Parse a date directly in the chosen timezone and use a half-open range `[local midnight, next local midnight)`. Compute the next midnight as a calendar date so 23- and 25-hour days work. Keep a legacy policy for existing callers that rely on Wakana’s timeout and wire format. Support an explicit comparison policy with the same timeout and timezone sent to both services.
+Resolve the user, local date or date range, IANA timezone, effective timeout, writes-only setting, and projection. Parse a date directly in the chosen timezone and use a half-open range `[local midnight, next local midnight)`. Compute the next midnight as a calendar date so 23- and 25-hour days work. Send the same timeout and timezone to both services when comparing results.
 
 ### 2. Read an ordered heartbeat window
 
@@ -71,9 +88,7 @@ For each WakaTime sample, keep the raw heartbeats for the requested day and both
 | Same time, duplicate, out-of-order, late arrival | Check tie-breaking, duplicate handling, comparison stability, and which day summaries must refresh. |
 | Many fractional intervals | Compare per-row serialization, daily totals, and per-dimension sums. Base tolerances on observed API precision and keep row-shape mismatches visible even when totals agree. |
 
-## Implementation order
+## Remaining verification
 
-1. Capture current Wakana outputs on the existing fixture and synthetic cases. Keep the existing adjacent-gap pass and extract attributed intervals before merging. Put the proposed changes behind a versioned policy so the existing calculation can serve as the baseline.
-2. Compare the candidate and legacy results against the same fixtures and add the observed WakaTime responses. Report differences by day, project, and cause, including timeout selection, boundaries, attribution, filtering, and rounding.
-3. Wire the duration and summary adapters through the same interval calculation. Keep response-shape compatibility at the adapter layer. Use persisted daily totals only when their user, timezone, timeout, write policy, rules, and algorithm version match the request and heartbeat revision.
-4. Recompute affected days on late, edited, or deleted heartbeats. Compare the event’s old and new neighboring intervals so invalidation reaches every date touched by an interval change. Also invalidate for policy and metadata-rule changes. Keep the prior summary version available during rollout and measure the query cost before deciding which interval or summary artifacts need storage.
+1. Add observed WakaTime responses for matched fixtures. Compare timeout boundaries, attribution, filtering, and rounding by day and project.
+2. Verify persisted summary reuse when account settings or metadata rules change. For late, edited, or deleted heartbeats, compare the old and new neighboring intervals to identify every date that needs recomputation.

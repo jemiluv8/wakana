@@ -15,19 +15,28 @@ func LoadUserSummary(ss services.ISummaryService, r *http.Request) (*models.Summ
 	if err != nil {
 		return nil, err, http.StatusBadRequest
 	}
-	return LoadUserSummaryByParams(ss, summaryParams)
+	options, err := helpers.ParseDurationOptions(r.URL.Query())
+	if err != nil {
+		return nil, err, http.StatusBadRequest
+	}
+	return loadUserSummary(ss, summaryParams, options)
 }
 
 func LoadUserSummaryByParams(ss services.ISummaryService, params *models.SummaryParams) (*models.Summary, error, int) {
+	return loadUserSummary(ss, params, summarytypes.DurationOptions{})
+}
+
+func loadUserSummary(ss services.ISummaryService, params *models.SummaryParams, durationOptions summarytypes.DurationOptions) (*models.Summary, error, int) {
 	var summary *models.Summary
 	var err error
 
 	request := summarytypes.NewSummaryRequest(params.From, params.To, params.User).WithFilters(params.Filters)
+	request.DurationOptions = durationOptions
 	if params.Recompute {
 		request = request.WithoutCache()
 	}
 	options := summarytypes.DefaultProcessingOptions()
-	
+
 	if params.Recompute {
 		summary, err = ss.ComputeFromDurations(request)
 		if err == nil {

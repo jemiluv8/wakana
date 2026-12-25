@@ -26,7 +26,7 @@ import (
 )
 
 const activityCaptureName = "payloads.ndjson"
-const activitySnapshotName = "activity.json"
+const activitySnapshotName = "activity.current.json"
 
 type activitySnapshot struct {
 	SourceSHA256     string                   `json:"source_sha256"`
@@ -96,13 +96,20 @@ func TestActivityBaseline(t *testing.T) {
 		capture, err = os.ReadFile(capturePath)
 		require.NoError(t, err)
 		expected, err = os.ReadFile(snapshotPath)
-		require.NoError(t, err)
+		if !os.IsNotExist(err) {
+			require.NoError(t, err)
+		}
 	}
 
 	snapshot := activitySnapshot{
 		SourceSHA256: fmt.Sprintf("%x", sha256.Sum256(capture)),
 		SourceBytes:  len(capture),
 		Timezone:     "UTC",
+	}
+	reference := loadActivityReference(t, "activity-precise.snapshot.json")
+	matchesReference := snapshot.SourceSHA256 == reference.CaptureSHA256
+	if source == "" && expected == nil {
+		require.True(t, matchesReference, "no current snapshot exists for this capture digest")
 	}
 	if expected != nil {
 		var pinned activitySnapshot
@@ -150,7 +157,14 @@ func TestActivityBaseline(t *testing.T) {
 	for i := range snapshot.Days {
 		readActivityDay(t, client, key, &snapshot.Days[i])
 	}
-	snapshot.Periods = activityPeriods(t, client, key, snapshot.Days)
+	var selected string
+	if matchesReference {
+		selected = reference.Periods[0].From
+	}
+	snapshot.Periods = activityPeriods(t, client, key, snapshot.Days, selected)
+	if matchesReference {
+		compareActivitySnapshots(t, snapshot, reference)
+	}
 	t.Logf("replayed %d requests with %d heartbeats, rejected %d batches, stored %d on %d UTC dates (latest %s)",
 		snapshot.Batches, snapshot.Submitted, len(snapshot.Rejected), snapshot.Stored, len(snapshot.Days),
 		snapshot.LastHeartbeatAt.UTC().Format(time.RFC3339Nano))
@@ -163,12 +177,13 @@ func TestActivityBaseline(t *testing.T) {
 	require.NoError(t, err)
 	actual = append(actual, '\n')
 	if source == "" {
-		if !bytes.Equal(expected, actual) {
+		if expected != nil && !bytes.Equal(expected, actual) {
 			// Keep the diff local. It contains paths and other activity details.
 			diffPath := filepath.Join(dir, "activity.actual.json")
 			require.NoError(t, os.WriteFile(diffPath, actual, 0600))
 			t.Fatalf("activity differs from %s; compare with %s", snapshotPath, diffPath)
 		}
+
 		return
 	}
 	require.NoError(t, os.MkdirAll(filepath.Dir(dir), 0700))
@@ -176,6 +191,62 @@ func TestActivityBaseline(t *testing.T) {
 	require.NoError(t, os.WriteFile(capturePath, capture, 0600))
 	require.NoError(t, os.WriteFile(snapshotPath, actual, 0600))
 	t.Logf("saved static input and expected activity to %s", dir)
+}
+
+type activityReferencePeriod struct {
+	Name            string  `json:"name"`
+	From            string  `json:"from"`
+	Through         string  `json:"through"`
+	Intervals       int     `json:"interval_count"`
+	DurationSeconds float64 `json:"serialized_interval_total_seconds"`
+	SummarySeconds  float64 `json:"observed_summary_total_seconds"`
+}
+
+type activityReference struct {
+	CaptureSHA256  string                    `json:"capture_sha256"`
+	Stored         int                       `json:"stored_heartbeats"`
+	TimeoutSeconds int                       `json:"heartbeat_timeout_seconds"`
+	Periods        []activityReferencePeriod `json:"periods"`
+}
+
+func loadActivityReference(t *testing.T, name string) activityReference {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", name))
+	require.NoError(t, err)
+	var reference activityReference
+	require.NoError(t, json.Unmarshal(data, &reference))
+	require.Len(t, reference.Periods, 3)
+	return reference
+}
+
+func compareActivitySnapshots(t *testing.T, actual activitySnapshot, reference activityReference) {
+	t.Helper()
+	oldDurations := loadActivityReference(t, "activity-durations.snapshot.json")
+	oldTotals := loadActivityReference(t, "activity-totals.snapshot.json")
+	require.Equal(t, reference.CaptureSHA256, oldDurations.CaptureSHA256)
+	require.Equal(t, reference.CaptureSHA256, oldTotals.CaptureSHA256)
+	require.Equal(t, reference.Stored, actual.Stored)
+	require.Empty(t, actual.Rejected)
+	require.Equal(t, reference.TimeoutSeconds, actual.TimeoutSeconds)
+	require.Len(t, actual.Periods, len(reference.Periods))
+	for i, period := range actual.Periods {
+		expected := reference.Periods[i]
+		require.Equal(t, expected.Name, period.Name)
+		require.Equal(t, expected.From, period.From)
+		require.Equal(t, expected.Through, period.Through)
+		require.Equal(t, expected.Intervals, period.IntervalCount)
+		require.Equal(t, expected.DurationSeconds, period.SerializedIntervalTotal)
+		require.Equal(t, expected.SummarySeconds, period.SummaryTotalSeconds)
+
+		oldDuration, oldTotal := oldDurations.Periods[i], oldTotals.Periods[i]
+		require.Equal(t, expected.From, oldDuration.From)
+		require.Equal(t, expected.Through, oldDuration.Through)
+		require.Equal(t, expected.From, oldTotal.From)
+		require.Equal(t, expected.Through, oldTotal.Through)
+		t.Logf("%s %s to %s: duration row sum %.3fs → %.3fs, range summary %.0fs → %.0fs",
+			period.Name, period.From, period.Through, oldDuration.DurationSeconds, period.SerializedIntervalTotal,
+			oldTotal.SummarySeconds, period.SummaryTotalSeconds)
+	}
 }
 
 func freezeActivityInput(t *testing.T, source string) []byte {
@@ -271,7 +342,7 @@ func readActivityDay(t *testing.T, client *http.Client, key string, day *activit
 	heartbeats["data"] = json.RawMessage(authJSON(t, normalized))
 	day.Heartbeats = json.RawMessage(authJSON(t, heartbeats))
 
-	_, day.Intervals = heartbeatRequest(t, client, http.MethodGet, "/api/v1/users/current/durations"+query+"&slice_by=entity", key, "", http.StatusOK)
+	_, day.Intervals = heartbeatRequest(t, client, http.MethodGet, "/api/v1/users/current/durations"+query+"&slice_by=project&timezone=UTC", key, "", http.StatusOK)
 	var durations struct {
 		Data []struct {
 			Seconds float64 `json:"duration"`
@@ -291,7 +362,9 @@ func readActivityDay(t *testing.T, client *http.Client, key string, day *activit
 
 func readActivitySummary(t *testing.T, client *http.Client, key, from, through string) (json.RawMessage, float64) {
 	t.Helper()
-	query := url.Values{"from": {from + "T00:00:00Z"}, "to": {through + "T23:59:59.999999999Z"}}
+	end, err := time.Parse(time.DateOnly, through)
+	require.NoError(t, err)
+	query := url.Values{"from": {from + "T00:00:00Z"}, "to": {end.AddDate(0, 0, 1).Format(time.RFC3339)}}
 	_, body := heartbeatRequest(t, client, http.MethodGet, "/api/v1/summary?"+query.Encode(), key, "", http.StatusOK)
 	var summary models.Summary
 	require.NoError(t, json.Unmarshal(body, &summary))
@@ -311,10 +384,9 @@ func readActivitySummary(t *testing.T, client *http.Client, key, from, through s
 	return json.RawMessage(authJSON(t, summary)), total
 }
 
-func activityPeriods(t *testing.T, client *http.Client, key string, days []activityBaselineDay) []activityBaselinePeriod {
+func activityPeriods(t *testing.T, client *http.Client, key string, days []activityBaselineDay, selected string) []activityBaselinePeriod {
 	t.Helper()
-	var selected string
-	for i := len(days) - 1; i >= 0; i-- {
+	for i := len(days) - 1; selected == "" && i >= 0; i-- {
 		if days[i].SummaryTotalSeconds >= (2 * time.Hour).Seconds() {
 			selected = days[i].Date
 			break

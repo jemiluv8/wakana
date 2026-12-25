@@ -28,6 +28,9 @@ const DefaultProjectLabel = "default"
 
 type Summaries []*Summary
 
+// SummaryCutoverKey stores the last summary ID written by the previous calculation.
+const SummaryCutoverKey = "summary_attributed_cutover_id"
+
 type Summary struct {
 	ID       uint       `json:"-" gorm:"primary_key; size:32"`
 	User     *User      `json:"-" gorm:"not null; constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`

@@ -84,6 +84,7 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 		r.Use(middlewares.NewAuthenticateMiddleware(api.services.Users()).Handler)
 		r.Get("/all_time_since_today", api.GetAllTime)
 		r.Get("/heartbeats", api.GetHeartBeats)
+		r.Get("/durations", api.GetCompatDurations)
 		r.Get("/", api.GetUser)
 		r.Get("/stats", api.GetUserStats)
 		r.Get("/stats/{range}", api.GetUserStats)

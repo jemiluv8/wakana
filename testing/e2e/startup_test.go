@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/muety/wakapi/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -125,10 +126,10 @@ security:
 	}
 	require.NoError(t, os.WriteFile(configPath, []byte(config), 0600))
 
-	for _, command := range []string{"migrate", "migrate-jobs"} {
+	for _, command := range [][]string{{"migrate", "--all"}, {"migrate-jobs"}} {
 		started := time.Now()
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		cmd := exec.CommandContext(ctx, binary, command, "--config", configPath)
+		cmd := exec.CommandContext(ctx, binary, append(command, "--config", configPath)...)
 		cmd.Dir = dir
 		cmd.Env = appEnv
 		output, err := cmd.CombinedOutput()
@@ -146,9 +147,13 @@ security:
 	ctx, cancel = context.WithTimeout(context.Background(), 5*time.Second)
 	var schemaExists bool
 	err = db.QueryRow(ctx, `SELECT to_regclass('users') IS NOT NULL AND to_regclass('river_job') IS NOT NULL`).Scan(&schemaExists)
+	var cutoff string
+	cutoffErr := db.QueryRow(ctx, `SELECT value FROM key_string_values WHERE key = $1`, models.SummaryCutoverKey).Scan(&cutoff)
 	cancel()
 	require.NoError(t, err)
 	require.True(t, schemaExists, "expected both application and River tables after running migrations")
+	require.NoError(t, cutoffErr)
+	require.Equal(t, "0", cutoff, "expected the post-migration to set the cutoff for an empty database")
 
 	started = time.Now()
 	serve := exec.Command(binary, "serve", "--config", configPath)

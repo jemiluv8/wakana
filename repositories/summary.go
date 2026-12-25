@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"strconv"
 	"time"
 
 	"github.com/duke-git/lancet/v2/slice"
@@ -88,7 +89,12 @@ func (r *SummaryRepository) Insert(summary *models.Summary) error {
 func (r *SummaryRepository) GetByUserWithin(user *models.User, from, to time.Time) ([]*models.Summary, error) {
 	var summaries []*models.Summary
 
+	cutoff, err := r.summaryCutoff()
+	if err != nil {
+		return nil, err
+	}
 	queryConditions := []clause.Interface{
+		clause.Where{Exprs: r.db.Statement.BuildCondition("summaries.id > ?", cutoff)},
 		clause.Where{Exprs: r.db.Statement.BuildCondition("user_id = ?", user.ID)},
 		clause.Where{Exprs: r.db.Statement.BuildCondition("from_time >= ?", from.Local())},
 		clause.Where{Exprs: r.db.Statement.BuildCondition("to_time <= ?", to.Local())},
@@ -115,12 +121,24 @@ func (r *SummaryRepository) GetByUserWithin(user *models.User, from, to time.Tim
 
 func (r *SummaryRepository) GetLastByUser() ([]*models.TimeByUser, error) {
 	var result []*models.TimeByUser
-	r.db.Model(&models.User{}).
+	cutoff, err := r.summaryCutoff()
+	if err != nil {
+		return nil, err
+	}
+	err = r.db.Model(&models.User{}).
 		Select(utils.QuoteSql(r.db, "users.id as %s, max(to_time) as time", "user")).
-		Joins("left join summaries on users.id = summaries.user_id").
+		Joins("left join summaries on users.id = summaries.user_id and summaries.id > ?", cutoff).
 		Group("users.id").
-		Scan(&result)
-	return result, nil
+		Scan(&result).Error
+	return result, err
+}
+
+func (r *SummaryRepository) summaryCutoff() (uint64, error) {
+	var cutoff models.KeyStringValue
+	if err := r.db.Where(&models.KeyStringValue{Key: models.SummaryCutoverKey}).Take(&cutoff).Error; err != nil {
+		return 0, err
+	}
+	return strconv.ParseUint(cutoff.Value, 10, 64)
 }
 
 func (r *SummaryRepository) DeleteByUser(userId string) error {

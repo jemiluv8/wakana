@@ -123,7 +123,7 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_Summarize() {
 
 	/* TEST 1 */
 	from, to = suite.TestStartTime.Add(-1*time.Hour), suite.TestStartTime.Add(-1*time.Minute)
-	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, "").Return(filterDurations(from, to, suite.TestDurations), nil)
+	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, mock.Anything).Return(filterDurations(from, to, suite.TestDurations), nil)
 
 	request = summarytypes.NewSummaryRequest(from, to, suite.TestUser)
 	result, err = sut.ComputeFromDurations(request)
@@ -138,7 +138,7 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_Summarize() {
 
 	/* TEST 2 */
 	from, to = suite.TestStartTime.Add(-1*time.Hour), suite.TestStartTime.Add(1*time.Second)
-	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, "").Return(filterDurations(from, to, suite.TestDurations), nil)
+	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, mock.Anything).Return(filterDurations(from, to, suite.TestDurations), nil)
 
 	request = summarytypes.NewSummaryRequest(from, to, suite.TestUser)
 	result, err = sut.ComputeFromDurations(request)
@@ -153,7 +153,7 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_Summarize() {
 
 	/* TEST 3 */
 	from, to = suite.TestStartTime, suite.TestStartTime.Add(1*time.Hour)
-	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, "").Return(filterDurations(from, to, suite.TestDurations), nil)
+	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, mock.Anything).Return(filterDurations(from, to, suite.TestDurations), nil)
 
 	request = summarytypes.NewSummaryRequest(from, to, suite.TestUser)
 	result, err = sut.ComputeFromDurations(request)
@@ -216,8 +216,8 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_Retrieve() {
 	}
 
 	suite.SummaryRepository.On("GetByUserWithin", suite.TestUser, from, to).Return(summaries, nil)
-	suite.DurationService.On("Get", from, summaries[0].FromTime.T(), suite.TestUser, mock.Anything, "").Return(models.Durations{}, nil)
-	suite.DurationService.On("Get", summaries[0].ToTime.T(), to, suite.TestUser, mock.Anything, "").Return(models.Durations{}, nil)
+	suite.DurationService.On("Get", from, summaries[0].FromTime.T(), suite.TestUser, mock.Anything, mock.Anything).Return(models.Durations{}, nil)
+	suite.DurationService.On("Get", summaries[0].ToTime.T(), to, suite.TestUser, mock.Anything, mock.Anything).Return(models.Durations{}, nil)
 
 	request = summarytypes.NewSummaryRequest(from, to, suite.TestUser)
 	result, err = sut.RetrieveFromStorage(request)
@@ -271,7 +271,7 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_Retrieve() {
 	}
 
 	suite.SummaryRepository.On("GetByUserWithin", suite.TestUser, from, to).Return(summaries, nil)
-	suite.DurationService.On("Get", from, summaries[0].FromTime.T(), suite.TestUser, mock.Anything, "").Return(filterDurations(from, summaries[0].FromTime.T(), suite.TestDurations), nil)
+	suite.DurationService.On("Get", from, summaries[0].FromTime.T(), suite.TestUser, mock.Anything, mock.Anything).Return(filterDurations(from, summaries[0].FromTime.T(), suite.TestDurations), nil)
 
 	request = summarytypes.NewSummaryRequest(from, to, suite.TestUser)
 	result, err = sut.RetrieveFromStorage(request)
@@ -328,7 +328,7 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_Retrieve() {
 	}
 
 	suite.SummaryRepository.On("GetByUserWithin", suite.TestUser, from, to).Return(summaries, nil)
-	suite.DurationService.On("Get", summaries[0].ToTime.T(), summaries[1].FromTime.T(), suite.TestUser, mock.Anything, "").Return(filterDurations(summaries[0].ToTime.T(), summaries[1].FromTime.T(), suite.TestDurations), nil)
+	suite.DurationService.On("Get", summaries[0].ToTime.T(), summaries[1].FromTime.T(), suite.TestUser, mock.Anything, mock.Anything).Return(filterDurations(summaries[0].ToTime.T(), summaries[1].FromTime.T(), suite.TestDurations), nil)
 
 	request = summarytypes.NewSummaryRequest(from, to, suite.TestUser)
 	result, err = sut.RetrieveFromStorage(request)
@@ -379,8 +379,8 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_Retrieve_DuplicateSumma
 	summaries = append(summaries, &(*summaries[0])) // add same summary again -> mustn't be counted twice!
 
 	suite.SummaryRepository.On("GetByUserWithin", suite.TestUser, from, to).Return(summaries, nil)
-	suite.DurationService.On("Get", from, summaries[0].FromTime.T(), suite.TestUser, mock.Anything, "").Return(models.Durations{}, nil)
-	suite.DurationService.On("Get", summaries[0].ToTime.T(), to, suite.TestUser, mock.Anything, "").Return(models.Durations{}, nil)
+	suite.DurationService.On("Get", from, summaries[0].FromTime.T(), suite.TestUser, mock.Anything, mock.Anything).Return(models.Durations{}, nil)
+	suite.DurationService.On("Get", summaries[0].ToTime.T(), to, suite.TestUser, mock.Anything, mock.Anything).Return(models.Durations{}, nil)
 
 	request := summarytypes.NewSummaryRequest(from, to, suite.TestUser)
 	result, err = sut.RetrieveFromStorage(request)
@@ -421,7 +421,7 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_Aliased() {
 		Duration:        0, // not relevant here
 	})
 
-	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, "").Return(durations, nil)
+	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, mock.Anything).Return(durations, nil)
 	suite.AliasService.On("InitializeUser", TestUserId).Return(nil)
 	suite.AliasService.On("GetAliasOrDefault", TestUserId, mock.Anything, TestProject1).Return(TestProject2, nil)
 	suite.AliasService.On("GetAliasOrDefault", TestUserId, mock.Anything, TestProject2).Return(TestProject2, nil)
@@ -467,7 +467,7 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_Aliased_ProjectLabels()
 	})
 
 	suite.ProjectLabelService.On("GetByUser", suite.TestUser.ID).Return(suite.TestLabels, nil).Once()
-	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, "").Return(models.Durations(durations), nil)
+	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, mock.Anything).Return(models.Durations(durations), nil)
 	suite.AliasService.On("InitializeUser", TestUserId).Return(nil)
 	suite.AliasService.On("GetAliasOrDefault", TestUserId, mock.Anything, TestProject1).Return(TestProject1, nil)
 	suite.AliasService.On("GetAliasOrDefault", TestUserId, mock.Anything, TestProject2).Return(TestProject1, nil)
@@ -493,7 +493,7 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_Filters() {
 	from, to := suite.TestStartTime, suite.TestStartTime.Add(1*time.Hour)
 	filters := models.NewFiltersWith(models.SummaryProject, TestProject1).With(models.SummaryLabel, TestProjectLabel3)
 
-	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, "").Return(models.Durations{}, nil)
+	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, mock.Anything).Return(models.Durations{}, nil)
 	suite.AliasService.On("InitializeUser", TestUserId).Return(nil)
 	suite.AliasService.On("GetByUserAndKeyAndType", TestUserId, TestProject1, models.SummaryProject).Return([]*models.Alias{
 		{
@@ -539,30 +539,25 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_getMissingIntervals() {
 		{FromTime: models.CustomTime(from2), ToTime: models.CustomTime(to2)},
 	}
 
-	r1 := sut.getMissingIntervals(from1, to1, summaries, true)
+	r1 := sut.getMissingIntervals(from1, to1, summaries)
 	assert.Empty(suite.T(), r1)
 
-	r2 := sut.getMissingIntervals(from1, from1, summaries, true)
+	r2 := sut.getMissingIntervals(from1, from1, summaries)
 	assert.Empty(suite.T(), r2)
 
-	// non-precise mode will not return intra-day intervals
-	// we might want to change this ...
-	r3 := sut.getMissingIntervals(from1, to2, summaries, false)
-	assert.Len(suite.T(), r3, 0)
+	r3 := sut.getMissingIntervals(from1, to2, summaries)
+	assert.Len(suite.T(), r3, 1)
+	assert.Equal(suite.T(), to1, r3[0].Start)
+	assert.Equal(suite.T(), from2, r3[0].End)
 
-	r4 := sut.getMissingIntervals(from1, to2, summaries, true)
-	assert.Len(suite.T(), r4, 1)
-	assert.Equal(suite.T(), to1, r4[0].Start)
-	assert.Equal(suite.T(), from2, r4[0].End)
-
-	r5 := sut.getMissingIntervals(from1.Add(-time.Hour), to2.Add(time.Hour), summaries, true)
-	assert.Len(suite.T(), r5, 3)
-	assert.Equal(suite.T(), from1.Add(-time.Hour), r5[0].Start)
-	assert.Equal(suite.T(), from1, r5[0].End)
-	assert.Equal(suite.T(), to1, r5[1].Start)
-	assert.Equal(suite.T(), from2, r5[1].End)
-	assert.Equal(suite.T(), to2, r5[2].Start)
-	assert.Equal(suite.T(), to2.Add(time.Hour), r5[2].End)
+	r4 := sut.getMissingIntervals(from1.Add(-time.Hour), to2.Add(time.Hour), summaries)
+	assert.Len(suite.T(), r4, 3)
+	assert.Equal(suite.T(), from1.Add(-time.Hour), r4[0].Start)
+	assert.Equal(suite.T(), from1, r4[0].End)
+	assert.Equal(suite.T(), to1, r4[1].Start)
+	assert.Equal(suite.T(), from2, r4[1].End)
+	assert.Equal(suite.T(), to2, r4[2].Start)
+	assert.Equal(suite.T(), to2.Add(time.Hour), r4[2].End)
 }
 
 func filterDurations(from, to time.Time, durations models.Durations) models.Durations {
@@ -600,7 +595,7 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_RetrieveWithAliases() {
 
 	// Retrieve with aliases should behave identically to Aliased with Retrieve function
 	suite.SummaryRepository.On("GetByUserWithin", suite.TestUser, from, to).Return([]*models.Summary{}, nil)
-	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything).Return(filterDurations(from, to, suite.TestDurations), nil)
+	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, mock.Anything).Return(filterDurations(from, to, suite.TestDurations), nil)
 	suite.AliasService.On("IsInitialized").Return(true)
 	suite.AliasService.On("InitializeUser", TestUserId).Return(nil)
 	suite.AliasService.On("GetAliasOrDefault", TestUserId, mock.Anything, TestProject1).Return(TestProject2, nil)
@@ -625,7 +620,7 @@ func (suite *SummaryServiceTestSuite) TestSummaryService_SummarizeWithAliases() 
 	sut := NewTestSummaryService(suite.SummaryRepository, suite.HeartbeatService, suite.DurationService, suite.AliasService, suite.ProjectLabelService)
 
 	// Summarize with aliases should behave identically to Aliased with Summarize function
-	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything).Return(filterDurations(from, to, suite.TestDurations), nil)
+	suite.DurationService.On("Get", from, to, suite.TestUser, mock.Anything, mock.Anything).Return(filterDurations(from, to, suite.TestDurations), nil)
 	suite.AliasService.On("IsInitialized").Return(true)
 	suite.AliasService.On("InitializeUser", TestUserId).Return(nil)
 	suite.AliasService.On("GetAliasOrDefault", TestUserId, mock.Anything, TestProject1).Return(TestProject2, nil)

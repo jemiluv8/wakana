@@ -7,6 +7,7 @@ import (
 	"time"
 
 	datastructure "github.com/duke-git/lancet/v2/datastructure/set"
+	"github.com/duke-git/lancet/v2/datetime"
 	"github.com/muety/artifex/v2"
 	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/models"
@@ -53,7 +54,6 @@ type AggregationJob struct {
 	From time.Time
 	To   time.Time
 }
-
 
 func (srv *AggregationService) AggregateSummaries(userIds datastructure.Set[string]) error {
 	if err := srv.lockUsers(userIds); err != nil {
@@ -183,6 +183,9 @@ func (srv *AggregationService) process(job AggregationJob) {
 		return
 	}
 
+	summary.FromTime = models.CustomTime(job.From)
+	summary.ToTime = models.CustomTime(job.To)
+
 	slog.Info("successfully generated summary", "from", job.From, "to", job.To, "userID", job.User.ID)
 
 	// Save summary with retry
@@ -212,18 +215,7 @@ func generateUserJobs(user *models.User, from time.Time, jobs chan<- *Aggregatio
 	var to time.Time
 	userTZ := user.TZ()
 
-	// Convert to user's timezone
-	from = from.In(userTZ)
-
-	// Move to start of next day in user's timezone
-	// We don't subtract 1 second here to avoid boundary issues
-	from = time.Date(
-		from.Year(),
-		from.Month(),
-		from.Day(),
-		0, 0, 0, 0,
-		userTZ,
-	).AddDate(0, 0, aggregateIntervalDays)
+	from = datetime.BeginOfDay(from.In(userTZ))
 
 	// Iteratively aggregate per-day summaries until end of yesterday is reached
 	// Get "today" in user's timezone

@@ -30,6 +30,7 @@ The test runner chooses temporary paths and dynamic ports, cleans up its process
 ## Coverage
 
 - `TestPGliteStartup` checks database health, password signup and login, and completion of River’s startup weekly-report job.
+- `TestAttributedDurations` checks both durations routes, fractional starts, project and entity timelines, slice and filter options, exact timeout boundaries, 23- and 25-hour local days, account isolation, validation, and database errors.
 - `TestOTPLogin` checks `POST /api/v1/auth/otp/create` and `POST /api/v1/auth/otp/verify`. It reads the six-digit code from the actual email captured over loopback SMTP.
 - The OTP scenarios cover request validation, email normalization, new and existing accounts, S256 and plain PKCE, duplicate active requests, incorrect codes and verifiers, email binding, expiration and replacement, replay, and SMTP rejection.
 - The suite calls `GET /api/v1/auth/me` to verify that the JWT and auth cookie each authenticate the expected account. It also checks that the endpoint rejects an anonymous request.
@@ -45,7 +46,7 @@ The [heartbeat fixture](testdata/heartbeats.ndjson) contains three representativ
 
 ## Full activity baseline
 
-`TestActivityBaseline` records or verifies the current heartbeat-to-duration-to-summary pipeline using a sanitized, frozen copy of the complete capture. It uses the same disposable PGlite setup as the other API tests.
+`TestActivityBaseline` records or verifies the precise heartbeat-to-duration-to-summary calculation using a sanitized, frozen copy of the complete capture. It uses the same disposable PGlite setup as the other API tests. For the December reference capture, it compares the live results with the precise snapshot and reports the differences from the two legacy snapshots.
 
 Record into a new private directory from the repository root.
 
@@ -57,7 +58,7 @@ go test -tags=e2e -count=1 -v ./testing/e2e -run '^TestActivityBaseline$'
 
 Recording reads only the bytes present when it opens the source and takes the complete NDJSON lines. It replaces identifying paths, project names, branches, machines, dependencies, and session IDs with stable labels, and normalizes user-agent text to printable ASCII before replay. It saves the sanitized rows as `payloads.ndjson` with the original timestamps and batch order.
 
-The test replays every nonblank line through the heartbeat API and reads back every active date in UTC. The private `activity.json` contains the input digest, ingest and storage counts, rejected batches, heartbeat readbacks, interval rows and totals, and all daily summaries. The period section shows the latest day whose current summary totals at least two hours, the Monday-through-Sunday week containing it, and its calendar month. Each period records the direct range summary and the sum of observed daily results.
+The test replays every nonblank line through the heartbeat API and reads back every active date in UTC. The private `activity.current.json` contains the input digest, ingest and storage counts, rejected batches, heartbeat readbacks, interval rows and totals, and all daily summaries. For new captures, the period section selects the latest day whose summary reaches two hours, its Monday-through-Sunday week, and its calendar month. The December comparison uses the dates recorded in the reference snapshots. Each period records the direct range summary and the sum of daily results.
 
 Verify against the frozen input and recorded output with the recording variable unset.
 

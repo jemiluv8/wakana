@@ -9,11 +9,19 @@ import (
 
 // SummaryRequest represents a request for summary generation
 type SummaryRequest struct {
-	From      time.Time
-	To        time.Time
-	User      *models.User
-	Filters   *models.Filters
-	SkipCache bool
+	From            time.Time
+	To              time.Time
+	User            *models.User
+	Filters         *models.Filters
+	SkipCache       bool
+	DurationOptions DurationOptions
+}
+
+// DurationOptions controls a fresh calculation from heartbeat pairs.
+// A zero timeout uses the account setting.
+type DurationOptions struct {
+	Timeout    time.Duration
+	WritesOnly bool
 }
 
 // NewSummaryRequest creates a new summary request with the required parameters
@@ -42,7 +50,7 @@ func (r *SummaryRequest) Validate() error {
 	if r.User == nil {
 		return errors.New("user is required")
 	}
-	
+
 	// Set default times if not provided: user's creation date to present
 	if r.From.IsZero() {
 		r.From = time.Time(r.User.CreatedAt)
@@ -50,7 +58,7 @@ func (r *SummaryRequest) Validate() error {
 	if r.To.IsZero() {
 		r.To = time.Now()
 	}
-	
+
 	if !r.To.After(r.From) {
 		return errors.New("to time must be after from time")
 	}

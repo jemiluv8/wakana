@@ -3,28 +3,14 @@ package models
 import (
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"sort"
 	"time"
-	"unicode"
-
-	"github.com/mitchellh/hashstructure/v2"
 )
-
-type ProcessHeartbeatsArgs struct {
-	Heartbeats             []*Heartbeat
-	Start                  time.Time
-	End                    time.Time
-	User                   *User
-	LastHeartbeatYesterday *Heartbeat
-	FirstHeartbeatTomorrow *Heartbeat
-	SliceBy                string
-}
 
 type Duration struct {
 	UserID          string        `json:"-"`
-	Time            CustomTime    `json:"time" hash:"ignore"`
-	Duration        time.Duration `json:"-" hash:"ignore"`
+	Time            CustomTime    `json:"-"`
+	Duration        time.Duration `json:"-"`
 	Project         string        `json:"project,omitempty"`
 	Language        string        `json:"language,omitempty"`
 	Editor          string        `json:"editor,omitempty"`
@@ -33,68 +19,22 @@ type Duration struct {
 	Category        string        `json:"category,omitempty"`
 	Branch          string        `json:"branch,omitempty"`
 	Entity          string        `json:"entity,omitempty"`
-	NumHeartbeats   int           `json:"-" hash:"ignore"`
-	GroupHash       string        `json:"-" hash:"ignore"`
-	excludeEntity   bool          `json:"-" hash:"ignore"`
-	Color           *string       `json:"color" hash:"ignore"`
-	DurationSecs    float64       `json:"duration" hash:"ignore"`
+	NumHeartbeats   int           `json:"-"`
+	Color           *string       `json:"color"`
 }
 
 func (d *Duration) MarshalJSON() ([]byte, error) {
 	type Alias Duration
+	stamp := float64(d.Time.T().Unix()) + float64(d.Time.T().Nanosecond())/float64(time.Second)
 	return json.Marshal(&struct {
-		Time float64 `json:"time"`
+		Time     float64 `json:"time"`
+		Duration float64 `json:"duration"`
 		*Alias
 	}{
-		Time:  float64(time.Time(d.Time).Unix()),
-		Alias: (*Alias)(d),
+		Time:     stamp,
+		Duration: d.Duration.Seconds(),
+		Alias:    (*Alias)(d),
 	})
-}
-
-func (d *Duration) HashInclude(field string, v interface{}) (bool, error) {
-	if field == "Entity" {
-		return !d.excludeEntity, nil
-	}
-	if field == "Time" ||
-		field == "Duration" ||
-		field == "NumHeartbeats" ||
-		field == "GroupHash" ||
-		unicode.IsLower(rune(field[0])) {
-		return false, nil
-	}
-	return true, nil
-}
-
-func NewDurationFromHeartbeat(h *Heartbeat) *Duration {
-	d := &Duration{
-		UserID:          h.UserID,
-		Time:            h.Time,
-		Duration:        0,
-		Project:         h.Project,
-		Language:        h.Language,
-		Editor:          h.Editor,
-		OperatingSystem: h.OperatingSystem,
-		Machine:         h.Machine,
-		Category:        h.ActivityCategory(),
-		Branch:          h.Branch,
-		Entity:          h.Entity,
-		NumHeartbeats:   1,
-	}
-	return d.Hashed()
-}
-
-func (d *Duration) WithEntityIgnored() *Duration {
-	d.excludeEntity = true
-	return d
-}
-
-func (d *Duration) Hashed() *Duration {
-	hash, err := hashstructure.Hash(d, hashstructure.FormatV2, nil)
-	if err != nil {
-		slog.Error("CRITICAL ERROR: failed to hash struct", "error", err)
-	}
-	d.GroupHash = fmt.Sprintf("%x", hash)
-	return d
 }
 
 func (d *Duration) GetKey(t uint8) (key string) {
@@ -122,11 +62,6 @@ func (d *Duration) GetKey(t uint8) (key string) {
 	}
 
 	return key
-}
-
-type MiniDurationHeartbeat struct {
-	Heartbeat               // Embed original heartbeat fields
-	Duration  time.Duration // Duration calculated in HeartbeatsToMiniDurations step (seconds)
 }
 
 type SummariesGrandTotal struct {
@@ -222,16 +157,4 @@ func (d *Durations) Last() *Duration {
 		return nil
 	}
 	return (*d)[d.Len()-1]
-}
-
-type MakeDurationOptions struct {
-	ExcludeUnknownProjects bool
-	Filters                *Filters
-	HeartBeats             []*Heartbeat
-	HeartbeatsTimeout      time.Duration
-	From                   time.Time
-	To                     time.Time
-	Timezone               *time.Location
-	LastHeartbeatYesterday *Heartbeat
-	FirstHeartbeatTomorrow *Heartbeat
 }
