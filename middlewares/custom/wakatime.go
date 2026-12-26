@@ -200,7 +200,9 @@ func (m *WakatimeRelayMiddleware) filterByCache(r *http.Request) error {
 	r.Body = io.NopCloser(bytes.NewBuffer(body))
 
 	var rawData interface{}
-	if err := json.NewDecoder(io.NopCloser(bytes.NewBuffer(body))).Decode(&rawData); err != nil {
+	decoder := json.NewDecoder(io.NopCloser(bytes.NewBuffer(body)))
+	decoder.UseNumber()
+	if err := decoder.Decode(&rawData); err != nil {
 		return err
 	}
 

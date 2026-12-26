@@ -6,7 +6,32 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
+
+func TestHeartbeatTimestampFormats(t *testing.T) {
+	want := time.Date(2026, 7, 22, 0, 30, 0, 125000000, time.UTC)
+	var firstHash string
+	for _, value := range []string{
+		`1784680200.125`, `"1784680200.125"`, `1.784680200125e9`,
+		`"2026-07-22T02:30:00.125+02:00"`, `"2026-07-21T20:30:00.125-04:00"`,
+		`1784680200.125999999`,
+	} {
+		var heartbeat Heartbeat
+		require.NoError(t, json.Unmarshal([]byte(`{"time":`+value+`,"created_at":`+value+`}`), &heartbeat))
+		heartbeat.Hashed()
+		require.Equal(t, want, heartbeat.Time, value)
+		require.Equal(t, want, heartbeat.CreatedAt, value)
+		if firstHash == "" {
+			firstHash = heartbeat.Hash
+		}
+		require.Equal(t, firstHash, heartbeat.Hash, value)
+	}
+	for _, invalid := range []string{`null`, `"NaN"`, `"Inf"`, `"1/2"`, `1e100`, `"2026-07-22T02:30:00"`} {
+		var heartbeat Heartbeat
+		require.Error(t, json.Unmarshal([]byte(`{"time":`+invalid+`}`), &heartbeat), invalid)
+	}
+}
 
 func TestHeartbeat_Valid_Success(t *testing.T) {
 	sut := &Heartbeat{
@@ -14,14 +39,14 @@ func TestHeartbeat_Valid_Success(t *testing.T) {
 			ID: "johndoe@example.org",
 		},
 		UserID: "johndoe@example.org",
-		Time:   CustomTime(time.Now()),
+		Time:   time.Now(),
 	}
 	assert.True(t, sut.Valid())
 }
 
 func TestHeartbeat_Valid_MissingUser(t *testing.T) {
 	sut := &Heartbeat{
-		Time: CustomTime(time.Now()),
+		Time: time.Now(),
 	}
 	assert.False(t, sut.Valid())
 }
@@ -72,18 +97,18 @@ func TestHeartbeat_Hashed(t *testing.T) {
 	var sut1, sut2 *Heartbeat
 
 	// same hash if only non-hashed fields are different
-	sut1 = &Heartbeat{Entity: "file1", Editor: "vscode", Time: CustomTime(time.Unix(1673810732, 0))}
-	sut2 = &Heartbeat{Entity: "file1", Editor: "goland", Time: CustomTime(time.Unix(1673810732, 0))}
+	sut1 = &Heartbeat{Entity: "file1", Editor: "vscode", Time: time.Unix(1673810732, 0)}
+	sut2 = &Heartbeat{Entity: "file1", Editor: "goland", Time: time.Unix(1673810732, 0)}
 	assert.Equal(t, sut1.Hashed().Hash, sut2.Hashed().Hash)
 
 	// different hash if time is different
-	sut1 = &Heartbeat{Entity: "file1", Editor: "vscode", Time: CustomTime(time.Unix(1673810732, 0))}
-	sut2 = &Heartbeat{Entity: "file1", Editor: "goland", Time: CustomTime(time.Unix(1673810733, 0))}
+	sut1 = &Heartbeat{Entity: "file1", Editor: "vscode", Time: time.Unix(1673810732, 0)}
+	sut2 = &Heartbeat{Entity: "file1", Editor: "goland", Time: time.Unix(1673810733, 0)}
 	assert.NotEqual(t, sut1.Hashed().Hash, sut2.Hashed().Hash)
 
 	// different hash if any other hashed field is different
-	sut1 = &Heartbeat{Entity: "file1", Editor: "vscode", Time: CustomTime(time.Unix(1673810732, 0))}
-	sut2 = &Heartbeat{Entity: "file2", Editor: "goland", Time: CustomTime(time.Unix(1673810732, 0))}
+	sut1 = &Heartbeat{Entity: "file1", Editor: "vscode", Time: time.Unix(1673810732, 0)}
+	sut2 = &Heartbeat{Entity: "file2", Editor: "goland", Time: time.Unix(1673810732, 0)}
 	assert.NotEqual(t, sut1.Hashed().Hash, sut2.Hashed().Hash)
 }
 
@@ -100,7 +125,7 @@ func TestHeartbeat_Hashed_NoCollision(t *testing.T) {
 			Branch:   "master",
 			Language: "go",
 			IsWrite:  false,
-			Time:     CustomTime(time.Unix(1673810732+int64(i), 0)),
+			Time:     time.Unix(1673810732+int64(i), 0),
 		}
 		assert.NotContains(t, hashes, sut.Hashed().Hash)
 		hashes[sut.Hash] = true

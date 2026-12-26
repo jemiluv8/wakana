@@ -50,10 +50,10 @@ func TestEntityDurationsPreserveActivityCategories(t *testing.T) {
 func TestEntityDurationsClassifyBrowsing(t *testing.T) {
 	start := time.Unix(86400, 0).UTC()
 	heartbeats := []*models.Heartbeat{
-		{Time: models.CustomTime(start), Entity: "example.com", Type: "domain"},
-		{Time: models.CustomTime(start.Add(time.Minute)), Entity: "example.com", Type: "domain", Category: " Writing Docs "},
-		{Time: models.CustomTime(start.Add(2 * time.Minute)), Entity: "Terminal", Type: "app"},
-		{Time: models.CustomTime(start.Add(3 * time.Minute)), Entity: "Terminal", Type: "app"},
+		{Time: start, Entity: "example.com", Type: "domain"},
+		{Time: start.Add(time.Minute), Entity: "example.com", Type: "domain", Category: " Writing Docs "},
+		{Time: start.Add(2 * time.Minute), Entity: "Terminal", Type: "app"},
+		{Time: start.Add(3 * time.Minute), Entity: "Terminal", Type: "app"},
 	}
 	blocks := attributedIntervals(heartbeats, start, start.Add(time.Hour), 15*time.Minute, false, nil)
 

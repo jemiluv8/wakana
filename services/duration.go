@@ -51,7 +51,7 @@ func (srv *DurationService) Get(from, to time.Time, user *models.User, filters *
 		heartbeats = slices.DeleteFunc(heartbeats, func(h *models.Heartbeat) bool { return !h.IsWrite })
 	}
 	slices.SortFunc(heartbeats, func(a, b *models.Heartbeat) int {
-		if order := a.Time.T().Compare(b.Time.T()); order != 0 {
+		if order := a.Time.Compare(b.Time); order != 0 {
 			return order
 		}
 		return cmp.Compare(a.ID, b.ID)
@@ -63,7 +63,7 @@ func attributedIntervals(heartbeats []*models.Heartbeat, from, to time.Time, tim
 	intervals := make(models.Durations, 0)
 	for i := 1; i < len(heartbeats); i++ {
 		heartbeat := heartbeats[i-1]
-		start, end := heartbeat.Time.T(), heartbeats[i].Time.T()
+		start, end := heartbeat.Time, heartbeats[i].Time
 		if gap := end.Sub(start); gap <= 0 || gap >= timeout {
 			continue
 		}

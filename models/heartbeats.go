@@ -9,7 +9,7 @@ func (h Heartbeats) Len() int {
 }
 
 func (h Heartbeats) Less(i, j int) bool {
-	return h[i].Time.T().Before(h[j].Time.T())
+	return h[i].Time.Before(h[j].Time)
 }
 
 func (h Heartbeats) Swap(i, j int) {

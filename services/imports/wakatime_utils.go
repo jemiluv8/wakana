@@ -118,6 +118,12 @@ func mapHeartbeat(
 		}
 	}
 
+	stamp, err := models.ParseHeartbeatTime(string(entry.Time))
+	if err != nil {
+		config.Log().Error("invalid imported heartbeat time", "error", err)
+		return nil
+	}
+
 	return (&models.Heartbeat{
 		User:            user,
 		UserID:          user.ID,
@@ -132,9 +138,9 @@ func mapHeartbeat(
 		OperatingSystem: ua.Os,
 		Machine:         ma.Value,
 		UserAgent:       ua.Value,
-		Time:            models.CustomTime(time.Unix(0, int64(entry.Time*1e9))),
 		Origin:          OriginWakatime,
 		OriginId:        entry.Id,
-		CreatedAt:       models.CustomTime(entry.CreatedAt),
+		Time:            stamp,
+		CreatedAt:       entry.CreatedAt,
 	}).Hashed()
 }

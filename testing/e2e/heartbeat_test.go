@@ -45,9 +45,11 @@ func TestHeartbeatAPI(t *testing.T) {
 				}
 				require.NoError(t, json.Unmarshal([]byte(authJSON(t, payload)), &input))
 				entry := input.HeartbeatEntry
-				stamp := origin.Add(time.Duration(entry.Time * float64(time.Second))).Round(time.Millisecond)
+				seconds, err := entry.Time.Float64()
+				require.NoError(t, err)
+				stamp := origin.Add(time.Duration(seconds * float64(time.Second))).Round(time.Millisecond)
 				replay = append(replay, heartbeatAt(payload, stamp))
-				entry.Time = float64(stamp.Unix())
+				entry.Time = json.Number(strconv.FormatInt(stamp.Unix(), 10))
 				entry.UserId = id
 				entry.UserAgentId = input.UserAgent
 				entry.MachineNameId = heartbeatMachine
@@ -84,6 +86,32 @@ func TestHeartbeatAPI(t *testing.T) {
 			total += len(entries)
 		}
 		require.Equal(t, 22, total)
+	})
+
+	t.Run("millisecond precision and equivalent retries", func(t *testing.T) {
+		id, key := registerHeartbeatUser(t, client, "heartbeat-precision@example.test")
+		stamp := day.Add(30*time.Minute + 125*time.Millisecond)
+		first := heartbeatAt(batches[0][0], stamp)
+		previous := heartbeatAt(first, stamp.Add(-time.Millisecond))
+		heartbeatRequest(t, client, http.MethodPost, bulkHeartbeatPath, key,
+			authJSON(t, []heartbeatInput{previous, first}), http.StatusCreated)
+
+		// Retry the second heartbeat with a quoted decimal and an offset.
+		first["time"] = json.RawMessage(strconv.Quote(string(first["time"])))
+		heartbeatRequest(t, client, http.MethodPost, singleHeartbeatPath, key, authJSON(t, first), http.StatusCreated)
+		first["time"] = json.RawMessage(strconv.Quote(stamp.In(time.FixedZone("UTC+2", 7200)).Format(time.RFC3339Nano)))
+		heartbeatRequest(t, client, http.MethodPost, singleHeartbeatPath, key, authJSON(t, first), http.StatusCreated)
+
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		var count int
+		var earliest, latest time.Time
+		err := db.QueryRow(ctx, `SELECT count(*), min(time), max(time) FROM heartbeats WHERE user_id = $1`, id).
+			Scan(&count, &earliest, &latest)
+		require.NoError(t, err)
+		require.Equal(t, 2, count)
+		require.Equal(t, stamp.Add(-time.Millisecond), earliest.UTC())
+		require.Equal(t, stamp, latest.UTC())
 	})
 
 	t.Run("route aliases and duplicate retries", func(t *testing.T) {
