@@ -32,7 +32,7 @@ export function OverlayNav() {
               <span className="sr-only">Close</span>
             </Button>
             <div className="mt-8">
-              <NavItems />
+              <NavItems onNavigate={() => setIsOpen(false)} />
             </div>
           </div>
         </div>

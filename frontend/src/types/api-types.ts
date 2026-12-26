@@ -243,6 +243,11 @@ export interface User {
 }
 
 export type UserProfile = {
+  share_data_max_days: number;
+  share_languages: boolean;
+  share_editors: boolean;
+  share_oss: boolean;
+  share_projects: boolean;
   id: string;
   email: string;
   location: string;

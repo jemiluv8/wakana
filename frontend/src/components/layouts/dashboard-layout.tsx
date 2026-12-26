@@ -11,9 +11,11 @@ import { DashboardHeader } from "./dashboard-header";
 export function DashboardLayout({
   children,
   hasSessionCookie = false,
+  pageTitle,
 }: {
   children: ReactNode;
   hasSessionCookie?: boolean;
+  pageTitle?: string;
 }) {
   const { hydrated, isAuthenticated } = useAuth();
   const defaultOpen = true;
@@ -44,7 +46,7 @@ export function DashboardLayout({
       <AppSidebar />
 
       <SidebarInset className="shadow-lg border m-5">
-        <DashboardHeader />
+        <DashboardHeader pageTitle={pageTitle} />
 
         <main
           className="min-h-full md:px-5 w-full pb-8"

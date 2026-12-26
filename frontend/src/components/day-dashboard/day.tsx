@@ -129,9 +129,7 @@ function EmptyState({ date }: { date: Date }) {
       <div className="mb-6 rounded-full bg-muted p-6">
         <FileBarChart className="size-16 text-muted-foreground" />
       </div>
-      <h3 className="mb-2 text-2xl font-bold">
-        No time entries found
-      </h3>
+      <h3 className="mb-2 text-2xl font-bold">No time entries found</h3>
       <p className="mb-6 max-w-md text-center text-muted-foreground">
         There are no time entries recorded for {formattedDate}.
       </p>
@@ -203,56 +201,55 @@ export default function TimeTrackingVisualization({
       ? Math.min(margin.left, Math.round(dimensions.width * 0.45))
       : margin.left;
 
-  const { timeScale, yScale, groups, calculatedHeight } =
-    useMemo(() => {
-      const startDate = new Date(rawData.start);
-      const endDate = new Date(rawData.end);
+  const { timeScale, yScale, groups, calculatedHeight } = useMemo(() => {
+    const startDate = new Date(rawData.start);
+    const endDate = new Date(rawData.end);
 
-      const activities: ProcessedActivity[] = rawData.data.map((item) => ({
-        id: item.time.toString(),
-        start: new Date(item.time * 1000),
-        end: new Date((item.time + item.duration) * 1000),
-        project: item.project,
-        duration: item.duration,
-        ...Object.fromEntries(
-          Object.keys(item)
-            .filter((key) => key !== "time" && key !== "duration")
-            .map((key) => [key, item[key]])
-        ),
-      }));
+    const activities: ProcessedActivity[] = rawData.data.map((item) => ({
+      id: item.time.toString(),
+      start: new Date(item.time * 1000),
+      end: new Date((item.time + item.duration) * 1000),
+      project: item.project,
+      duration: item.duration,
+      ...Object.fromEntries(
+        Object.keys(item)
+          .filter((key) => key !== "time" && key !== "duration")
+          .map((key) => [key, item[key]])
+      ),
+    }));
 
-      const dataGroups: Record<string, ProcessedActivity[]> = {};
-      activities.forEach((activity) => {
-        const groupKey = activity[sliceBy] || "Unknown";
-        if (!dataGroups[groupKey]) {
-          dataGroups[groupKey] = [];
-        }
-        dataGroups[groupKey].push(activity);
-      });
+    const dataGroups: Record<string, ProcessedActivity[]> = {};
+    activities.forEach((activity) => {
+      const groupKey = activity[sliceBy] || "Unknown";
+      if (!dataGroups[groupKey]) {
+        dataGroups[groupKey] = [];
+      }
+      dataGroups[groupKey].push(activity);
+    });
 
-      const groups: DataGroup[] = Object.entries(dataGroups)
-        .map(([name, activities]) => ({
-          name,
-          activities,
-          totalDuration: activities.reduce((sum, act) => sum + act.duration, 0),
-        }))
-        .sort((a, b) => b.totalDuration - a.totalDuration);
+    const groups: DataGroup[] = Object.entries(dataGroups)
+      .map(([name, activities]) => ({
+        name,
+        activities,
+        totalDuration: activities.reduce((sum, act) => sum + act.duration, 0),
+      }))
+      .sort((a, b) => b.totalDuration - a.totalDuration);
 
-      const calculatedHeight =
-        groups.length * ROW_HEIGHT + margin.top + margin.bottom;
+    const calculatedHeight =
+      groups.length * ROW_HEIGHT + margin.top + margin.bottom;
 
-      const timeScale = scaleTime({
-        domain: [startDate, endDate],
-        range: [chartLeft, dimensions.width - margin.right],
-      });
+    const timeScale = scaleTime({
+      domain: [startDate, endDate],
+      range: [chartLeft, dimensions.width - margin.right],
+    });
 
-      const yScale = scaleLinear({
-        domain: [0, groups.length],
-        range: [margin.top, calculatedHeight - margin.bottom],
-      });
+    const yScale = scaleLinear({
+      domain: [0, groups.length],
+      range: [margin.top, calculatedHeight - margin.bottom],
+    });
 
-      return { timeScale, yScale, groups, calculatedHeight };
-    }, [chartLeft, dimensions.width, margin, rawData, sliceBy]);
+    return { timeScale, yScale, groups, calculatedHeight };
+  }, [chartLeft, dimensions.width, margin, rawData, sliceBy]);
 
   useEffect(() => {
     setDimensions((prev) => ({ ...prev, height: calculatedHeight }));

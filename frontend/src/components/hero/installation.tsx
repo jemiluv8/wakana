@@ -12,10 +12,14 @@ import { Spinner } from "../custom/spinner/spinner";
 import { Button } from "../ui/button";
 
 interface ConfigDisplayProps {
+  apiUrl?: string;
   className?: string;
 }
 
-export function Installation({ className = "" }: ConfigDisplayProps) {
+export function Installation({
+  apiUrl = VITE_PUBLIC_API_URL,
+  className = "",
+}: ConfigDisplayProps) {
   const [copied, setCopied] = useState(false);
   const [loading] = useState(false);
   const [apiKey] = useState("2df5863c-86ec-590b-a9d3-1755c28c39da");
@@ -53,10 +57,10 @@ export function Installation({ className = "" }: ConfigDisplayProps) {
 
   const configContent = React.useMemo(() => {
     return `[settings]
-api_url = ${VITE_PUBLIC_API_URL}
+api_url = ${apiUrl}
 api_key = ${isLoggedIn ? apiKey : "## replace this with your api key when you login"}
 `;
-  }, [apiKey, isLoggedIn]);
+  }, [apiKey, apiUrl, isLoggedIn]);
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(configContent);

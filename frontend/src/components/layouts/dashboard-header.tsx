@@ -13,14 +13,15 @@ import {
 import { Separator } from "../ui/separator";
 import { SidebarTrigger } from "../ui/sidebar";
 
-export function DashboardHeader() {
+export function DashboardHeader({ pageTitle }: { pageTitle?: string }) {
   const pathname = useLocation({
     select: (location) => location.pathname,
   });
   const pathnameParts = pathname.split("/");
-  const breadcrumbParts = pathnameParts.slice(1, pathnameParts.length - 1);
+  const breadcrumbParts = pageTitle ? [] : pathnameParts.slice(1, -1);
   const currentPage = pathnameParts[pathnameParts.length - 1];
-  const currentPageTitle = capitalize(currentPage.replace(/-/g, " "));
+  const currentPageTitle =
+    pageTitle ?? capitalize(currentPage.replace(/-/g, " "));
 
   return (
     <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-2">

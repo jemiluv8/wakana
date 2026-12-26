@@ -17,35 +17,58 @@ type ProfileFormValues = Pick<
   | "github_handle"
   | "twitter_handle"
   | "linked_in_handle"
+  | "share_data_max_days"
+  | "share_languages"
+  | "share_editors"
+  | "share_oss"
+  | "share_projects"
 >;
 
-export function ProfileForm({ user }: { user: UserProfile }) {
-  const queryClient = useQueryClient();
-  const [form, setForm] = React.useState<ProfileFormValues>({
+const sharingOptions = [
+  ["share_languages", "Languages"],
+  ["share_editors", "Editors"],
+  ["share_oss", "Operating systems"],
+  ["share_projects", "Projects"],
+] as const;
+
+function profileValues(user: UserProfile): ProfileFormValues {
+  return {
     name: user.name || "",
     username: user.username || "",
     bio: user.bio || "",
     github_handle: user.github_handle || "",
     twitter_handle: user.twitter_handle || "",
     linked_in_handle: user.linked_in_handle || "",
-  });
+    share_data_max_days:
+      user.share_data_max_days < 0
+        ? 365
+        : Math.min(user.share_data_max_days, 365),
+    share_languages: user.share_languages,
+    share_editors: user.share_editors,
+    share_oss: user.share_oss,
+    share_projects: user.share_projects,
+  };
+}
+
+export function ProfileForm({ user }: { user: UserProfile }) {
+  const queryClient = useQueryClient();
+  const [form, setForm] = React.useState(() => profileValues(user));
 
   React.useEffect(() => {
-    setForm({
-      name: user.name || "",
-      username: user.username || "",
-      bio: user.bio || "",
-      github_handle: user.github_handle || "",
-      twitter_handle: user.twitter_handle || "",
-      linked_in_handle: user.linked_in_handle || "",
-    });
+    setForm(profileValues(user));
   }, [user]);
 
   const updateMutation = useMutation({
     mutationFn: () =>
       apiFetch<UserProfile>("/v1/profile", {
         method: "PUT",
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          share_data_max_days:
+            form.share_data_max_days === profileValues(user).share_data_max_days
+              ? undefined
+              : form.share_data_max_days,
+        }),
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
@@ -160,6 +183,48 @@ export function ProfileForm({ user }: { user: UserProfile }) {
           />
         </div>
       </div>
+
+      <fieldset className="space-y-3 border-t pt-4">
+        <legend className="text-sm font-medium">Public activity</legend>
+        <div className="space-y-2">
+          <Label htmlFor="share-period">Activity to share</Label>
+          <select
+            id="share-period"
+            className="block rounded-md border bg-background px-3 py-2 text-sm"
+            value={form.share_data_max_days}
+            onChange={(event) =>
+              setField("share_data_max_days", Number(event.target.value))
+            }
+          >
+            <option value={0}>Private</option>
+            <option value={7}>Last 7 days</option>
+            <option value={30}>Last 30 days</option>
+            <option value={365}>Last 365 days</option>
+            {![0, 7, 30, 365].includes(form.share_data_max_days) && (
+              <option value={form.share_data_max_days}>
+                Last {form.share_data_max_days} days
+              </option>
+            )}
+          </select>
+          <p className="text-sm text-muted-foreground">
+            Sharing activity makes your profile and daily totals visible to
+            anyone with the link.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-4">
+          {sharingOptions.map(([key, label]) => (
+            <label key={key} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form[key]}
+                disabled={form.share_data_max_days === 0}
+                onChange={(event) => setField(key, event.target.checked)}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <Button type="submit" disabled={updateMutation.isPending}>
         {updateMutation.isPending ? (

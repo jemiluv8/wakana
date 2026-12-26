@@ -10,7 +10,7 @@ export const getFocusDay = createServerFn({ method: "GET" })
   .handler(async ({ data: date }) => {
     const search = new URLSearchParams({ date, slice_by: "focus" });
     const response = await authenticatedGet<DurationData>(
-      `/v1/users/current/durations?${search}`,
+      `/v1/users/current/durations?${search}`
     );
     if (!Array.isArray(response.data)) {
       throw new Error("Could not load focus activity.");

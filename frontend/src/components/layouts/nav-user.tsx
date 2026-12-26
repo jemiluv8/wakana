@@ -1,5 +1,7 @@
+import { Link } from "@tanstack/react-router";
 import {
   ChevronsUpDown,
+  Globe,
   LogOut,
   Settings,
   Settings2,
@@ -92,6 +94,16 @@ export function NavUser() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/profile/$userId"
+                  params={{ userId: user.id }}
+                  className="flex cursor-pointer gap-2"
+                >
+                  <Globe />
+                  Public profile
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <a
                   href="/settings/profile"

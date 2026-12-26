@@ -99,6 +99,7 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", api.HealthCheck)
+		r.Get("/public/profiles/{user}", api.GetPublicProfile)
 
 		r.Route("/auth", func(r chi.Router) {
 			r.Post("/login", api.Signin)

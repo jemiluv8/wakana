@@ -4,7 +4,11 @@ import { FadeOnView } from "~/components/custom/fade-on-view";
 
 import { Installation } from "./installation";
 
-export default function InstallationInstructions() {
+export default function InstallationInstructions({
+  apiUrl,
+}: {
+  apiUrl?: string;
+}) {
   return (
     <FadeOnView>
       <div className="container space-y-5 text-primary">
@@ -49,7 +53,7 @@ export default function InstallationInstructions() {
                 Update the <code className="px-1 py-0.5 rounded">api_url</code>{" "}
                 to{" "}
                 <code className="px-1 py-0.5 rounded">
-                  https://api.wakana.io/api
+                  {apiUrl ?? "https://api.wakana.io/api"}
                 </code>
               </li>
             </ol>
@@ -82,7 +86,7 @@ export default function InstallationInstructions() {
             </ol>
           </div>
         </div>
-        <Installation />
+        <Installation apiUrl={apiUrl} />
       </div>
     </FadeOnView>
   );

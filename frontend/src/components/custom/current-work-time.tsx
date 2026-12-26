@@ -11,7 +11,7 @@ export function CurrentWorkTime() {
     enabled: Boolean(user && token),
     queryFn: () =>
       apiFetch<SummariesApiResponse>(
-        "/v1/users/current/summaries?range=today&include_latest_machine=true",
+        "/v1/users/current/summaries?range=today&include_latest_machine=true"
       ),
     refetchInterval: 20_000,
   });

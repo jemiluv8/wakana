@@ -24,11 +24,6 @@ export const TOP_FAQS: Faq[] = [
     answer:
       "This uses the wakapi codebase as a starting point. Wakapi is open source and free to use. We rely on wakatime's open source plugins and collect the same data that is available from the plugins. This project cannot simply be proprietary. Unless you're an ungrateful bastard that prefers to benefit more from the work of others without giving back.",
   },
-  {
-    question: "Caution: This is a work in progress",
-    answer:
-      "This is a work in progress. We are not yet ready for production use. We are still working on the UI and adding features. We are also working on a managed version of this website that will be available to paying customers to help fund the continued work on this project.",
-  },
   // {
   //   question: "My state of mind",
   //   answer:

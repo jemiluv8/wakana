@@ -22,7 +22,7 @@ function DayPage() {
     queryKey: ["day", user?.id ?? null, date],
     queryFn: () =>
       apiFetch<DurationData>(
-        `/v1/users/current/durations?${new URLSearchParams({ date })}`,
+        `/v1/users/current/durations?${new URLSearchParams({ date })}`
       ),
     enabled: hydrated && Boolean(token && user),
   });
@@ -41,7 +41,7 @@ function DayPage() {
 
   const totalSeconds = query.data.data.reduce(
     (total, entry) => total + entry.duration,
-    0,
+    0
   );
 
   return (

@@ -25,9 +25,11 @@ import { Route as PostsIndexRouteImport } from './routes/posts.index'
 import { Route as UsersUserIdRouteImport } from './routes/users.$userId'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsPreferencesRouteImport } from './routes/settings/preferences'
+import { Route as ProfileUserIdRouteImport } from './routes/profile.$userId'
 import { Route as PostsPostIdRouteImport } from './routes/posts.$postId'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as ApiUsersRouteImport } from './routes/api/users'
+import { Route as PublicSetupRouteImport } from './routes/_public/setup'
 import { Route as PublicPluginsRouteImport } from './routes/_public/plugins'
 import { Route as PublicLeaderboardsRouteImport } from './routes/_public/leaderboards'
 import { Route as PublicLeaderboardRouteImport } from './routes/_public/leaderboard'
@@ -133,6 +135,11 @@ const SettingsPreferencesRoute = SettingsPreferencesRouteImport.update({
   path: '/preferences',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
+const ProfileUserIdRoute = ProfileUserIdRouteImport.update({
+  id: '/profile/$userId',
+  path: '/profile/$userId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PostsPostIdRoute = PostsPostIdRouteImport.update({
   id: '/$postId',
   path: '/$postId',
@@ -147,6 +154,11 @@ const ApiUsersRoute = ApiUsersRouteImport.update({
   id: '/api/users',
   path: '/api/users',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PublicSetupRoute = PublicSetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicPluginsRoute = PublicPluginsRouteImport.update({
   id: '/plugins',
@@ -308,9 +320,11 @@ export interface FileRoutesByFullPath {
   '/leaderboard': typeof PublicLeaderboardRoute
   '/leaderboards': typeof PublicLeaderboardsRoute
   '/plugins': typeof PublicPluginsRouteWithChildren
+  '/setup': typeof PublicSetupRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
   '/posts/$postId': typeof PostsPostIdRoute
+  '/profile/$userId': typeof ProfileUserIdRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/users/$userId': typeof UsersUserIdRoute
@@ -348,9 +362,11 @@ export interface FileRoutesByTo {
   '/leaderboard': typeof PublicLeaderboardRoute
   '/leaderboards': typeof PublicLeaderboardsRoute
   '/plugins': typeof PublicPluginsRouteWithChildren
+  '/setup': typeof PublicSetupRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
   '/posts/$postId': typeof PostsPostIdRoute
+  '/profile/$userId': typeof ProfileUserIdRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/users/$userId': typeof UsersUserIdRoute
@@ -396,9 +412,11 @@ export interface FileRoutesById {
   '/_public/leaderboard': typeof PublicLeaderboardRoute
   '/_public/leaderboards': typeof PublicLeaderboardsRoute
   '/_public/plugins': typeof PublicPluginsRouteWithChildren
+  '/_public/setup': typeof PublicSetupRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
   '/posts/$postId': typeof PostsPostIdRoute
+  '/profile/$userId': typeof ProfileUserIdRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/users/$userId': typeof UsersUserIdRoute
@@ -442,9 +460,11 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/leaderboards'
     | '/plugins'
+    | '/setup'
     | '/api/users'
     | '/auth/login'
     | '/posts/$postId'
+    | '/profile/$userId'
     | '/settings/preferences'
     | '/settings/profile'
     | '/users/$userId'
@@ -482,9 +502,11 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/leaderboards'
     | '/plugins'
+    | '/setup'
     | '/api/users'
     | '/auth/login'
     | '/posts/$postId'
+    | '/profile/$userId'
     | '/settings/preferences'
     | '/settings/profile'
     | '/users/$userId'
@@ -529,9 +551,11 @@ export interface FileRouteTypes {
     | '/_public/leaderboard'
     | '/_public/leaderboards'
     | '/_public/plugins'
+    | '/_public/setup'
     | '/api/users'
     | '/auth/login'
     | '/posts/$postId'
+    | '/profile/$userId'
     | '/settings/preferences'
     | '/settings/profile'
     | '/users/$userId'
@@ -572,6 +596,7 @@ export interface RootRouteChildren {
   DeferredRoute: typeof DeferredRoute
   RedirectRoute: typeof RedirectRoute
   ApiUsersRoute: typeof ApiUsersRouteWithChildren
+  ProfileUserIdRoute: typeof ProfileUserIdRoute
   PostsPostIdDeepRoute: typeof PostsPostIdDeepRoute
 }
 
@@ -689,6 +714,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsPreferencesRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
+    '/profile/$userId': {
+      id: '/profile/$userId'
+      path: '/profile/$userId'
+      fullPath: '/profile/$userId'
+      preLoaderRoute: typeof ProfileUserIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/posts/$postId': {
       id: '/posts/$postId'
       path: '/$postId'
@@ -709,6 +741,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/users'
       preLoaderRoute: typeof ApiUsersRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_public/setup': {
+      id: '/_public/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof PublicSetupRouteImport
+      parentRoute: typeof PublicRouteRoute
     }
     '/_public/plugins': {
       id: '/_public/plugins'
@@ -983,6 +1022,7 @@ interface PublicRouteRouteChildren {
   PublicLeaderboardRoute: typeof PublicLeaderboardRoute
   PublicLeaderboardsRoute: typeof PublicLeaderboardsRoute
   PublicPluginsRoute: typeof PublicPluginsRouteWithChildren
+  PublicSetupRoute: typeof PublicSetupRoute
 }
 
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
@@ -991,6 +1031,7 @@ const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicLeaderboardRoute: PublicLeaderboardRoute,
   PublicLeaderboardsRoute: PublicLeaderboardsRoute,
   PublicPluginsRoute: PublicPluginsRouteWithChildren,
+  PublicSetupRoute: PublicSetupRoute,
 }
 
 const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(
@@ -1107,6 +1148,7 @@ const rootRouteChildren: RootRouteChildren = {
   DeferredRoute: DeferredRoute,
   RedirectRoute: RedirectRoute,
   ApiUsersRoute: ApiUsersRouteWithChildren,
+  ProfileUserIdRoute: ProfileUserIdRoute,
   PostsPostIdDeepRoute: PostsPostIdDeepRoute,
 }
 export const routeTree = rootRouteImport

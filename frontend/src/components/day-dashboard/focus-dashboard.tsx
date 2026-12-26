@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Timer, X, Zap } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { Fragment, useMemo, useRef, useState } from "react";
@@ -60,6 +61,19 @@ function entityName(entry: TimeEntry) {
   return known(entry.entity) ?? known(entry.project) ?? "Unknown activity";
 }
 
+function streakLabel(entry: TimeEntry) {
+  const entity = entityName(entry);
+  const project = known(entry.project);
+  const windowsPath = /^(?:[a-z]:[/\\]|\\\\)/i.test(entity);
+  if (!project || (!windowsPath && !entity.startsWith("/"))) return entity;
+
+  const parts = entity.split(windowsPath ? /[/\\]+/ : /\/+/);
+  const projectIndex = parts.indexOf(project);
+  return projectIndex === -1
+    ? entity
+    : parts.slice(projectIndex + 1).join("/") || entity;
+}
+
 function getMetrics(entries: TimeEntry[]) {
   const total = entries.reduce((sum, entry) => sum + entry.duration, 0);
   const streaks = [...entries]
@@ -98,7 +112,7 @@ function getMetrics(entries: TimeEntry[]) {
   const score = Math.round(
     manualShare === null
       ? (depth + discipline) / 2
-      : (depth + discipline + manualShare) / 3,
+      : (depth + discipline + manualShare) / 3
   );
 
   return {
@@ -147,7 +161,7 @@ export function FocusDashboard({
       data.entries
         .filter((entry) => entry.duration > 0)
         .sort((a, b) => a.time - b.time),
-    [data.entries],
+    [data.entries]
   );
   const branches = sumBy(entries, branchName);
   const active =
@@ -157,14 +171,14 @@ export function FocusDashboard({
   const allTime = branches.reduce((sum, [, seconds]) => sum + seconds, 0);
   const metrics = getMetrics(active);
   const projects = sumBy(active, (entry) => entry.project).filter(([project]) =>
-    known(project),
+    known(project)
   );
   const languages = sumBy(active, (entry) => entry.language ?? "")
     .filter(([name]) => known(name))
     .slice(0, 5);
   const editors = sumBy(
     active,
-    (entry) => known(entry.editor) ?? "Unknown editor",
+    (entry) => known(entry.editor) ?? "Unknown editor"
   );
 
   const dayLabel = formatDayLabel(date);
@@ -180,12 +194,12 @@ export function FocusDashboard({
   const start = entries[0]?.time ?? 0;
   const end = entries.reduce(
     (latest, entry) => Math.max(latest, entry.time + entry.duration),
-    start,
+    start
   );
   const windowSeconds = Math.max(1, end - start);
   const activeEnd = active.reduce(
     (latest, entry) => Math.max(latest, entry.time + entry.duration),
-    start,
+    start
   );
   const inspectedEntry =
     inspected && active.includes(inspected) ? inspected : null;
@@ -198,12 +212,21 @@ export function FocusDashboard({
         aria-label="Session date and branch"
         className="flex flex-wrap items-center justify-between gap-4"
       >
-        <DaySwitcher
-          date={date}
-          totalSeconds={metrics.total}
-          canGoNext={data.canGoNext}
-          to="/dashboard/day/focus/$date"
-        />
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <DaySwitcher
+            date={date}
+            totalSeconds={metrics.total}
+            canGoNext={data.canGoNext}
+            to="/dashboard/day/focus/$date"
+          />
+          <Link
+            to="/dashboard/day/$date"
+            params={{ date }}
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:underline"
+          >
+            Day view
+          </Link>
+        </div>
 
         {branches.length > 0 && (
           <div
@@ -447,7 +470,7 @@ export function FocusDashboard({
                                 left: `${((entry.time - start) / windowSeconds) * 100}%`,
                                 width: `${(entry.duration / windowSeconds) * 100}%`,
                                 backgroundColor: categoryColor(
-                                  categoryName(entry),
+                                  categoryName(entry)
                                 ),
                               }}
                               onMouseEnter={() =>
@@ -608,7 +631,7 @@ export function FocusDashboard({
                         title={entityName(entry)}
                         className={`${number} truncate`}
                       >
-                        {entityName(entry)}
+                        {streakLabel(entry)}
                       </div>
                       <div className={`flex items-center gap-1.5 ${muted}`}>
                         <CategoryDot category={categoryName(entry)} />

@@ -26,7 +26,7 @@ const footerSections: FooterSection[] = [
   {
     title: "Get Started",
     links: [
-      { name: "Setup Guide", href: "/setup", icon: Settings, external: true },
+      { name: "Setup Guide", href: "/setup", icon: Settings },
       { name: "Login", href: "/auth/login", icon: LogIn },
       { name: "FAQ", href: "/faqs", icon: HelpCircle },
       { name: "Plugins", href: "/plugins", icon: Code },

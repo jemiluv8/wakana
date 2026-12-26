@@ -15,6 +15,7 @@ import (
 	"github.com/muety/wakapi/middlewares"
 	"github.com/muety/wakapi/models"
 	"github.com/muety/wakapi/utils"
+	"gorm.io/gorm"
 )
 
 type actionResult struct {
@@ -57,28 +58,74 @@ func (a *APIv1) UpdateWakatimeSettings(w http.ResponseWriter, r *http.Request) {
 func (a *APIv1) SaveProfile(w http.ResponseWriter, r *http.Request) {
 	user := middlewares.GetPrincipal(r)
 
-	var reqBody = &models.Profile{}
-	if err := json.NewDecoder(r.Body).Decode(&reqBody); err != nil {
+	var request struct {
+		models.Profile
+		ShareDataMaxDays *int  `json:"share_data_max_days"`
+		ShareLanguages   *bool `json:"share_languages"`
+		ShareEditors     *bool `json:"share_editors"`
+		ShareOSs         *bool `json:"share_oss"`
+		ShareProjects    *bool `json:"share_projects"`
+		ShowEmail        *bool `json:"show_email_in_public"`
+		Hireable         *bool `json:"hireable"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 		a.respondWithError(w, r, http.StatusBadRequest, "Invalid request payload")
 		return
 	}
 
-	fmt.Println("Saving the fucker")
-
-	result := a.db.Model(user).Updates(reqBody)
-	if err := result.Error; err != nil {
-		helpers.RespondJSON(w, r, 400, map[string]interface{}{
-			"code":  400,
-			"error": err.Error(),
-		})
+	updates := make(map[string]any)
+	if days := request.ShareDataMaxDays; days != nil {
+		if *days < 0 || *days > maxPublicProfileDays {
+			a.respondWithError(w, r, http.StatusBadRequest, "Invalid public activity range")
+			return
+		}
+		updates["share_data_max_days"] = *days
 	}
-	helpers.RespondJSON(w, r, 200, user)
+	for column, value := range map[string]*bool{
+		"share_languages":      request.ShareLanguages,
+		"share_editors":        request.ShareEditors,
+		"share_oss":            request.ShareOSs,
+		"share_projects":       request.ShareProjects,
+		"show_email_in_public": request.ShowEmail,
+		"hireable":             request.Hireable,
+	} {
+		if value != nil {
+			updates[column] = *value
+		}
+	}
+
+	err := a.db.WithContext(r.Context()).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&models.User{}).Where("id = ?", user.ID).Updates(&request.Profile).Error; err != nil {
+			return err
+		}
+		if len(updates) > 0 {
+			return tx.Model(&models.User{}).Where("id = ?", user.ID).Updates(updates).Error
+		}
+		return nil
+	})
+	if err != nil {
+		a.respondWithError(w, r, http.StatusBadRequest, "Could not save profile")
+		return
+	}
+	a.services.Users().FlushCache()
+	a.GetProfile(w, r)
 }
 
 func (a *APIv1) GetProfile(w http.ResponseWriter, r *http.Request) {
-	user := middlewares.GetPrincipal(r)
-	defer a.services.Users().FlushCache()
-	helpers.RespondJSON(w, r, 200, user)
+	w.Header().Set("Cache-Control", "no-store")
+	var user models.User
+	if err := a.db.WithContext(r.Context()).First(&user, "id = ?", middlewares.GetPrincipal(r).ID).Error; err != nil {
+		a.respondWithError(w, r, http.StatusInternalServerError, "Could not load profile")
+		return
+	}
+	helpers.RespondJSON(w, r, http.StatusOK, struct {
+		models.User
+		ShareDataMaxDays int  `json:"share_data_max_days"`
+		ShareLanguages   bool `json:"share_languages"`
+		ShareEditors     bool `json:"share_editors"`
+		ShareOSs         bool `json:"share_oss"`
+		ShareProjects    bool `json:"share_projects"`
+	}{user, user.ShareDataMaxDays, user.ShareLanguages, user.ShareEditors, user.ShareOSs, user.ShareProjects})
 }
 
 func (a *APIv1) SendReport(w http.ResponseWriter, r *http.Request) {
