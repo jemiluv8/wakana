@@ -25,7 +25,7 @@ export function WeekdaysBarChartComponent({ data }: iProps) {
   return (
     <>
       <h2 className="chart-box-title">Weekdays</h2>
-      <ResponsiveContainer width="100%" height={190}>
+      <ResponsiveContainer width="100%" height={233}>
         <BarChart data={groupedSummaryData}>
           <XAxis
             dataKey="name"

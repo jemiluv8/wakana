@@ -27,7 +27,7 @@ export function DailyCodingSummaryLineChart({ data }: iProps) {
   return (
     <ResponsiveContainer
       width="100%"
-      height={220}
+      height={257}
       style={{ background: "transparent" }}
     >
       <AreaChart width={500} data={chartData}>
