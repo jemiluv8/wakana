@@ -13,8 +13,8 @@ var migrateJobsCmd = &cobra.Command{
 	Use:   "migrate-jobs",
 	Short: "Runs pending river job migrations",
 	Long:  `Runs pending river job migrations.`,
-	Run: func(cmd *cobra.Command, args []string) {
-		runJobMigrations()
+	RunE: func(cmd *cobra.Command, args []string) error {
+		return runJobMigrations()
 	},
 }
 
@@ -25,12 +25,11 @@ func init() {
 	migrateCmd.Flags().StringVar(&cfgFile, "direction", "up", fmt.Sprintf("migration direction %s", "up"))
 }
 
-func runJobMigrations() {
+func runJobMigrations() error {
 	config := conf.Load(cfgFile, "0.00.01")
-	err := jobs.RiverMigrate(config)
-	if err != nil {
-		fmt.Println("Running river job migrations")
-		return
+	if err := jobs.RiverMigrate(config); err != nil {
+		return fmt.Errorf("run River migrations: %w", err)
 	}
 	fmt.Println("All migrations run")
+	return nil
 }

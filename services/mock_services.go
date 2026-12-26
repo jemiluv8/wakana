@@ -87,6 +87,9 @@ func (s *ServicesMock) Activity() IActivityService {
 }
 
 func (s *ServicesMock) Aggregation() IAggregationService {
+	if s.AggregationFunc != nil {
+		return s.AggregationFunc()
+	}
 	return nil
 }
 
@@ -99,6 +102,9 @@ func (s *ServicesMock) Diagnostics() IDiagnosticsService {
 }
 
 func (s *ServicesMock) HouseKeeping() IHousekeepingService {
+	if s.HouseKeepingFunc != nil {
+		return s.HouseKeepingFunc()
+	}
 	return nil
 }
 
@@ -111,6 +117,9 @@ func (s *ServicesMock) LanguageMapping() ILanguageMappingService {
 }
 
 func (s *ServicesMock) LeaderBoard() ILeaderboardService {
+	if s.LeaderBoardFunc != nil {
+		return s.LeaderBoardFunc()
+	}
 	return nil
 }
 
@@ -127,6 +136,9 @@ func (s *ServicesMock) Otp() IOTPService {
 }
 
 func (s *ServicesMock) Report() IReportService {
+	if s.ReportFunc != nil {
+		return s.ReportFunc()
+	}
 	return nil
 }
 

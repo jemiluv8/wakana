@@ -55,6 +55,65 @@ func TestPGliteStartup(t *testing.T) {
 
 func startAPI(t *testing.T, smtpAddr *net.TCPAddr, extraEnv ...string) (*http.Client, *pgx.Conn, *process) {
 	t.Helper()
+	app := prepareApp(t, smtpAddr, extraEnv...)
+	app.run(t, "migrate", "--all")
+	app.run(t, "migrate-jobs")
+	db := app.connect(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	var schemaExists bool
+	err := db.QueryRow(ctx, `SELECT to_regclass('users') IS NOT NULL AND to_regclass('river_job') IS NOT NULL`).Scan(&schemaExists)
+	var cutoff string
+	cutoffErr := db.QueryRow(ctx, `SELECT value FROM key_string_values WHERE key = $1`, models.SummaryCutoverKey).Scan(&cutoff)
+	cancel()
+	require.NoError(t, err)
+	require.True(t, schemaExists, "expected both application and River tables after running migrations")
+	require.NoError(t, cutoffErr)
+	require.Equal(t, "0", cutoff, "expected the post-migration to set the cutoff for an empty database")
+
+	started := time.Now()
+	api := app.start(t, "serve")
+	transport := &http.Transport{
+		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, "unix", app.socket)
+		},
+	}
+	t.Cleanup(transport.CloseIdleConnections)
+	client := &http.Client{Transport: transport, Timeout: 2 * time.Second}
+
+	waitFor(t, api, "API health", func(ctx context.Context) error {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://wakana/api/v1/health", nil)
+		if err != nil {
+			return err
+		}
+		response, err := client.Do(req)
+		if err != nil {
+			return err
+		}
+		defer response.Body.Close()
+		var health struct {
+			DatabaseStatus int `json:"database_status"`
+		}
+		if err := json.NewDecoder(response.Body).Decode(&health); err != nil {
+			return err
+		}
+		if response.StatusCode != http.StatusOK || health.DatabaseStatus != 1 {
+			return fmt.Errorf("HTTP %d, database_status %d", response.StatusCode, health.DatabaseStatus)
+		}
+		return nil
+	})
+	t.Logf("API ready in %s", time.Since(started).Round(time.Millisecond))
+
+	return client, db, api
+}
+
+type testApp struct {
+	dir, binary, configPath, dsn, socket string
+	env                                  []string
+}
+
+func prepareApp(t *testing.T, smtpAddr *net.TCPAddr, extraEnv ...string) testApp {
+	t.Helper()
 	dir := t.TempDir()
 	binary := filepath.Join(dir, "wakana")
 	buildArgs := []string{"build", "-o", binary}
@@ -92,9 +151,11 @@ func startAPI(t *testing.T, smtpAddr *net.TCPAddr, extraEnv ...string) (*http.Cl
 
 	socket := filepath.Join(dir, "api.sock")
 	configPath := filepath.Join(dir, "e2e.yml")
-	// PGlite multiplexes clients over one session. Simple queries avoid sharing
-	// prepared statement and portal state across the API and test connections.
-	dsn := fmt.Sprintf("postgres://postgres@%s:%s/postgres?sslmode=disable&default_query_exec_mode=simple_protocol", dbHost, dbPort)
+	// PGlite multiplexes clients over one session. Let the app use typed
+	// parameters without named statements, and use simple queries for assertions.
+	baseDSN := fmt.Sprintf("postgres://postgres@%s:%s/postgres?sslmode=disable", dbHost, dbPort)
+	dsn := baseDSN + "&default_query_exec_mode=simple_protocol"
+	appDSN := baseDSN + "&default_query_exec_mode=cache_describe"
 	config := fmt.Sprintf(`env: production
 server:
   listen_ipv4: "-"
@@ -102,11 +163,13 @@ server:
   listen_socket: %q
 db:
   DSN: %q
+logging:
+  sql: none
 security:
   allow_signup: true
   password_salt: e2e-only-password-salt
   jwt_secret: e2e-only-jwt-secret
-`, socket, dsn)
+`, socket, appDSN)
 	if smtpAddr == nil {
 		config += "mail:\n  enabled: false\n"
 	} else {
@@ -121,83 +184,57 @@ security:
 	}
 	require.NoError(t, os.WriteFile(configPath, []byte(config), 0600))
 
-	for _, command := range [][]string{{"migrate", "--all"}, {"migrate-jobs"}} {
-		started := time.Now()
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		cmd := exec.CommandContext(ctx, binary, append(command, "--config", configPath)...)
-		cmd.Dir = dir
-		cmd.Env = appEnv
-		output, err := cmd.CombinedOutput()
-		cancel()
-		require.NoError(t, err, "%s: %s", command, output)
-		t.Logf("%s finished in %s", command, time.Since(started).Round(time.Millisecond))
-	}
+	return testApp{dir: dir, binary: binary, configPath: configPath, dsn: dsn, socket: socket, env: appEnv}
+}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	db, err := pgx.Connect(ctx, dsn)
-	cancel()
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close(context.Background()) })
+func (a testApp) command(ctx context.Context, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, a.binary, append(args, "--config", a.configPath)...)
+	cmd.Dir = a.dir
+	cmd.Env = a.env
+	return cmd
+}
 
-	ctx, cancel = context.WithTimeout(context.Background(), 5*time.Second)
-	var schemaExists bool
-	err = db.QueryRow(ctx, `SELECT to_regclass('users') IS NOT NULL AND to_regclass('river_job') IS NOT NULL`).Scan(&schemaExists)
-	var cutoff string
-	cutoffErr := db.QueryRow(ctx, `SELECT value FROM key_string_values WHERE key = $1`, models.SummaryCutoverKey).Scan(&cutoff)
-	cancel()
-	require.NoError(t, err)
-	require.True(t, schemaExists, "expected both application and River tables after running migrations")
-	require.NoError(t, cutoffErr)
-	require.Equal(t, "0", cutoff, "expected the post-migration to set the cutoff for an empty database")
+func (a testApp) run(t *testing.T, args ...string) {
+	t.Helper()
+	started := time.Now()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	output, err := a.command(ctx, args...).CombinedOutput()
+	require.NoError(t, err, "%v: %s", args, output)
+	t.Logf("%v finished in %s", args, time.Since(started).Round(time.Millisecond))
+	t.Cleanup(func() {
+		if t.Failed() {
+			t.Logf("%v output:\n%s", args, output)
+		}
+	})
+}
 
-	started = time.Now()
-	serve := exec.Command(binary, "serve", "--config", configPath)
-	serve.Dir = dir
-	serve.Env = appEnv
-	api := startProcess(t, dir, "serve", serve)
-	if coverageDir != "" {
+func (a testApp) start(t *testing.T, name string) *process {
+	t.Helper()
+	cmd := a.command(context.Background(), name)
+	p := startProcess(t, a.dir, name, cmd)
+	if os.Getenv("WAKANA_E2E_COVERAGE_DIR") != "" {
 		t.Cleanup(func() {
-			require.NoError(t, serve.Process.Signal(os.Interrupt))
+			require.NoError(t, cmd.Process.Signal(os.Interrupt))
 			select {
-			case <-api.done:
-				require.NoError(t, api.err, "stop coverage-instrumented API")
+			case <-p.done:
+				require.NoError(t, p.err, "stop coverage-instrumented %s", name)
 			case <-time.After(5 * time.Second):
-				t.Error("timed out waiting for the API to write coverage and exit")
+				t.Errorf("timed out waiting for %s to write coverage and exit", name)
 			}
 		})
 	}
-	transport := &http.Transport{
-		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, "unix", socket)
-		},
-	}
-	t.Cleanup(transport.CloseIdleConnections)
-	client := &http.Client{Transport: transport, Timeout: 2 * time.Second}
+	return p
+}
 
-	waitFor(t, api, "API health", func(ctx context.Context) error {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://wakana/api/v1/health", nil)
-		if err != nil {
-			return err
-		}
-		response, err := client.Do(req)
-		if err != nil {
-			return err
-		}
-		defer response.Body.Close()
-		var health struct {
-			DatabaseStatus int `json:"database_status"`
-		}
-		if err := json.NewDecoder(response.Body).Decode(&health); err != nil {
-			return err
-		}
-		if response.StatusCode != http.StatusOK || health.DatabaseStatus != 1 {
-			return fmt.Errorf("HTTP %d, database_status %d", response.StatusCode, health.DatabaseStatus)
-		}
-		return nil
-	})
-	t.Logf("API ready in %s", time.Since(started).Round(time.Millisecond))
-
-	return client, db, api
+func (a testApp) connect(t *testing.T) *pgx.Conn {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	db, err := pgx.Connect(ctx, a.dsn)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close(context.Background()) })
+	return db
 }
 
 type process struct {
