@@ -38,7 +38,7 @@ interface Dimensions {
 }
 
 const useComponentDimensions = (
-  ref: React.RefObject<HTMLDivElement>,
+  ref: React.RefObject<HTMLDivElement>
 ): Dimensions => {
   const [dimensions, setDimensions] = useState<Dimensions>({
     width: 0,
@@ -79,7 +79,7 @@ function WBarChartComponent({
   defaultOrientation = "vertical",
 }: WBarChartProps) {
   const [orientation, setOrientation] = useState<"vertical" | "horizontal">(
-    defaultOrientation,
+    defaultOrientation
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const { width: containerWidth, height: containerHeight } =
@@ -101,7 +101,7 @@ function WBarChartComponent({
   // Calculate percentage for each item
   const totalValue = useMemo(
     () => data.reduce((sum, item) => sum + item.total, 0),
-    [data],
+    [data]
   );
 
   const dataWithPercent = useMemo(
@@ -115,13 +115,13 @@ function WBarChartComponent({
             ? `${((item.total / totalValue) * 100).toFixed(0)}%`
             : "0%",
       })),
-    [data, totalValue],
+    [data, totalValue]
   );
 
   // Sort data by total (descending)
   const sortedData = useMemo(
     () => [...dataWithPercent].sort((a, b) => b.total - a.total),
-    [dataWithPercent],
+    [dataWithPercent]
   );
 
   // Tooltip setup with enhanced configuration
@@ -200,7 +200,7 @@ function WBarChartComponent({
   // Completely revised tooltip handling function
   const handleMouseOver = (
     event: React.MouseEvent<SVGRectElement>,
-    data: WBarChartDataItem,
+    data: WBarChartDataItem
   ) => {
     // Get the SVG element's bounding rect
     const svgBounds =
@@ -380,7 +380,7 @@ function WBarChartComponent({
                 {sortedData.map((d, i) => {
                   const barHeight = (yScale as ScaleBand<string>).bandwidth();
                   const barWidth = (xScale as ScaleLinear<number, number>)(
-                    d.total,
+                    d.total
                   );
                   const barX = 0;
                   const barY = yScale(d.key as any);
