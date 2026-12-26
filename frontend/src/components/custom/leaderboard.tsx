@@ -15,6 +15,58 @@ interface LeaderboardProps {
   searchParams?: Record<string, any>;
 }
 
+function LeaderboardUser({
+  user,
+  linkProfile,
+  compact = false,
+}: {
+  user: LeaderboardApiResponse["data"][number]["user"];
+  linkProfile: boolean;
+  compact?: boolean;
+}) {
+  const name = user.display_name || "Anonymous User";
+  const className = cn(
+    "flex min-w-0 items-center",
+    compact ? "gap-2" : "gap-3"
+  );
+  const content = (
+    <>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex shrink-0 items-center justify-center rounded-full bg-muted font-medium text-foreground",
+          compact ? "size-10 text-sm" : "size-7 text-xs"
+        )}
+      >
+        {user.display_name?.[0]?.toUpperCase() || "?"}
+      </span>
+      <span
+        className={cn(
+          "truncate font-medium text-foreground",
+          !compact && "text-base"
+        )}
+      >
+        {name}
+      </span>
+    </>
+  );
+
+  return linkProfile ? (
+    <Link
+      to="/profile/$userId"
+      params={{ userId: user.id }}
+      className={cn(
+        className,
+        "w-fit max-w-full rounded-sm hover:underline focus-visible:underline"
+      )}
+    >
+      {content}
+    </Link>
+  ) : (
+    <div className={className}>{content}</div>
+  );
+}
+
 function LeaderboardLanguageBadge({
   language,
   time,
@@ -58,6 +110,7 @@ function LeaderboardCard({
   leader: {
     rank: number;
     user: LeaderboardApiResponse["data"][number]["user"];
+    linkProfile: boolean;
     totalTime: string;
     dailyAverage: string;
     languages: LeaderboardApiResponse["data"][number]["running_total"]["languages"];
@@ -80,16 +133,11 @@ function LeaderboardCard({
               </span>
             )}
 
-            <div className="flex min-w-0 items-center gap-2">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
-                {leader.user.display_name?.[0]?.toUpperCase() || "?"}
-              </div>
-              <div className="min-w-0">
-                <div className="truncate font-medium text-foreground">
-                  {leader.user.display_name || "Anonymous User"}
-                </div>
-              </div>
-            </div>
+            <LeaderboardUser
+              user={leader.user}
+              linkProfile={leader.linkProfile}
+              compact
+            />
           </div>
         </div>
       </div>
@@ -149,6 +197,7 @@ export function LeaderBoardTableV2({
     .map((item, index) => ({
       rank: index + 1,
       user: item.user,
+      linkProfile: item.has_public_profile === true,
       totalTime: item.running_total.human_readable_total,
       dailyAverage: item.running_total.human_readable_daily_average,
       languages: item.running_total.languages.slice(0, 3),
@@ -192,19 +241,19 @@ export function LeaderBoardTableV2({
         <table className="w-full">
           <thead>
             <tr className="border-b border-border">
-              <th className="px-4 py-4 text-left text-sm font-medium text-muted-foreground">
+              <th className="px-4 py-2 text-left text-sm font-medium text-muted-foreground">
                 Rank
               </th>
-              <th className="px-4 py-4 text-left text-sm font-medium text-muted-foreground">
+              <th className="px-4 py-2 text-left text-sm font-medium text-muted-foreground">
                 User
               </th>
-              <th className="whitespace-nowrap px-4 py-4 text-left text-sm font-medium text-muted-foreground">
+              <th className="whitespace-nowrap px-4 py-2 text-left text-sm font-medium text-muted-foreground">
                 Hours Coded
               </th>
-              <th className="whitespace-nowrap px-4 py-4 text-left text-sm font-medium text-muted-foreground">
+              <th className="whitespace-nowrap px-4 py-2 text-left text-sm font-medium text-muted-foreground">
                 Daily Avg
               </th>
-              <th className="px-4 py-4 text-left text-sm font-medium text-muted-foreground">
+              <th className="px-4 py-2 text-left text-sm font-medium text-muted-foreground">
                 Languages
               </th>
             </tr>
@@ -215,7 +264,7 @@ export function LeaderBoardTableV2({
                 key={leader.rank}
                 className="border-b border-border last:border-b-0 transition-colors hover:bg-muted/30"
               >
-                <td className="px-4 py-5">
+                <td className="px-4 py-2">
                   <div className="flex items-center gap-1">
                     {leader.rank === 1 ? (
                       <div className="flex items-center gap-1 font-bold text-yellow-500">
@@ -229,29 +278,23 @@ export function LeaderBoardTableV2({
                     )}
                   </div>
                 </td>
-                <td className="px-4 py-5">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
-                      {leader.user.display_name?.[0]?.toUpperCase() || "?"}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="truncate text-base font-medium text-foreground">
-                        {leader.user.display_name || "Anonymous User"}
-                      </div>
-                    </div>
-                  </div>
+                <td className="px-4 py-2">
+                  <LeaderboardUser
+                    user={leader.user}
+                    linkProfile={leader.linkProfile}
+                  />
                 </td>
-                <td className="whitespace-nowrap px-4 py-5 text-left">
+                <td className="whitespace-nowrap px-4 py-2 text-left">
                   <span className="font-mono text-base font-semibold text-foreground">
                     {leader.totalTime}
                   </span>
                 </td>
-                <td className="whitespace-nowrap px-4 py-5 text-left">
+                <td className="whitespace-nowrap px-4 py-2 text-left">
                   <span className="font-mono text-base text-muted-foreground">
                     {leader.dailyAverage}
                   </span>
                 </td>
-                <td className="px-4 py-5">
+                <td className="px-4 py-2">
                   <div className="flex flex-wrap gap-1">
                     {leader.languages.map((lang) => (
                       <LeaderboardLanguageBadge

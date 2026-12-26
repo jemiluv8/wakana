@@ -141,7 +141,8 @@ func (a *APIv1) buildLeadersViewModel(globalLeaderboard, languageLeaderboard mod
 					}
 				}),
 			},
-			User: v1.NewFromUser(entry.User),
+			User:             v1.NewFromUser(entry.User),
+			HasPublicProfile: entry.User.ShareDataMaxDays != 0,
 		})
 	}
 

@@ -38,22 +38,13 @@ export default function ProjectListCard({
   // Calculate project age
   const projectAge = formatDistance(new Date(project.created_at), asOf);
 
-  // Generate a random color based on project name (for consistency)
-  const getRandomColor = (name: string) => {
-    // Generate a hash from the string
+  const getProjectColor = (name: string) => {
     let hash = 0;
     for (let i = 0; i < name.length; i++) {
       hash = name.charCodeAt(i) + ((hash << 5) - hash);
     }
 
-    // Convert to hex color
-    let color = "#";
-    for (let i = 0; i < 3; i++) {
-      const value = (hash >> (i * 8)) & 0xff;
-      color += ("00" + value.toString(16)).substr(-2);
-    }
-
-    return color;
+    return `hsl(${hash % 360} 30% 34%)`;
   };
 
   // Get initials from project name
@@ -82,13 +73,13 @@ export default function ProjectListCard({
       params={{ id: project.id }}
       className="block w-full border-border"
     >
-      <Card className="w-full overflow-hidden border-border/80 p-3 shadow-sm duration-300 ease-in-out hover:border-white/15 hover:bg-white/4 sm:p-4">
+      <Card className="w-full overflow-hidden rounded-[6px] border-border/80 p-3 shadow-sm duration-300 ease-in-out hover:border-white/15 hover:bg-white/4 sm:p-4">
         <CardHeader className="pb-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
               <div
                 className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full font-semibold text-white"
-                style={{ backgroundColor: getRandomColor(project.name) }}
+                style={{ backgroundColor: getProjectColor(project.name) }}
               >
                 {getProjectInitials(project.name)}
               </div>
@@ -115,7 +106,7 @@ export default function ProjectListCard({
               <span className="text-muted-foreground">Languages</span>
               <span className="text-foreground">
                 {languages.data?.length
-                  ? languages.data.join(", ")
+                  ? languages.data.slice(0, 3).join(", ")
                   : languages.isSuccess
                     ? "No languages detected"
                     : languages.isError

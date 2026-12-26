@@ -5,7 +5,7 @@ import { scaleOrdinal } from "@visx/scale";
 import { hierarchy } from "d3-hierarchy";
 import truncate from "lodash/truncate";
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 // Color palette
 const colors = [
@@ -16,6 +16,10 @@ const colors = [
   "#b3de68",
   "#ffed6f",
 ];
+
+const codexRolloutArtifactPattern =
+  /(?:^|[\\/])Codex rollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[a-z\d-]+/i;
+const minimumFileActivitySeconds = 60;
 
 interface FileData {
   name: string;
@@ -34,18 +38,29 @@ export const FileActivityTreemapVisx: React.FC<TreemapChartProps> = ({
   // State for hover and selection interactions
   const [hoveredNode, setHoveredNode] = useState<any | null>(null);
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const data = useMemo(() => {
-    // Process the raw data and deduplicate files
+    // Combine each file's daily activity across the selected date range.
     const fileMap = new Map<string, FileData>();
 
-    // First pass: keep only the highest total_seconds for each filename
     rawData.forEach((file) => {
-      if (file.total_seconds <= 0) return;
+      if (
+        !Number.isFinite(file.total_seconds) ||
+        file.total_seconds < minimumFileActivitySeconds ||
+        codexRolloutArtifactPattern.test(file.name)
+      ) {
+        return;
+      }
 
       const existingFile = fileMap.get(file.name);
-      if (!existingFile || file.total_seconds > existingFile.total_seconds) {
-        fileMap.set(file.name, file);
+      if (existingFile) {
+        fileMap.set(file.name, {
+          ...existingFile,
+          total_seconds: existingFile.total_seconds + file.total_seconds,
+        });
+      } else {
+        fileMap.set(file.name, { ...file });
       }
     });
 
@@ -117,6 +132,15 @@ export const FileActivityTreemapVisx: React.FC<TreemapChartProps> = ({
     return root;
   }, [rawData]);
 
+  useEffect(() => {
+    if (
+      selectedFolder !== null &&
+      !data.children?.some((folder) => folder.id === selectedFolder)
+    ) {
+      setSelectedFolder(null);
+    }
+  }, [data, selectedFolder]);
+
   // Create a color scale
   const colorScale = scaleOrdinal({
     domain: colors.map((_, i) => `${i}`),
@@ -124,7 +148,7 @@ export const FileActivityTreemapVisx: React.FC<TreemapChartProps> = ({
   });
 
   const displayData = useMemo(() => {
-    if (!selectedFolder) return data;
+    if (selectedFolder === null) return data;
 
     return {
       name: "root",
@@ -134,13 +158,13 @@ export const FileActivityTreemapVisx: React.FC<TreemapChartProps> = ({
   }, [data, selectedFolder]);
 
   return (
-    <div className="relative mt-5">
+    <div ref={containerRef} className="relative mt-5 w-full">
       {/* Custom tooltip that follows mouse */}
       {hoveredNode && (
         <div
           className="absolute bg-white p-2 rounded shadow-lg border border-gray-200 z-10 max-w-xs"
           style={{
-            left: `${Math.min(window.innerWidth - 250, hoveredNode.x + 10)}px`,
+            left: `${Math.max(0, Math.min((containerRef.current?.clientWidth ?? 0) - 250, hoveredNode.x + 10))}px`,
             top: `${hoveredNode.y + 10}px`,
           }}
         >
@@ -177,19 +201,30 @@ export const FileActivityTreemapVisx: React.FC<TreemapChartProps> = ({
         ))}
       </div>
 
-      <ParentSize>
+      <ParentSize
+        initialSize={{ width: 800, height: 600 }}
+        style={{ height: displayData.children?.length ? 600 : "16rem" }}
+      >
         {({ width }) => {
           const height = 600;
+          const chartWidth = Math.max(width, 1);
 
           // Filter data based on selection
 
-          return (
-            <svg width={width} height={height}>
+          return displayData.children?.length ? (
+            <svg
+              className="block w-full"
+              width={chartWidth}
+              height={height}
+              viewBox={`0 0 ${chartWidth} ${height}`}
+              role="img"
+              aria-label="File activity treemap"
+            >
               <Treemap<typeof displayData>
                 root={hierarchy(displayData)
                   .sum((d) => (d as any).size || 0)
                   .sort((a, b) => (b.value || 0) - (a.value || 0))}
-                size={[width, height]}
+                size={[chartWidth, height]}
                 padding={3}
                 round
               >
@@ -217,9 +252,11 @@ export const FileActivityTreemapVisx: React.FC<TreemapChartProps> = ({
                           <Group
                             key={`node-${node.data.id || i}`}
                             onMouseMove={(event) => {
+                              const bounds =
+                                containerRef.current?.getBoundingClientRect();
                               setHoveredNode({
-                                x: event.clientX,
-                                y: event.clientY,
+                                x: event.clientX - (bounds?.left ?? 0),
+                                y: event.clientY - (bounds?.top ?? 0),
                                 name: node.data.name,
                                 fullPath: node.data.fullPath,
                                 timeText: node.data.timeText,
@@ -278,6 +315,10 @@ export const FileActivityTreemapVisx: React.FC<TreemapChartProps> = ({
                 )}
               </Treemap>
             </svg>
+          ) : (
+            <div className="flex h-64 items-center justify-center rounded-md border border-border text-sm text-muted-foreground">
+              No file activity in this date range.
+            </div>
           );
         }}
       </ParentSize>

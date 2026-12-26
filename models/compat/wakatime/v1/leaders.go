@@ -18,9 +18,10 @@ type LeadersCurrentUser struct {
 }
 
 type LeadersEntry struct {
-	Rank         int                  `json:"rank"`
-	RunningTotal *LeadersRunningTotal `json:"running_total"`
-	User         *User                `json:"user"`
+	Rank             int                  `json:"rank"`
+	RunningTotal     *LeadersRunningTotal `json:"running_total"`
+	User             *User                `json:"user"`
+	HasPublicProfile bool                 `json:"has_public_profile"`
 }
 
 type LeadersRunningTotal struct {

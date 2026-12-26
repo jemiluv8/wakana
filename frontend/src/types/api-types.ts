@@ -270,6 +270,7 @@ export interface DataItem {
   rank: number;
   running_total: RunningTotal;
   user: User;
+  has_public_profile?: boolean;
 }
 
 export interface LeaderboardRange {
