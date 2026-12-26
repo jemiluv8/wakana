@@ -1,5 +1,4 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import type { ErrorComponentProps } from "@tanstack/react-router";
 import { createFileRoute, ErrorComponent, Link } from "@tanstack/react-router";
 
 import { NotFound } from "~/components/NotFound";
@@ -19,16 +18,12 @@ export const Route = createFileRoute("/posts/$postId")({
   head: ({ loaderData }) => ({
     meta: loaderData ? [{ title: loaderData.title }] : undefined,
   }),
-  errorComponent: PostErrorComponent,
+  errorComponent: ErrorComponent,
   notFoundComponent: () => {
     return <NotFound>Post not found</NotFound>;
   },
   component: PostComponent,
 });
-
-export function PostErrorComponent({ error }: ErrorComponentProps) {
-  return <ErrorComponent error={error} />;
-}
 
 function PostComponent() {
   const { postId } = Route.useParams();

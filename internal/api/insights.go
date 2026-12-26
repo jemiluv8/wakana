@@ -56,6 +56,30 @@ func (a *APIv1) GetInsights(w http.ResponseWriter, r *http.Request) {
 	helpers.RespondJSON(w, r, http.StatusOK, activity)
 }
 
+func (a *APIv1) GetDailyLineChanges(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	user := middlewares.GetPrincipal(r)
+	if user == nil {
+		a.respondWithError(w, r, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+
+	start, end, err, status := a.ComputeTimeRange(r, user)
+	if err != nil {
+		a.respondWithError(w, r, status, err.Error())
+		return
+	}
+
+	// The dashboard includes the selected end date.
+	days, err := a.dailyLineChanges(r.Context(), user.ID, start, end.Add(time.Nanosecond))
+	if err != nil {
+		slog.ErrorContext(r.Context(), "could not load daily line changes", "error", err)
+		a.respondWithError(w, r, http.StatusInternalServerError, "Could not load daily line changes")
+		return
+	}
+	helpers.RespondJSON(w, r, http.StatusOK, days)
+}
+
 func nextInsightsRefresh(now time.Time) time.Time {
 	now = now.UTC()
 	return time.Date(now.Year(), now.Month(), now.Day()+7-int(now.Weekday()), 0, 0, 0, 0, time.UTC)

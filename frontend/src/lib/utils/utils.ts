@@ -143,27 +143,6 @@ export function getRandomBrightColor(format = "hex") {
   }
 }
 
-const selected = new Set();
-const machineColors: Record<string, string> = {};
-
-export function getRandomColor() {
-  const color_group = SAMPLE_COLORS;
-  const size = color_group.length;
-  const randoms =
-    new Array(100)
-      .fill(100)
-      .map(() => Math.floor(Math.random() * size))
-      .reduce((prev, cur) => prev + cur, 0) & size;
-  let color = color_group[Math.floor(randoms)];
-
-  while (selected.has(color)) {
-    color = color_group[Math.floor(Math.random() * size)];
-
-    selected.add(color);
-  }
-  return color;
-}
-
 export function getRandomBrightColor2(format = "hex") {
   // Function to generate a random integer between min and max (inclusive)
   const randomInt = (min: number, max: number) =>
@@ -223,26 +202,24 @@ export function convertSecondsToHoursAndMinutes(
   return `${hour_label} ${minutes_label} ${seconds_label}`;
 }
 
-export function getMachineColor(machineId: string) {
-  if (machineColors[machineId]) {
-    return machineColors[machineId];
-  }
-  const color = getRandomColor();
-  machineColors[machineId] = color;
-  return color;
-}
-
 export const convertSecondsToHours = (seconds: number) => {
   if (seconds === 0) return seconds;
   return (seconds / 60 / 60).toFixed(2) + "hrs";
 };
 
 export function getEntityColor(namespace: string, key: string) {
-  if (namespace === "machine") {
-    return getMachineColor(key);
-  }
   const group = COLORS[namespace];
-  return group ? group[key] : getRandomColor();
+  const color = group?.[key];
+  if (typeof color === "string") {
+    return color;
+  }
+
+  const entity = `${namespace === "machine" ? "machines" : namespace}:${key}`;
+  let hash = 0;
+  for (let index = 0; index < entity.length; index++) {
+    hash = Math.imul(31, hash) + entity.charCodeAt(index);
+  }
+  return SAMPLE_COLORS[(hash >>> 0) % SAMPLE_COLORS.length];
 }
 
 export function prepareDailyCodingData(arg: SummariesResponse) {

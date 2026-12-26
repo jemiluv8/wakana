@@ -4,6 +4,7 @@ import { format, subDays } from "date-fns";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { DailyLineChangesChart } from "~/components/charts/DailyLineChangesChart";
 import {
   ChartsSkeleton,
   ProjectsSkeleton,
@@ -51,6 +52,8 @@ function DashboardHome() {
         <Suspense fallback={<TopChartsSkeleton />}>
           <DashboardTopCharts searchParams={searchParams} data={data} />
         </Suspense>
+
+        <DailyLineChangesChart range={range} />
 
         <Suspense fallback={<ChartsSkeleton />}>
           <DashboardCharts searchParams={searchParams} data={data} />

@@ -184,6 +184,23 @@ func TestOTPLogin(t *testing.T) {
 		postAuth(t, client, verifyOTP, authJSON(t, login), http.StatusCreated)
 	})
 
+	t.Run("repeated code requests are rate limited", func(t *testing.T) {
+		const email = "quota+otp@example.test"
+		create := models.InitiateOTPRequest{Email: email, CodeChallenge: verifier, ChallengeMethod: "plain"}
+		code := requestOTP(t, client, inbox, create, email)
+		for range 4 {
+			requireAuthError(t, client, createOTP, authJSON(t, create), "an active OTP already exists")
+		}
+		create.Email = " OTP User <QUOTA+OTP@EXAMPLE.TEST> "
+		response, _ := postAuth(t, client, createOTP, authJSON(t, create), http.StatusTooManyRequests)
+		require.Equal(t, "60", response.Header.Get("Retry-After"))
+		require.Empty(t, inbox)
+
+		login := models.ValidateOTPRequest{Email: create.Email, OTP: code, CodeVerifier: verifier}
+		_, body := postAuth(t, client, verifyOTP, authJSON(t, login), http.StatusCreated)
+		readOTPLogin(t, body, email, true)
+	})
+
 	t.Run("mail delivery rejected", func(t *testing.T) {
 		create := models.InitiateOTPRequest{
 			Email: rejectedMailRecipient, CodeChallenge: verifier, ChallengeMethod: "plain",

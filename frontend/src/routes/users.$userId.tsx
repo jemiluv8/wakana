@@ -1,5 +1,4 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import type { ErrorComponentProps } from "@tanstack/react-router";
 import { createFileRoute, ErrorComponent } from "@tanstack/react-router";
 
 import { NotFound } from "~/components/NotFound";
@@ -9,16 +8,12 @@ export const Route = createFileRoute("/users/$userId")({
   loader: async ({ context, params: { userId } }) => {
     await context.queryClient.ensureQueryData(userQueryOptions(userId));
   },
-  errorComponent: UserErrorComponent,
+  errorComponent: ErrorComponent,
   component: UserComponent,
   notFoundComponent: () => {
     return <NotFound>User not found</NotFound>;
   },
 });
-
-export function UserErrorComponent({ error }: ErrorComponentProps) {
-  return <ErrorComponent error={error} />;
-}
 
 function UserComponent() {
   const params = Route.useParams();

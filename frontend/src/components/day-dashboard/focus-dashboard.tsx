@@ -1,10 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { Timer, X, Zap } from "lucide-react";
+import { ChevronDown, GitBranch, Timer, X, Zap } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { Fragment, useMemo, useRef, useState } from "react";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 import { COLORS } from "~/lib/constants";
 import {
   formatDayDuration as duration,
@@ -164,6 +171,7 @@ export function FocusDashboard({
     [data.entries]
   );
   const branches = sumBy(entries, branchName);
+  const branchLabel = branch ?? "All branches";
   const active =
     branch === null
       ? entries
@@ -210,61 +218,66 @@ export function FocusDashboard({
     <div className="w-full min-w-0 space-y-6 px-4 py-5">
       <section
         aria-label="Session date and branch"
-        className="flex flex-wrap items-center justify-between gap-4"
+        className="flex min-w-0 items-center gap-2 whitespace-nowrap sm:gap-3"
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <DaySwitcher
-            date={date}
-            totalSeconds={metrics.total}
-            canGoNext={data.canGoNext}
-            to="/dashboard/day/focus/$date"
-          />
-          <Link
-            to="/dashboard/day/$date"
-            params={{ date }}
-            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:underline"
-          >
-            Day view
-          </Link>
-        </div>
+        <DaySwitcher
+          date={date}
+          totalSeconds={metrics.total}
+          canGoNext={data.canGoNext}
+          to="/dashboard/day/focus/$date"
+          compact
+        />
+        <Link
+          to="/dashboard/day/$date"
+          params={{ date }}
+          className="shrink-0 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:underline sm:text-sm"
+        >
+          Day view
+        </Link>
 
         {branches.length > 0 && (
-          <div
-            role="group"
-            aria-label="Filter by branch"
-            className="flex flex-wrap items-center gap-2"
-          >
-            <span className={muted}>Branch</span>
-            <Button
-              type="button"
-              variant={branch === null ? "default" : "outline"}
-              size="sm"
-              className="rounded-full"
-              aria-pressed={branch === null}
-              onClick={() => {
-                setBranch(null);
-                setInspected(null);
-              }}
-            >
-              All ({duration(allTime)})
-            </Button>
-            {branches.map(([name]) => (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <Button
-                key={name}
                 type="button"
-                variant={branch === name ? "default" : "outline"}
+                variant={branch === null ? "outline" : "secondary"}
                 size="sm"
-                className="rounded-full font-mono"
-                aria-pressed={branch === name}
-                onClick={() => {
-                  setBranch(name);
+                className="ml-auto min-w-0 max-w-64 gap-1.5 rounded-full px-2 sm:px-3"
+                aria-label={`Filter by branch: ${branchLabel}`}
+                title={branchLabel}
+              >
+                <GitBranch aria-hidden="true" />
+                <span className="hidden truncate sm:block">{branchLabel}</span>
+                <ChevronDown aria-hidden="true" className="hidden sm:block" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-80 max-w-(--radix-dropdown-menu-content-available-width)"
+            >
+              <DropdownMenuRadioGroup
+                aria-label="Filter by branch"
+                value={branch === null ? "all" : `branch:${branch}`}
+                onValueChange={(value) => {
+                  setBranch(
+                    value === "all" ? null : value.slice("branch:".length)
+                  );
                   setInspected(null);
                 }}
               >
-                {name}
-              </Button>
-            ))}
-          </div>
+                <DropdownMenuRadioItem value="all">
+                  All branches ({duration(allTime)})
+                </DropdownMenuRadioItem>
+                {branches.map(([name]) => (
+                  <DropdownMenuRadioItem key={name} value={`branch:${name}`}>
+                    <span className="min-w-0 font-mono wrap-anywhere">
+                      {name}
+                    </span>
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </section>
 

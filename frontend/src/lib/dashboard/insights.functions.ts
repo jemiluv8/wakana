@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 
 import type { ActivityDay } from "~/components/charts/activity-timeline";
 import { authenticatedGet } from "~/lib/auth/authenticated-api.server";
@@ -21,3 +22,11 @@ export type InsightsActivity = {
 export const getInsights = createServerFn({ method: "GET" }).handler(() =>
   authenticatedGet<InsightsActivity>("/v1/insights")
 );
+
+export const getDailyLineChanges = createServerFn({ method: "GET" })
+  .validator(z.object({ start: z.iso.date(), end: z.iso.date() }))
+  .handler(({ data }) =>
+    authenticatedGet<Record<string, LineChanges>>(
+      `/v1/insights/line-changes?${new URLSearchParams(data)}`
+    )
+  );

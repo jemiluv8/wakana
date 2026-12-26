@@ -1,8 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, ErrorComponent, Link } from "@tanstack/react-router";
 
 import { postQueryOptions } from "../utils/posts";
-import { PostErrorComponent } from "./posts.$postId";
 
 export const Route = createFileRoute("/posts_/$postId/deep")({
   loader: async ({ params: { postId }, context }) => {
@@ -17,7 +16,7 @@ export const Route = createFileRoute("/posts_/$postId/deep")({
   head: ({ loaderData }) => ({
     meta: loaderData ? [{ title: loaderData.title }] : undefined,
   }),
-  errorComponent: PostErrorComponent,
+  errorComponent: ErrorComponent,
   component: PostDeepComponent,
 });
 

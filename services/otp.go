@@ -15,6 +15,7 @@ import (
 
 	netMail "net/mail"
 
+	"github.com/go-chi/httprate"
 	"github.com/google/uuid"
 	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/helpers"
@@ -248,6 +249,7 @@ func NormalizeEmail(email string) (string, error) {
 
 // HTTP Handlers
 func CreateOTPHandler(service IOTPService) http.HandlerFunc {
+	limiter := httprate.NewRateLimiter(5, time.Minute)
 	return func(w http.ResponseWriter, r *http.Request) {
 		var otpRequest models.InitiateOTPRequest
 		if err := json.NewDecoder(r.Body).Decode(&otpRequest); err != nil {
@@ -296,6 +298,14 @@ func CreateOTPHandler(service IOTPService) http.HandlerFunc {
 			helpers.RespondJSON(w, r, http.StatusBadRequest, map[string]interface{}{
 				"message": "challenge_method must be either S256 or plain",
 				"status":  http.StatusBadRequest,
+			})
+			return
+		}
+
+		if limiter.OnLimit(w, r, otpRequest.Email) {
+			helpers.RespondJSON(w, r, http.StatusTooManyRequests, map[string]any{
+				"message": "Too many code requests. Try again later.",
+				"status":  http.StatusTooManyRequests,
 			})
 			return
 		}

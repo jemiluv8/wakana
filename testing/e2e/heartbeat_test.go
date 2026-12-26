@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -145,6 +146,35 @@ func TestHeartbeatAPI(t *testing.T) {
 				"ai_additions": 0, "ai_deletions": 1, "human_additions": 3, "human_deletions": -recordedHumanChanges,
 			},
 		}, insights.DailyLineChanges)
+
+		t.Run("dashboard reads daily line changes separately", func(t *testing.T) {
+			const route = "/api/v1/insights/line-changes"
+			date := stamp.Format(time.DateOnly)
+			query := url.Values{"start": {date}, "end": {date}, "timezone": {"UTC"}}
+			heartbeatRequest(t, client, http.MethodGet, route+"?"+query.Encode(), "", "", http.StatusUnauthorized)
+			heartbeatRequest(t, client, http.MethodGet, route, key, "", http.StatusBadRequest)
+			load := func() map[string]map[string]int {
+				t.Helper()
+				response, body := heartbeatRequest(t, client, http.MethodGet, route+"?"+query.Encode(), key, "", http.StatusOK)
+				require.Equal(t, "no-store", response.Header.Get("Cache-Control"))
+				var result map[string]map[string]int
+				require.NoError(t, json.Unmarshal(body, &result))
+				return result
+			}
+
+			require.Equal(t, insights.DailyLineChanges, load())
+			emptyDate := stamp.AddDate(0, 0, -1).Format(time.DateOnly)
+			query.Set("start", emptyDate)
+			query.Set("end", emptyDate)
+			require.Equal(t, map[string]map[string]int{}, load())
+
+			// UTC noon belongs to the next local day in Kiritimati.
+			localDate := stamp.Add(14 * time.Hour).Format(time.DateOnly)
+			query.Set("timezone", "Pacific/Kiritimati")
+			query.Set("start", localDate)
+			query.Set("end", localDate)
+			require.Equal(t, map[string]map[string]int{localDate: insights.DailyLineChanges[date]}, load())
+		})
 
 		var cachedJSON string
 		err := db.QueryRow(context.Background(), `SELECT value FROM key_string_values WHERE key = $1`, config.KeyInsightsPrefix+id).Scan(&cachedJSON)

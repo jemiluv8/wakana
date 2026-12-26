@@ -125,6 +125,7 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 			r.Post("/settings", api.UpdateWakatimeSettings)
 			r.Get("/profile", api.GetProfile)
 			r.Get("/insights", api.GetInsights)
+			r.Get("/insights/line-changes", api.GetDailyLineChanges)
 			r.Put("/profile", api.SaveProfile)
 			r.Get("/summary", api.GetSummary)
 

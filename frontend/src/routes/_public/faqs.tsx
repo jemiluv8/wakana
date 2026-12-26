@@ -9,16 +9,20 @@ import {
 import { TOP_FAQS } from "~/lib/constants/faqs";
 
 export const Route = createFileRoute("/_public/faqs")({
+  head: () => ({
+    meta: [
+      { title: "FAQ | Wakana" },
+      {
+        name: "description",
+        content:
+          "Frequently asked questions about Wakana - your open source, self-hosted developer time tracking solution.",
+      },
+    ],
+  }),
   component: RouteComponent,
 });
 
-// export const metadata = {
-//   title: "FAQ | Wakana",
-//   description:
-//     "Frequently asked questions about Wakana - your open source, self-hosted developer time tracking solution.",
-// };
-
-export default function RouteComponent() {
+function RouteComponent() {
   return (
     <div className="max-w-6xl mx-auto py-12 px-4 sm:px-6 lg:px-8 text-primary">
       <h1 className="text-4xl font-bold mb-8">Frequently Asked Questions</h1>

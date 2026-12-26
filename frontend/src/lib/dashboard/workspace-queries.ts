@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { isNotFound, isRedirect } from "@tanstack/react-router";
 
+import { getDailyLineChanges } from "./insights.functions";
 import {
   getDashboardSummaries,
   getProjectLanguages,
@@ -38,6 +39,17 @@ export const projectsQueryOptions = (q = "") =>
     ...queryDefaults,
     queryKey: ["dashboard", "projects", q],
     queryFn: ({ signal }) => getProjects({ data: { q }, signal }),
+  });
+
+export const dailyLineChangesQueryOptions = (range: {
+  start: string;
+  end: string;
+}) =>
+  queryOptions({
+    ...queryDefaults,
+    queryKey: ["dashboard", "line-changes", range],
+    queryFn: ({ signal }) => getDailyLineChanges({ data: range, signal }),
+    refetchInterval: queryDefaults.staleTime,
   });
 
 export const projectLanguagesQueryOptions = (range: {

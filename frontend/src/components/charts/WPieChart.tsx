@@ -13,7 +13,6 @@ import { useMediaQuery } from "~/hooks/use-media-query";
 import {
   convertSecondsToHoursAndMinutes,
   getEntityColor,
-  getMachineColor,
 } from "~/lib/utils";
 
 import { EmptyChartWrapper } from "./EmptyChartWrapper";
@@ -201,11 +200,7 @@ function WPieChartComponent({
               <Cell
                 className="transition-all duration-300 hover:opacity-90 hover:scale-105 hover:shadow-lg z-10"
                 key={`cell-${index}`}
-                fill={
-                  colorNamespace != "machines"
-                    ? getEntityColor(colorNamespace, entry.key)
-                    : getMachineColor(entry.key)
-                }
+                fill={getEntityColor(colorNamespace, entry.key)}
                 stroke="gray"
                 height={"100%"}
                 width={"100%"}

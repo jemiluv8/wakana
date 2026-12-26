@@ -13,7 +13,6 @@ import { useMediaQuery } from "~/hooks/use-media-query";
 import {
   convertSecondsToHoursAndMinutes,
   getEntityColor,
-  getMachineColor,
 } from "~/lib/utils";
 
 import { Button } from "../ui/button";
@@ -198,14 +197,10 @@ function WBarChartComponent({
   }, [sortedData, height, orientation, margin.bottom, margin.top]) as
     ScaleLinear<number, number> | ScaleBand<string>;
 
-  // Color scale for legend
+  const colorKeys = [...new Set(sortedData.map((item) => item.key))];
   const colorScale = scaleOrdinal<string, string>({
-    domain: sortedData.map((d) => d.key),
-    range: sortedData.map((d) =>
-      colorNamespace !== "machines"
-        ? getEntityColor(colorNamespace, d.key)
-        : getMachineColor(d.key)
-    ),
+    domain: colorKeys,
+    range: colorKeys.map((key) => getEntityColor(colorNamespace, key)),
   });
 
   // Completely revised tooltip handling function
@@ -331,10 +326,6 @@ function WBarChartComponent({
                     (yScale as ScaleLinear<number, number>)(d.total);
                   const barX = xScale(d.key as any);
                   const barY = (yScale as ScaleLinear<number, number>)(d.total);
-                  const fill =
-                    colorNamespace !== "machines"
-                      ? getEntityColor(colorNamespace, d.key)
-                      : getMachineColor(d.key);
 
                   return (
                     <React.Fragment key={`bar-${i}`}>
@@ -343,7 +334,7 @@ function WBarChartComponent({
                         y={barY}
                         width={barWidth}
                         height={barHeight}
-                        fill={fill}
+                        fill={colorScale(d.key)}
                         stroke="black"
                         strokeWidth={1}
                         onMouseMove={(event) => handleMouseOver(event, d)}
@@ -396,10 +387,6 @@ function WBarChartComponent({
                   );
                   const barX = 0;
                   const barY = yScale(d.key as any);
-                  const fill =
-                    colorNamespace !== "machines"
-                      ? getEntityColor(colorNamespace, d.key)
-                      : getMachineColor(d.key);
 
                   return (
                     <React.Fragment key={`bar-${i}`}>
@@ -408,7 +395,7 @@ function WBarChartComponent({
                         y={barY}
                         width={barWidth}
                         height={barHeight}
-                        fill={fill}
+                        fill={colorScale(d.key)}
                         stroke="grey"
                         strokeWidth={1}
                         onMouseMove={(event) => handleMouseOver(event, d)}

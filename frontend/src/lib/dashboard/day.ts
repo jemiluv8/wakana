@@ -1,10 +1,13 @@
-export function formatDayLabel(date: string) {
+export function formatDayLabel(
+  date: string,
+  style: "full" | "compact" = "full"
+) {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
-    weekday: "short",
+    weekday: style === "full" ? "short" : undefined,
     month: "short",
     day: "numeric",
-    year: "numeric",
+    year: style === "full" ? "numeric" : undefined,
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
