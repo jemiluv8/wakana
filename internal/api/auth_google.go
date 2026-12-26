@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -49,9 +50,26 @@ func (a *APIv1) GoogleOauth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	profile, err := google.GetUser(r.Context(), security.GoogleClientID, security.GoogleClientSecret,
-		frontendURI+"/api/oauth/callback/google", params.Code, params.CodeVerifier)
+	log.Printf(
+		"Google OAuth: redirect=%q codeLen=%d verifierLen=%d clientIDSet=%t secretSet=%t",
+		frontendURI+"/api/oauth/callback/google",
+		len(params.Code),
+		len(params.CodeVerifier),
+		security.GoogleClientID != "",
+		security.GoogleClientSecret != "",
+	)
+
+	profile, err := google.GetUser(
+		r.Context(),
+		security.GoogleClientID,
+		security.GoogleClientSecret,
+		frontendURI+"/api/oauth/callback/google",
+		params.Code,
+		params.CodeVerifier,
+	)
+
 	if err != nil {
+		log.Printf("Google OAuth failed: %v", err)
 		fail(http.StatusUnauthorized, "Google could not verify this sign-in")
 		return
 	}
