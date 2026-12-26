@@ -1,7 +1,6 @@
 package api
 
 import (
-	"fmt"
 	"net/http"
 
 	"github.com/dchest/captcha"
@@ -48,18 +47,18 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 
 	// Heartbeat routes
 	r.Group(func(r chi.Router) {
-		dumper := middlewares.NewPayloadDumper("./logs", "payloads.ndjson")
 
 		r.Use(
 			middlewares.NewAuthenticateMiddleware(api.services.Users()).WithOptionalForMethods(http.MethodOptions).Handler,
 			customMiddleware.NewWakatimeRelayMiddleware().Handler,
-			dumper.Middleware,
 		)
 
-		fmt.Println("api.config.IsDev()", api.config.IsDev())
-
 		if api.config.IsDev() {
-			r.Use(customMiddleware.NewWakatimeRelayMiddleware().OtherInstancesHandler)
+			dumper := middlewares.NewPayloadDumper("./logs", "payloads.ndjson")
+			r.Use(
+				customMiddleware.NewWakatimeRelayMiddleware().OtherInstancesHandler,
+				dumper.Middleware,
+			)
 		}
 
 		// Heartbeat endpoints - consolidated with common handler
