@@ -1,0 +1,19 @@
+frontend/src/components/charts/WBarChart.tsx
+  s_88ad25dd263d95::t_455adde2dfc277 41,82,104,118,124,203,383
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cc400772e1776af88d6ec9446ea81c5dfbb44d02",
+  "prompts": {},
+  "sessions": {
+    "s_88ad25dd263d95": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b22a-46d7-7eb3-b6b3-0f7ff94c28ce",
+        "model": "unknown"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
