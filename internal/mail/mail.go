@@ -31,6 +31,7 @@ const (
 var TemplateFiles embed.FS
 
 type IMailService interface {
+	SendOrganizationInvitation(recipient, name, slug, token string, expires time.Time) error
 	SendPasswordReset(*models.User, string) error
 	SendWakatimeFailureNotification(*models.User, int) error
 	SendImportNotification(*models.User, time.Duration, int) error
@@ -195,4 +196,22 @@ func (m *MailService) getReportTemplate(data ReportTplData) (*bytes.Buffer, erro
 
 func (m *MailService) fmtName(name string) string {
 	return fmt.Sprintf("%s.tpl.html", name)
+}
+
+func (m *MailService) SendOrganizationInvitation(recipient, name, slug, token string, expires time.Time) error {
+	if !m.config.Mail.Enabled || m.config.Mail.Provider != conf.MailProviderSmtp {
+		return fmt.Errorf("SMTP delivery is disabled")
+	}
+	var body bytes.Buffer
+	data := struct{ Name, Slug, Token, Expires string }{name, slug, token, expires.UTC().Format(time.RFC1123)}
+	if err := m.templates[m.fmtName("organization_invitation")].Execute(&body, data); err != nil {
+		return err
+	}
+	message := &models.Mail{
+		From:    models.MailAddress(m.config.Mail.Sender),
+		To:      models.MailAddresses{models.MailAddress(recipient)},
+		Subject: "Wakana - Organization invitation",
+	}
+	message.WithHTML(body.String())
+	return m.sendingService.Send(message)
 }

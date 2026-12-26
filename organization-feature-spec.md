@@ -11,14 +11,9 @@
 
 ## Overview
 
-The Organizations feature allows users to create teams, invite members, and track collective coding activity. This specification outlines the technical implementation for adding organization support to Wakana.
+The first iteration is API-only. Users create organizations, invite people and manage membership. Invitees typically join with a work account or a dedicated account.
 
-### Key Features
-- Organization creation and management
-- Member invitation system
-- Project-based activity tracking
-- Admin dashboard with team statistics
-- Flexible permission system
+Joining grants no access to coding activity. All statistics, activity-sharing settings, reporting permissions and UI examples below are future proposals. The [incremental API plan](docs/organization-api-plan.md) defines the review order.
 
 ## Database Schema
 
@@ -63,23 +58,6 @@ CREATE TABLE organization_members (
 CREATE INDEX idx_org_members_org ON organization_members(organization_id);
 CREATE INDEX idx_org_members_user ON organization_members(user_id);
 CREATE INDEX idx_org_members_token ON organization_members(invitation_token);
-
--- Organization projects table
-CREATE TABLE organization_projects (
-    id BIGSERIAL PRIMARY KEY,
-    organization_id VARCHAR(36) NOT NULL,
-    project_name VARCHAR(255) NOT NULL,
-    added_by VARCHAR(255) NOT NULL,
-    added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    is_active BOOLEAN DEFAULT true,
-    visibility VARCHAR(50) DEFAULT 'organization', -- 'organization', 'public'
-    FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
-    FOREIGN KEY (added_by) REFERENCES users(id) ON DELETE RESTRICT,
-    UNIQUE(organization_id, project_name)
-);
-
-CREATE INDEX idx_org_projects_org ON organization_projects(organization_id);
-CREATE INDEX idx_org_projects_name ON organization_projects(project_name);
 
 -- Organization invitations table (for pending invitations)
 CREATE TABLE organization_invitations (
@@ -127,14 +105,12 @@ type Organization struct {
     // Relations
     Creator     *User                 `json:"creator,omitempty" gorm:"foreignKey:CreatedBy"`
     Members     []OrganizationMember  `json:"members,omitempty" gorm:"foreignKey:OrganizationID"`
-    Projects    []OrganizationProject `json:"projects,omitempty" gorm:"foreignKey:OrganizationID"`
 }
 
 type OrganizationSettings struct {
     HeartbeatsTimeoutSec int    `json:"heartbeats_timeout_sec"`
     Timezone            string  `json:"timezone"`
     WeekStartDay        int     `json:"week_start_day"` // 0 = Sunday, 1 = Monday
-    ShareProjects       bool    `json:"share_projects"`
     ShareLanguages      bool    `json:"share_languages"`
     ShareEditors        bool    `json:"share_editors"`
     ShareMachines       bool    `json:"share_machines"`
@@ -173,24 +149,9 @@ type OrganizationMember struct {
 
 type MemberPermissions struct {
     ViewStats       bool `json:"view_stats"`
-    ManageProjects  bool `json:"manage_projects"`
     InviteMembers   bool `json:"invite_members"`
     ManageSettings  bool `json:"manage_settings"`
     ViewAllMembers  bool `json:"view_all_members"`
-}
-
-type OrganizationProject struct {
-    ID             uint64      `json:"id" gorm:"primary_key"`
-    OrganizationID string      `json:"organization_id" gorm:"not null"`
-    ProjectName    string      `json:"project_name" gorm:"not null;size:255"`
-    AddedBy        string      `json:"added_by" gorm:"not null"`
-    AddedAt        CustomTime  `json:"added_at" gorm:"default:CURRENT_TIMESTAMP"`
-    IsActive       bool        `json:"is_active" gorm:"default:true;type:bool"`
-    Visibility     string      `json:"visibility" gorm:"default:'organization'"`
-    
-    // Relations
-    Organization *Organization `json:"organization,omitempty" gorm:"foreignKey:OrganizationID"`
-    AddedByUser  *User        `json:"added_by_user,omitempty" gorm:"foreignKey:AddedBy"`
 }
 
 type OrganizationInvitation struct {
@@ -222,10 +183,6 @@ func (m *OrganizationMember) CanViewStats() bool {
     return m.Role == OrgRoleOwner || m.Role == OrgRoleAdmin || m.Permissions.ViewStats
 }
 
-func (m *OrganizationMember) CanManageProjects() bool {
-    return m.Role == OrgRoleOwner || m.Role == OrgRoleAdmin || m.Permissions.ManageProjects
-}
-
 func (m *OrganizationMember) CanInviteMembers() bool {
     return m.Role == OrgRoleOwner || m.Role == OrgRoleAdmin || m.Permissions.InviteMembers
 }
@@ -244,34 +201,17 @@ func (m *OrganizationMember) IsOwnerOrAdmin() bool {
 ### Organization Management
 
 ```go
-// routes/api/organization.go
+// internal/api/organization.go
 package api
 
-// Create organization
-// POST /api/organizations
-type CreateOrganizationRequest struct {
-    Name        string `json:"name" binding:"required,min=3,max=255"`
-    Slug        string `json:"slug" binding:"required,min=3,max=255,alphanum"`
-    Description string `json:"description" binding:"max=1000"`
-}
+// Implemented CRUD, documented in docs/organization-api-plan.md
+// POST /api/v1/organizations
+// GET /api/v1/organizations
+// GET /api/v1/organizations/{slug}
+// PUT /api/v1/organizations/{slug}
+// DELETE /api/v1/organizations/{slug}
 
-// Get user's organizations
-// GET /api/users/current/organizations
-
-// Get organization details
-// GET /api/organizations/:slug
-
-// Update organization
-// PUT /api/organizations/:slug
-type UpdateOrganizationRequest struct {
-    Name        string                `json:"name" binding:"max=255"`
-    Description string                `json:"description" binding:"max=1000"`
-    Settings    *OrganizationSettings `json:"settings"`
-}
-
-// Delete organization
-// DELETE /api/organizations/:slug
-
+// Future endpoints
 // Member Management
 // GET /api/organizations/:slug/members
 // POST /api/organizations/:slug/members/invite
@@ -289,21 +229,10 @@ type UpdateMemberRequest struct {
 
 // DELETE /api/organizations/:slug/members/:userId
 
-// Project Management
-// GET /api/organizations/:slug/projects
-// POST /api/organizations/:slug/projects
-type AddProjectRequest struct {
-    ProjectName string `json:"project_name" binding:"required"`
-    Visibility  string `json:"visibility" binding:"oneof=organization public"`
-}
-
-// DELETE /api/organizations/:slug/projects/:projectId
-
-// Organization Statistics
+// Future work only — organization statistics
 // GET /api/organizations/:slug/stats
 // GET /api/organizations/:slug/stats/summary
 // GET /api/organizations/:slug/stats/contributors
-// GET /api/organizations/:slug/stats/projects
 ```
 
 ### Repository Interface
@@ -327,11 +256,6 @@ type IOrganizationRepository interface {
     UpdateMember(member *models.OrganizationMember) error
     RemoveMember(orgID, userID string) error
     
-    // Project management
-    AddProject(project *models.OrganizationProject) error
-    GetProjectsByOrganization(orgID string) ([]*models.OrganizationProject, error)
-    RemoveProject(projectID uint64) error
-    
     // Invitations
     CreateInvitation(invitation *models.OrganizationInvitation) error
     GetInvitationByToken(token string) (*models.OrganizationInvitation, error)
@@ -341,6 +265,8 @@ type IOrganizationRepository interface {
 ```
 
 ## Team Statistics Aggregation
+
+Deferred beyond the first iteration. The proposed approach uses the account that accepted the invitation. Before enabling reports, explain that personal work recorded under that account could also count.
 
 ### Approach 1: Real-time Aggregation
 
@@ -355,13 +281,8 @@ type OrganizationStatsService struct {
 }
 
 func (s *OrganizationStatsService) GetOrganizationStats(orgID string, from, to time.Time) (*OrganizationStats, error) {
-    // Get organization and its projects
+    // Load the organization
     org, err := s.orgRepo.GetOrganizationBySlug(orgID)
-    if err != nil {
-        return nil, err
-    }
-    
-    projects, err := s.orgRepo.GetProjectsByOrganization(org.ID)
     if err != nil {
         return nil, err
     }
@@ -378,13 +299,6 @@ func (s *OrganizationStatsService) GetOrganizationStats(orgID string, from, to t
         Period:       Period{From: from, To: to},
         TotalTime:    0,
         Contributors: make([]*ContributorStats, 0),
-        Projects:     make([]*ProjectStats, 0),
-    }
-    
-    // Collect heartbeats for each member's tracked projects
-    projectNames := make([]string, len(projects))
-    for i, p := range projects {
-        projectNames[i] = p.ProjectName
     }
     
     for _, member := range members {
@@ -392,16 +306,9 @@ func (s *OrganizationStatsService) GetOrganizationStats(orgID string, from, to t
             continue
         }
         
-        // Get member's heartbeats for organization projects
-        heartbeats, err := s.heartbeatRepo.GetByUserAndProjects(
-            member.UserID, 
-            projectNames,
-            from,
-            to,
-        )
-        
+        heartbeats, err := s.heartbeatRepo.GetAllWithin(from, to, &models.User{ID: member.UserID})
         if err != nil {
-            continue
+            return nil, err
         }
         
         // Calculate member contribution
@@ -409,9 +316,6 @@ func (s *OrganizationStatsService) GetOrganizationStats(orgID string, from, to t
         stats.Contributors = append(stats.Contributors, contribution)
         stats.TotalTime += contribution.TotalTime
     }
-    
-    // Aggregate by projects
-    stats.Projects = s.aggregateByProjects(stats.Contributors)
     
     return stats, nil
 }
@@ -421,7 +325,6 @@ type OrganizationStats struct {
     Period       Period                  `json:"period"`
     TotalTime    time.Duration          `json:"total_time"`
     Contributors []*ContributorStats    `json:"contributors"`
-    Projects     []*ProjectStats        `json:"projects"`
     Languages    []*LanguageStats       `json:"languages"`
     DailyStats   []*DailyStats         `json:"daily_stats"`
 }
@@ -430,7 +333,6 @@ type ContributorStats struct {
     User        *models.User           `json:"user"`
     TotalTime   time.Duration         `json:"total_time"`
     DailyAverage time.Duration        `json:"daily_average"`
-    Projects    map[string]time.Duration `json:"projects"`
     Languages   map[string]time.Duration `json:"languages"`
 }
 ```
@@ -448,7 +350,6 @@ type OrganizationSummary struct {
     Date             time.Time  `json:"date" gorm:"not null;index:idx_org_summary"`
     TotalSeconds     int64      `json:"total_seconds"`
     UniqueContributors int      `json:"unique_contributors"`
-    ProjectStats     JSONB      `json:"project_stats" gorm:"type:jsonb"`
     LanguageStats    JSONB      `json:"language_stats" gorm:"type:jsonb"`
     ContributorStats JSONB      `json:"contributor_stats" gorm:"type:jsonb"`
     CreatedAt        CustomTime `json:"created_at" gorm:"default:CURRENT_TIMESTAMP"`
@@ -535,7 +436,6 @@ func (c *OrganizationStatsCache) calculateTTL(from, to time.Time) time.Duration 
 │ │                                                               ││
 │ │ Active Contributors: 8/12                                     ││
 │ │                                                               ││
-│ │ Projects Tracked: 5                                          ││
 │ │                                                               ││
 │ └─────────────────────────────────────────────────────────────┘│
 │                                                                 │
@@ -556,15 +456,6 @@ func (c *OrganizationStatsCache) calculateTTL(from, to time.Time) time.Duration 
 │ │ 3. Charlie Davis    ████████████ 28h 45m                   ││
 │ │ 4. Diana Miller     ████████ 22h 10m                       ││
 │ │                                         [View All →]        ││
-│ └─────────────────────────────────────────────────────────────┘│
-│                                                                 │
-│ 📁 Project Breakdown                                            │
-│ ┌─────────────────────────────────────────────────────────────┐│
-│ │ backend-api         ████████████████████████ 68h 20m       ││
-│ │ frontend-app        ████████████████ 42h 15m               ││
-│ │ mobile-ios          ████████ 22h 30m                       ││
-│ │ docs-site           ████ 12h 45m                           ││
-│ │ infrastructure      ██ 8h 52m                              ││
 │ └─────────────────────────────────────────────────────────────┘│
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -597,18 +488,8 @@ func (c *OrganizationStatsCache) calculateTTL(from, to time.Time) time.Duration 
 │ │                                                  [Load More]││
 │ └─────────────────────────────────────────────────────────────┘│
 │                                                                 │
-│ 📁 Tracked Projects                              [+ Add Project]│
-│ ┌─────────────────────────────────────────────────────────────┐│
-│ │ □ backend-api        Added by Alice      Public    [Remove]││
-│ │ □ frontend-app       Added by Bob        Org Only  [Remove]││
-│ │ □ mobile-ios         Added by Charlie    Org Only  [Remove]││
-│ │ □ docs-site          Added by Diana      Public    [Remove]││
-│ │ □ infrastructure     Added by Alice      Org Only  [Remove]││
-│ └─────────────────────────────────────────────────────────────┘│
-│                                                                 │
 │ 🔒 Privacy Settings                                             │
 │ ┌─────────────────────────────────────────────────────────────┐│
-│ │ ☑ Share project statistics within organization             ││
 │ │ ☑ Share language statistics within organization            ││
 │ │ ☑ Share editor statistics within organization              ││
 │ │ ☐ Share machine statistics within organization             ││
@@ -637,7 +518,6 @@ func (c *OrganizationStatsCache) calculateTTL(from, to time.Time) time.Duration 
 │ 🔑 Permissions:                                                 │
 │ ┌─────────────────────────────────────────────────────────────┐│
 │ │ ☑ View team statistics                                     ││
-│ │ ☐ Manage projects                                          ││
 │ │ ☐ Invite new members                                       ││
 │ │ ☐ Manage organization settings                             ││
 │ └─────────────────────────────────────────────────────────────┘│
@@ -679,47 +559,24 @@ func (c *OrganizationStatsCache) calculateTTL(from, to time.Time) time.Duration 
 │ │ Charlie  - 4h 30m│
 │ │ [See All →]      │
 │ └───────────────────┤
-│                     │
-│ 📁 Active Projects  │
-│ ┌───────────────────┤
-│ │ • backend-api    │
-│ │ • frontend-app   │
-│ │ • mobile-ios     │
-│ └───────────────────┤
 └─────────────────────┘
 ```
 
 ## Implementation Phases
 
-### Phase 1: Core Infrastructure (Week 1-2)
-- Database schema creation
-- Basic models and repositories
-- Organization CRUD operations
-- Member management
+### First iteration
 
-### Phase 2: Integration (Week 3-4)
-- Heartbeat filtering for organization projects
-- Basic statistics aggregation
-- API endpoints implementation
-- Authentication/authorization middleware
+1. Create, list, retrieve, update and delete organizations with owner membership.
+2. Issue, list and revoke invitations.
+3. Accept invitations and list members.
+4. Leave an organization or remove a member.
+5. Transfer ownership and review archiving and account deletion.
 
-### Phase 3: Dashboard UI (Week 5-6)
-- Organization dashboard
-- Member management interface
-- Project tracking configuration
-- Basic statistics visualization
+Include authorization and tests in each increment. Review each change separately.
 
-### Phase 4: Advanced Features (Week 7-8)
-- Email invitations
-- Advanced permissions
-- Real-time statistics updates
-- Export functionality
+### Future work
 
-### Phase 5: Optimization (Week 9-10)
-- Caching implementation
-- Performance optimization
-- Background job for pre-computation
-- Testing and bug fixes
+Revisit reporting and frontend integration separately after API review.
 
 ## Security Considerations
 
@@ -731,16 +588,8 @@ func (c *OrganizationStatsCache) calculateTTL(from, to time.Time) time.Duration 
 
 ## Performance Considerations
 
-1. **Indexing**: Proper database indexes on frequently queried fields
-2. **Caching**: Redis caching for expensive aggregations
-3. **Pagination**: Implement pagination for member/project lists
-4. **Background Jobs**: Use workers for heavy computations
-5. **Query Optimization**: Optimize N+1 queries in statistics
+Index membership lookups and paginate member lists.
 
 ## Migration Strategy
 
-1. Create new tables without affecting existing functionality
-2. Add organization_id as nullable to existing tables initially
-3. Provide UI for users to create/join organizations
-4. Gradually migrate features to support organization context
-5. Maintain backward compatibility throughout
+Add organization and membership tables first. Add invitations when that increment begins. Leave existing activity tables and personal APIs unchanged.

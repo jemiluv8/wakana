@@ -1,0 +1,168 @@
+package api
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/httprate"
+	"github.com/muety/wakapi/config"
+	"github.com/muety/wakapi/helpers"
+	"github.com/muety/wakapi/models"
+	"github.com/muety/wakapi/services"
+	"gorm.io/gorm"
+)
+
+var organizationSlug = regexp.MustCompile("^[a-z0-9]{3,255}$")
+
+type organizationDetails struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+func decodeOrganizationRequest(w http.ResponseWriter, r *http.Request, target any) bool {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
+	decoder.DisallowUnknownFields()
+	return decoder.Decode(target) == nil && decoder.Decode(new(any)) == io.EOF
+}
+
+func readOrganization(w http.ResponseWriter, r *http.Request, details *organizationDetails, target any) bool {
+	if decodeOrganizationRequest(w, r, target) {
+		details.Name = strings.TrimSpace(details.Name)
+		n := utf8.RuneCountInString(details.Name)
+		if n >= 3 && n <= 255 && utf8.RuneCountInString(details.Description) <= 1000 {
+			return true
+		}
+	}
+	helpers.RespondJSON(w, r, 400, StandardResponse{Error: "invalid organization details"})
+	return false
+}
+
+func (a *APIv1) organizations(r *http.Request) *services.OrganizationService {
+	return services.NewOrganizationService(a.db.WithContext(r.Context()), helpers.ExtractUser(r).ID)
+}
+
+func organizationResponse(w http.ResponseWriter, r *http.Request, status int, data any, err error) {
+	if err != nil {
+		message := err.Error()
+		switch {
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			status, message = 404, "organization not found"
+		case errors.Is(err, services.ErrInvalidInvitation), errors.Is(err, services.ErrInvitationRecipient):
+			status = 404
+		case errors.Is(err, services.ErrInvitationDelivery):
+			status = 502
+		case errors.Is(err, services.ErrOrganizationSlugTaken), errors.Is(err, services.ErrInvitationConflict):
+			status = 409
+		case errors.Is(err, services.ErrOrganizationOwnerRequired), errors.Is(err, services.ErrInvitationManagerRequired):
+			status = 403
+		default:
+			config.Log().Request(r).Error("organization operation failed", "error", err)
+			status, message = 500, "organization operation failed"
+		}
+		helpers.RespondJSON(w, r, status, StandardResponse{Error: message})
+		return
+	}
+	if status == 204 {
+		w.WriteHeader(status)
+		return
+	}
+	helpers.RespondJSON(w, r, status, StandardResponse{Data: data})
+}
+
+func (a *APIv1) CreateOrganization(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		organizationDetails
+		Slug string `json:"slug"`
+	}
+	if !readOrganization(w, r, &input.organizationDetails, &input) {
+		return
+	}
+	slug := strings.ToLower(strings.TrimSpace(input.Slug))
+	if !organizationSlug.MatchString(slug) {
+		helpers.RespondJSON(w, r, 400, StandardResponse{Error: "slug must contain 3 to 255 letters or digits"})
+		return
+	}
+	org, err := a.organizations(r).Create(input.Name, slug, input.Description)
+	organizationResponse(w, r, 201, org, err)
+}
+
+func (a *APIv1) ListOrganizations(w http.ResponseWriter, r *http.Request) {
+	orgs, err := a.organizations(r).List()
+	organizationResponse(w, r, 200, orgs, err)
+}
+
+func (a *APIv1) GetOrganization(w http.ResponseWriter, r *http.Request) {
+	org, err := a.organizations(r).Get(chi.URLParam(r, "slug"))
+	organizationResponse(w, r, 200, org, err)
+}
+
+func (a *APIv1) UpdateOrganization(w http.ResponseWriter, r *http.Request) {
+	var input organizationDetails
+	if !readOrganization(w, r, &input, &input) {
+		return
+	}
+	org, err := a.organizations(r).Update(chi.URLParam(r, "slug"), input.Name, input.Description)
+	organizationResponse(w, r, 200, org, err)
+}
+
+func (a *APIv1) DeleteOrganization(w http.ResponseWriter, r *http.Request) {
+	err := a.organizations(r).Delete(chi.URLParam(r, "slug"))
+	organizationResponse(w, r, 204, nil, err)
+}
+
+func invitationRateLimit() func(http.Handler) http.Handler {
+	limiter := httprate.NewRateLimiter(10, time.Minute)
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !limiter.OnLimit(w, r, helpers.ExtractUser(r).ID) {
+				next.ServeHTTP(w, r)
+			}
+		})
+	}
+}
+
+func (a *APIv1) ListOrganizationInvitations(w http.ResponseWriter, r *http.Request) {
+	invitations, err := a.organizations(r).Invitations(chi.URLParam(r, "slug"))
+	organizationResponse(w, r, 200, invitations, err)
+}
+
+func (a *APIv1) ResendOrganizationInvitation(w http.ResponseWriter, r *http.Request) {
+	err := a.organizations(r).ResendInvitation(chi.URLParam(r, "slug"), chi.URLParam(r, "invitationID"), a.mailService)
+	organizationResponse(w, r, 200, map[string]string{"status": "pending"}, err)
+}
+
+func (a *APIv1) InviteOrganizationMember(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Email string `json:"email"`
+	}
+	if !decodeOrganizationRequest(w, r, &input) {
+		helpers.RespondJSON(w, r, 400, StandardResponse{Error: "invalid invitation request"})
+		return
+	}
+	email := strings.ToLower(strings.TrimSpace(input.Email))
+	if len(email) > 255 || !models.ValidateIsValidEmail(email) {
+		helpers.RespondJSON(w, r, 400, StandardResponse{Error: "invalid email"})
+		return
+	}
+	err := a.organizations(r).Invite(chi.URLParam(r, "slug"), email, a.mailService)
+	organizationResponse(w, r, 201, map[string]string{"status": "pending"}, err)
+}
+
+func (a *APIv1) AcceptOrganizationInvitation(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Token string `json:"token"`
+	}
+	if !decodeOrganizationRequest(w, r, &input) || len(input.Token) != 64 {
+		helpers.RespondJSON(w, r, 400, StandardResponse{Error: "invalid invitation token"})
+		return
+	}
+	org, err := a.organizations(r).AcceptInvitation(chi.URLParam(r, "slug"), input.Token)
+	organizationResponse(w, r, 200, org, err)
+}

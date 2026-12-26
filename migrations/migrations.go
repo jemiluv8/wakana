@@ -29,6 +29,9 @@ func migrateSchema(db *gorm.DB, cfg *config.Config) error {
 	}
 	for _, model := range []any{
 		&models.User{},
+		&models.Organization{},
+		&models.OrganizationMember{},
+		&models.OrganizationInvitation{},
 		&models.KeyStringValue{},
 		&models.Alias{},
 		// AutoMigrate adds nullable line-change columns. Before AI attribution,
