@@ -1,5 +1,6 @@
-import { Timer, Zap } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Timer, X, Zap } from "lucide-react";
+import { Dialog } from "radix-ui";
+import { Fragment, useMemo, useRef, useState } from "react";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -139,6 +140,8 @@ export function FocusDashboard({
 }) {
   const [branch, setBranch] = useState<string | null>(null);
   const [inspected, setInspected] = useState<TimeEntry | null>(null);
+  const [activity, setActivity] = useState<TimeEntry | null>(null);
+  const activityTrigger = useRef<HTMLButtonElement>(null);
   const entries = useMemo(
     () =>
       data.entries
@@ -382,7 +385,7 @@ export function FocusDashboard({
                 <div>
                   <h2 className={heading}>Session Focus Timeline</h2>
                   <p className={muted}>
-                    Hover, tap, or focus a block to inspect it.
+                    Select a block to see its activity details.
                   </p>
                 </div>
                 <div className={`flex flex-wrap gap-x-3 gap-y-1 ${muted}`}>
@@ -437,6 +440,7 @@ export function FocusDashboard({
                               key={index}
                               type="button"
                               disabled={!selected}
+                              aria-haspopup="dialog"
                               aria-label={`${entityName(entry)}, ${categoryLabel(categoryName(entry))}, ${range(entry)}, ${duration(entry.duration)}`}
                               className="absolute inset-y-0.5 min-w-px cursor-pointer rounded-sm hover:brightness-125 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default"
                               style={{
@@ -450,7 +454,11 @@ export function FocusDashboard({
                                 selected && setInspected(entry)
                               }
                               onFocus={() => setInspected(entry)}
-                              onClick={() => setInspected(entry)}
+                              onClick={(event) => {
+                                activityTrigger.current = event.currentTarget;
+                                setInspected(entry);
+                                setActivity(entry);
+                              }}
                             />
                           ))}
                       </div>
@@ -620,6 +628,106 @@ export function FocusDashboard({
           </section>
         </>
       )}
+
+      <Dialog.Root
+        open={activity !== null}
+        onOpenChange={(open) => {
+          if (!open) setActivity(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
+          <Dialog.Content
+            className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-11/12 max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border bg-popover p-5 text-popover-foreground shadow-xl"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              activityTrigger.current?.focus();
+            }}
+          >
+            {activity && (
+              <FocusActivityDetails entry={activity} timezone={data.timezone} />
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
+  );
+}
+
+function FocusActivityDetails({
+  entry,
+  timezone,
+}: {
+  entry: TimeEntry;
+  timezone: string;
+}) {
+  const title = entityName(entry);
+  const category = categoryName(entry);
+  const clock = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  const start = clock.format(entry.time * 1000);
+  const end = clock.format((entry.time + entry.duration) * 1000);
+  const details = [
+    ["Project", entry.project === title ? undefined : known(entry.project)],
+    ["Branch", branchName(entry)],
+    ["Editor", known(entry.editor)],
+    ["Language", known(entry.language)],
+    ["Machine", known(entry.machine)],
+    ["Operating system", known(entry.operating_system)],
+  ];
+
+  return (
+    <>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1 space-y-2">
+          <Dialog.Title className="font-mono text-base font-semibold wrap-anywhere">
+            {title}
+          </Dialog.Title>
+          <Dialog.Description className="flex items-center gap-2 text-sm text-muted-foreground">
+            <CategoryDot category={category} />
+            {categoryLabel(category)}
+          </Dialog.Description>
+        </div>
+        <Dialog.Close asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close activity details"
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </Dialog.Close>
+      </div>
+
+      <dl className="mt-4 grid grid-cols-[7rem_minmax(0,1fr)] gap-x-2 gap-y-2.5 border-t pt-4 text-sm">
+        <dt className="text-muted-foreground">Time range</dt>
+        <dd>
+          <span className="font-mono tabular-nums">
+            {start} – {end}
+          </span>
+          <span className="block text-xs text-muted-foreground">
+            {timezone}
+          </span>
+        </dd>
+        <dt className="text-muted-foreground">Duration</dt>
+        <dd className="font-mono tabular-nums">
+          {entry.duration < 1 ? "<1s" : duration(entry.duration)}
+        </dd>
+        {details
+          .filter(([, value]) => value)
+          .map(([label, value]) => (
+            <Fragment key={label}>
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="wrap-anywhere">{value}</dd>
+            </Fragment>
+          ))}
+      </dl>
+    </>
   );
 }
