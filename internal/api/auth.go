@@ -171,26 +171,6 @@ func (a *APIv1) GithubOauth(w http.ResponseWriter, r *http.Request) {
 		return u, nil
 	}
 
-	createUser := func(db *gorm.DB, email, password string) (*models.User, error) {
-		hash, err := utils.HashPassword(password, conf.Get().Security.PasswordSalt)
-		if err != nil {
-			return nil, err
-		}
-		u := &models.User{
-			ID:            uuid.New().String(),
-			ApiKey:        uuid.New().String(),
-			Email:         email,
-			Password:      hash,
-			IsAdmin:       false,
-			EmailVerified: true,
-		}
-		result := db.Create(u)
-		if err := result.Error; err != nil {
-			return nil, err
-		}
-		return u, nil
-	}
-
 	findOrCreateUser := func(db *gorm.DB, email, password string) (*models.User, error) {
 		user, err := findUser(db, email)
 		if err != nil {
@@ -199,7 +179,7 @@ func (a *APIv1) GithubOauth(w http.ResponseWriter, r *http.Request) {
 		if user != nil {
 			return user, nil
 		}
-		return createUser(db, email, password)
+		return createOAuthUser(db, email, password, conf.Get().Security.PasswordSalt)
 	}
 
 	if provider == nil {
@@ -270,6 +250,26 @@ func (a *APIv1) GithubOauth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	helpers.RespondJSON(w, r, http.StatusCreated, response)
+}
+
+func createOAuthUser(db *gorm.DB, email, password, passwordSalt string) (*models.User, error) {
+	hash, err := utils.HashPassword(password, passwordSalt)
+	if err != nil {
+		return nil, err
+	}
+	u := &models.User{
+		ID:            uuid.New().String(),
+		ApiKey:        uuid.New().String(),
+		Email:         email,
+		Password:      hash,
+		IsAdmin:       false,
+		EmailVerified: true,
+	}
+	result := db.Create(u)
+	if err := result.Error; err != nil {
+		return nil, err
+	}
+	return u, nil
 }
 
 func (a *APIv1) Signup(w http.ResponseWriter, r *http.Request) {

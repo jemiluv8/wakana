@@ -78,6 +78,8 @@ security:
   frontend_uri: #construct redirect uri for frontend
   github_client_id: # leave blank to disable github oauth
   github_client_secret: # leave blank to disable github oauth
+  google_client_id: # leave blank to disable Google OAuth
+  google_client_secret: # leave blank to disable Google OAuth
 
 sentry:
   dsn: # leave blank to disable sentry integration

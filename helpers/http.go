@@ -113,7 +113,7 @@ func MakeAuthSuccessResponse(payload *AuthSuccessResponse) (map[string]interface
 	user := payload.User
 	avatar := conf.Server.PublicUrl + "/" + user.AvatarURL(conf.App.AvatarURLTemplate)
 
-	if payload.OauthUser != nil {
+	if payload.OauthUser != nil && payload.OauthUser.AvatarUrl != nil && *payload.OauthUser.AvatarUrl != "" {
 		avatar = *payload.OauthUser.AvatarUrl
 	}
 

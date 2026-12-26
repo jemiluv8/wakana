@@ -12,7 +12,7 @@ export class PKCEGenerator {
    */
   generateCodeVerifier(length: number = 43): string {
     const randomBytes = new Uint8Array(32);
-    window.crypto.getRandomValues(randomBytes);
+    crypto.getRandomValues(randomBytes);
     const verifier = this.base64urlEncode(randomBytes);
     return verifier.slice(0, length);
   }

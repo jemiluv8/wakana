@@ -2,8 +2,8 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import {
-  ActivityTimeline,
   type ActivityDay,
+  ActivityTimeline,
 } from "~/components/charts/activity-timeline";
 import { DashboardLayout } from "~/components/layouts/dashboard-layout";
 import { MainLayout } from "~/components/layouts/main-layout";
@@ -88,7 +88,7 @@ export const Route = createFileRoute("/profile/$userId")({
     try {
       return await apiFetch<PublicProfile>(
         `/v1/public/profiles/${encodeURIComponent(params.userId)}`,
-        { signal: abortController.signal, cache: "no-store" },
+        { signal: abortController.signal, cache: "no-store" }
       );
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) throw notFound();
@@ -209,7 +209,7 @@ function ProfileActivity({ profile }: { profile: PublicProfile }) {
                 >
                   {label}
                 </a>
-              ) : null,
+              ) : null
             )}
             {profile.email && (
               <a
@@ -284,7 +284,7 @@ function ProfileActivity({ profile }: { profile: PublicProfile }) {
                             ? name === "ai coding"
                               ? "AI Coding"
                               : name.replace(/\b\w/g, (letter) =>
-                                  letter.toUpperCase(),
+                                  letter.toUpperCase()
                                 )
                             : name}
                         </span>

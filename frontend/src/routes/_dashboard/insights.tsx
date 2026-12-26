@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { Insights } from "~/components/dashboard/insights";
 import { Spinner } from "~/components/custom/spinner/spinner";
+import { Insights } from "~/components/dashboard/insights";
 import { getInsights } from "~/lib/dashboard/insights.functions";
 
 export const Route = createFileRoute("/_dashboard/insights")({

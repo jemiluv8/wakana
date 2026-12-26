@@ -96,6 +96,8 @@ type appConfig struct {
 type securityConfig struct {
 	GithubClientId     string `yaml:"github_client_id" default:"" env:"GITHUB_CLIENT_ID"`
 	GithubClientSecret string `yaml:"github_client_secret" default:"" env:"GITHUB_CLIENT_SECRET"`
+	GoogleClientID     string `yaml:"google_client_id" default:"" env:"GOOGLE_CLIENT_ID"`
+	GoogleClientSecret string `yaml:"google_client_secret" default:"" env:"GOOGLE_CLIENT_SECRET"`
 	FrontendUri        string `yaml:"frontend_uri" default:"" env:"FRONTEND_URI"`
 	AllowSignup        bool   `yaml:"allow_signup" default:"true" env:"WAKAPI_ALLOW_SIGNUP"`
 	SignupCaptcha      bool   `yaml:"signup_captcha" default:"false" env:"WAKAPI_SIGNUP_CAPTCHA"`

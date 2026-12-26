@@ -88,3 +88,20 @@ This example demonstrates how to use TanStack Query with TanStack Start for:
 - Client-side caching and synchronization
 - Optimistic updates
 - Automatic refetching
+
+## Google sign-in
+
+Create a Web application OAuth client in Google Cloud and register
+`https://<frontend-host>/api/oauth/callback/google` as an authorized redirect URI.
+Use the same HTTPS origin for the login page and callback so the browser sends
+the sign-in cookie.
+
+- On the Go server, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
+  `FRONTEND_URI` (the frontend origin). Keep the client secret on the Go server.
+- In the frontend build, set `VITE_GOOGLE_CLIENT_ID` to the same client ID and
+  `VITE_GOOGLE_REDIRECT_URI` to the full registered callback URL.
+
+Wakana uses a verified Gmail or Google Workspace address to create or link an
+account on the first Google sign-in. People who use another email address with
+their Google Account can sign in with a Wakana email code. Returning users are
+matched by their Google account ID.

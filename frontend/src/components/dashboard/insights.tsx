@@ -86,7 +86,7 @@ function WeekdayAverage({ activity }: { activity: InsightsActivity }) {
     const day = totals[index];
     day.count++;
     for (const [category, seconds] of Object.entries(
-      activity.daily_categories[date] ?? {},
+      activity.daily_categories[date] ?? {}
     )) {
       day.seconds.set(category, (day.seconds.get(category) ?? 0) + seconds);
     }
@@ -236,7 +236,7 @@ export function Insights({ activity }: { activity: InsightsActivity }) {
   const totalSeconds = days.reduce((sum, { seconds }) => sum + seconds, 0);
   const peak = days.reduce<(typeof days)[number] | undefined>(
     (best, day) => (day.seconds > (best?.seconds ?? 0) ? day : best),
-    undefined,
+    undefined
   );
 
   const daily = days.map(({ date, seconds }) => {

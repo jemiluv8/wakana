@@ -19,5 +19,5 @@ export type InsightsActivity = {
 };
 
 export const getInsights = createServerFn({ method: "GET" }).handler(() =>
-  authenticatedGet<InsightsActivity>("/v1/insights"),
+  authenticatedGet<InsightsActivity>("/v1/insights")
 );

@@ -105,6 +105,7 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 			r.Post("/login", api.Signin)
 			r.Post("/signup", api.Signup)
 			r.Post("/oauth/github", api.GithubOauth)
+			r.Post("/oauth/google", api.GoogleOauth)
 			r.Get("/validate", api.ValidateAuthToken)
 			r.Post("/forgot-password", api.ForgotPassword)
 
