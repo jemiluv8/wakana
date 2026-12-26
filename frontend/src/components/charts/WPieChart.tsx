@@ -10,10 +10,7 @@ import {
 } from "recharts";
 
 import { useMediaQuery } from "~/hooks/use-media-query";
-import {
-  convertSecondsToHoursAndMinutes,
-  getEntityColor,
-} from "~/lib/utils";
+import { convertSecondsToHoursAndMinutes, getEntityColor } from "~/lib/utils";
 
 import { EmptyChartWrapper } from "./EmptyChartWrapper";
 

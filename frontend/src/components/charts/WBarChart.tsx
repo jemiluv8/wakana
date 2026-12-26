@@ -10,10 +10,7 @@ import { BarChart2, BarChartHorizontal } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { useMediaQuery } from "~/hooks/use-media-query";
-import {
-  convertSecondsToHoursAndMinutes,
-  getEntityColor,
-} from "~/lib/utils";
+import { convertSecondsToHoursAndMinutes, getEntityColor } from "~/lib/utils";
 
 import { Button } from "../ui/button";
 import { EmptyChartWrapper } from "./EmptyChartWrapper";
