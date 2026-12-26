@@ -207,7 +207,7 @@ func (r *HeartbeatRepository) DeleteByUserBefore(user *models.User, t time.Time)
 
 // GetHeartbeatsWritePercentage calculates the percentage of write operations within a given time range
 // using a raw optimized PostgreSQL query, formatted to 2 decimal places
-func (r *HeartbeatRepository) GetHeartbeatsWritePercentage(userID string, start, end time.Time) (float64, error) {
+func (r *HeartbeatRepository) GetHeartbeatsWritePercentage(userID string, start, end time.Time, project string) (float64, error) {
 	var writePercentage float64
 
 	query := `
@@ -220,8 +220,12 @@ func (r *HeartbeatRepository) GetHeartbeatsWritePercentage(userID string, start,
 	WHERE user_id = ? AND time >= ? AND time <= ?
 `
 
-	// Execute the raw query
-	err := r.db.Raw(query, userID, start, end).Scan(&writePercentage).Error
+	args := []any{userID, start, end}
+	if project != "" {
+		query += " AND project = ?"
+		args = append(args, project)
+	}
+	err := r.db.Raw(query, args...).Scan(&writePercentage).Error
 	if err != nil {
 		return 0, fmt.Errorf("error executing raw query for write percentage: %w", err)
 	}

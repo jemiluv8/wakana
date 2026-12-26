@@ -6,11 +6,12 @@ import { z } from "zod";
 
 import { ActivityCategoriesChart } from "~/components/charts/ActivityCategoriesChart";
 import { DailyCodingSummaryLineChart } from "~/components/charts/DailyCodingSummaryLineChart";
+import { DailyLineChangesChart } from "~/components/charts/DailyLineChangesChart";
 import { WBarChart } from "~/components/charts/WBarChart";
-import { DashboardPeriodSelector } from "~/components/custom/dashboard-period-selector";
 import FileActivityTreemapVisx from "~/components/custom/projects/file-activity-tree-map";
 import { ProjectFiles } from "~/components/custom/projects/project-files";
 import { Spinner } from "~/components/custom/spinner/spinner";
+import { DashboardStats } from "~/components/dashboard/DashboardStats";
 import { VITE_PUBLIC_API_URL } from "~/config";
 import { summariesQueryOptions } from "~/lib/dashboard/workspace-queries";
 import { useAuth } from "~/lib/providers/auth-provider";
@@ -44,9 +45,11 @@ function RouteComponent() {
   const { data: durationData } = useSuspenseQuery(summariesQueryOptions(range));
   const files = durationData.data.flatMap((day) => day.entities ?? []);
   return (
-    <main>
-      <div className="flex items-center justify-between align-middle mb-4">
-        <h1 className="text-3xl font-bold">{startCase(id)}</h1>
+    <div className="min-w-0 space-y-4 px-3 py-4 sm:px-5 md:px-0 md:py-6">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="min-w-0 text-2xl font-bold wrap-anywhere sm:text-3xl">
+          {startCase(id)}
+        </h1>
         <div>
           {user && token ? (
             <img
@@ -59,14 +62,11 @@ function RouteComponent() {
           ) : null}
         </div>
       </div>
-      <div className="m-0 mb-5 mt-2 text-lg">
-        <b>{durationData.cumulative_total.text}</b> <span>for</span>{" "}
-        <DashboardPeriodSelector
-          searchParams={search}
-          baseUrl={`/projects/${id}`}
-        />{" "}
-        <span>in {id}</span>
-      </div>
+      <DashboardStats
+        searchParams={search}
+        data={durationData}
+        baseUrl={`/projects/${encodeURIComponent(id)}`}
+      />
       <div className="space-y-4">
         <section className="charts-grid">
           <div className="chart-box min-h-52">
@@ -76,6 +76,7 @@ function RouteComponent() {
             <ActivityCategoriesChart data={durationData.data} />
           </div>
         </section>
+        <DailyLineChangesChart range={range} />
         <section className="charts-grid project-chart-labels">
           <div className="chart-box">
             <WBarChart
@@ -119,6 +120,6 @@ function RouteComponent() {
           </div>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

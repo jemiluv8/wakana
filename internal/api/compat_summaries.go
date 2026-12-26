@@ -58,9 +58,9 @@ func (a *APIv1) GetSummaries(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writePercentage, err := a.services.Summary().GetHeartbeatsWritePercentage(user.ID, start, end)
+	writePercentage, err := a.services.Summary().GetHeartbeatsWritePercentage(user.ID, start, end, r.URL.Query().Get("project"))
 	if err != nil {
-		w.WriteHeader(status)
+		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(err.Error()))
 		return
 	}

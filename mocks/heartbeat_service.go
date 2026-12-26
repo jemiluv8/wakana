@@ -92,8 +92,8 @@ func (m *HeartbeatServiceMock) DeleteByUserBefore(u *models.User, t time.Time) e
 	return args.Error(0)
 }
 
-func (m *HeartbeatServiceMock) GetHeartbeatsWritePercentage(userID string, start, end time.Time) (float64, error) {
-	args := m.Called(userID, start, end)
+func (m *HeartbeatServiceMock) GetHeartbeatsWritePercentage(userID string, start, end time.Time, project string) (float64, error) {
+	args := m.Called(userID, start, end, project)
 	return 50, args.Error(0)
 }
 

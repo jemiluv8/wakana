@@ -9,9 +9,11 @@ import { DashboardPeriodSelectorV2 } from "./dashboard-period-selector";
 export default function DashboardStatsSummary({
   data,
   searchParams,
+  baseUrl,
 }: {
   data: SummariesApiResponse;
   searchParams: Record<string, any>;
+  baseUrl?: string;
 }) {
   const activeCodingTime =
     data.cumulative_total.seconds * (data.write_percentage / 100);
@@ -75,7 +77,10 @@ export default function DashboardStatsSummary({
 
   return (
     <section aria-label="Coding summary" className="space-y-3">
-      <DashboardPeriodSelectorV2 searchParams={searchParams} />
+      <DashboardPeriodSelectorV2
+        searchParams={searchParams}
+        baseUrl={baseUrl}
+      />
       <div className="grid grid-cols-2 divide-border overflow-hidden rounded-xl border bg-card text-card-foreground sm:grid-cols-3 sm:divide-x">
         {metrics.map(({ label, value, detail, average }, index) => (
           <article

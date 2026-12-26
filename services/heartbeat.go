@@ -62,8 +62,8 @@ func (srv *HeartbeatService) Insert(heartbeat *models.Heartbeat) error {
 	return srv.repository.InsertBatch([]*models.Heartbeat{heartbeat})
 }
 
-func (srv *HeartbeatService) GetHeartbeatsWritePercentage(userID string, start, end time.Time) (float64, error) {
-	return srv.repository.GetHeartbeatsWritePercentage(userID, start, end)
+func (srv *HeartbeatService) GetHeartbeatsWritePercentage(userID string, start, end time.Time, project string) (float64, error) {
+	return srv.repository.GetHeartbeatsWritePercentage(userID, start, end, project)
 }
 
 func (srv *HeartbeatService) InsertBatch(heartbeats []*models.Heartbeat) error {

@@ -55,8 +55,8 @@ func (m *SummaryServiceMock) ComputeFromDurations(request *summarytypes.SummaryR
 }
 
 
-func (m *SummaryServiceMock) GetHeartbeatsWritePercentage(userID string, start, end time.Time) (float64, error) {
-	args := m.Called(userID, start, end)
+func (m *SummaryServiceMock) GetHeartbeatsWritePercentage(userID string, start, end time.Time, project string) (float64, error) {
+	args := m.Called(userID, start, end, project)
 	return 50, args.Error(0)
 }
 

@@ -296,8 +296,8 @@ func (srv *SummaryService) Insert(summary *models.Summary) error {
 	return srv.repository.Insert(summary)
 }
 
-func (srv *SummaryService) GetHeartbeatsWritePercentage(userID string, start time.Time, end time.Time) (float64, error) {
-	return srv.heartbeatService.GetHeartbeatsWritePercentage(userID, start, end)
+func (srv *SummaryService) GetHeartbeatsWritePercentage(userID string, start, end time.Time, project string) (float64, error) {
+	return srv.heartbeatService.GetHeartbeatsWritePercentage(userID, start, end, project)
 }
 
 // Private summary generation and utility methods

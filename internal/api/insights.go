@@ -71,7 +71,8 @@ func (a *APIv1) GetDailyLineChanges(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The dashboard includes the selected end date.
-	days, err := a.dailyLineChanges(r.Context(), user.ID, start, end.Add(time.Nanosecond))
+	project := r.URL.Query().Get("project")
+	days, err := a.dailyLineChanges(r.Context(), user.ID, start, end.Add(time.Nanosecond), project)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "could not load daily line changes", "error", err)
 		a.respondWithError(w, r, http.StatusInternalServerError, "Could not load daily line changes")
@@ -107,7 +108,7 @@ func (a *APIv1) getOrRefreshInsights(ctx context.Context, user *models.User) (in
 	if err != nil {
 		return insightsActivity{}, fmt.Errorf("generate activity: %w", err)
 	}
-	lines, err := a.dailyLineChanges(ctx, user.ID, from, to)
+	lines, err := a.dailyLineChanges(ctx, user.ID, from, to, "")
 	if err != nil {
 		return insightsActivity{}, fmt.Errorf("load line changes: %w", err)
 	}
@@ -135,12 +136,15 @@ func (a *APIv1) saveInsightsSnapshot(ctx context.Context, userID, key string, sn
 	})
 }
 
-func (a *APIv1) dailyLineChanges(ctx context.Context, userID string, from, to time.Time) (map[string]lineChanges, error) {
-	rows, err := a.db.WithContext(ctx).Model(&models.Heartbeat{}).
+func (a *APIv1) dailyLineChanges(ctx context.Context, userID string, from, to time.Time, project string) (map[string]lineChanges, error) {
+	query := a.db.WithContext(ctx).Model(&models.Heartbeat{}).
 		Select("time, COALESCE(ai_line_changes, 0), COALESCE(human_line_changes, 0)").
 		Where("user_id = ? AND time >= ? AND time < ?", userID, from.UTC(), to.UTC()).
-		Where("(ai_line_changes <> 0 OR human_line_changes <> 0)").
-		Rows()
+		Where("(ai_line_changes <> 0 OR human_line_changes <> 0)")
+	if project != "" {
+		query = query.Where("project = ?", project)
+	}
+	rows, err := query.Rows()
 	if err != nil {
 		return nil, err
 	}

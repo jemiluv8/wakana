@@ -92,8 +92,13 @@ export function DashboardPeriodSelectorV2({
 }) {
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 639px)");
-  const linkToToday = `${baseUrl}/day/${format(new Date(), "yyyy-MM-dd")}`;
-  const linkToYesterday = `${baseUrl}/day/${format(subDays(new Date(), 1), "yyyy-MM-dd")}`;
+  const now = new Date();
+  const singleDayUrl = (date: string) =>
+    baseUrl === "/dashboard"
+      ? `${baseUrl}/day/${date}`
+      : `${baseUrl}?start=${date}&end=${date}`;
+  const linkToToday = singleDayUrl(format(now, "yyyy-MM-dd"));
+  const linkToYesterday = singleDayUrl(format(subDays(now, 1), "yyyy-MM-dd"));
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
     undefined
   );

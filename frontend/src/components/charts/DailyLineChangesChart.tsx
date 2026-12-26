@@ -19,7 +19,10 @@ import {
   TooltipTrigger,
 } from "~/components/ui/tooltip";
 import { formatDayLabel } from "~/lib/dashboard/day";
-import type { LineChanges } from "~/lib/dashboard/insights.functions";
+import type {
+  DailyLineChangesRange,
+  LineChanges,
+} from "~/lib/dashboard/insights.functions";
 import { dailyLineChangesQueryOptions } from "~/lib/dashboard/workspace-queries";
 
 const series = [
@@ -63,7 +66,7 @@ const axisLine = { stroke: "var(--muted-foreground)" };
 export function DailyLineChangesChart({
   range,
 }: {
-  range: { start: string; end: string };
+  range: DailyLineChangesRange;
 }) {
   const { data, isPending, isError } = useQuery(
     dailyLineChangesQueryOptions(range)
@@ -89,7 +92,7 @@ export function DailyLineChangesChart({
   );
 
   return (
-    <Card className="min-w-0 rounded-2xl bg-muted/50 shadow-sm sm:[--card-spacing:--spacing(6)]">
+    <Card size="sm" className="min-w-0 rounded-2xl bg-muted/50 shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-3">
           <h2 className="text-lg font-semibold sm:text-xl">
@@ -115,14 +118,14 @@ export function DailyLineChangesChart({
       </CardHeader>
       <CardContent>
         {hasChanges ? (
-          <div className="h-56 min-w-0 sm:h-72 lg:h-80">
+          <div className="h-44 min-w-0 sm:h-52 lg:h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={days}
                 stackOffset="sign"
                 barGap={0}
                 maxBarSize={40}
-                margin={{ top: 10, right: 10, bottom: 0, left: 0 }}
+                margin={{ top: 6, right: 10, bottom: 0, left: 0 }}
                 aria-label="Daily lines added and deleted by humans and AI"
               >
                 <XAxis
@@ -183,7 +186,7 @@ export function DailyLineChangesChart({
         )}
         <ul
           aria-label="Line changes legend"
-          className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground sm:text-sm"
+          className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground sm:text-sm"
         >
           {series.map(({ key, name, color }) => (
             <li key={key} className="flex items-center gap-2">

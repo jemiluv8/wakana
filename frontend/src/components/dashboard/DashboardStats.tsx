@@ -8,8 +8,19 @@ import DashboardStatsSummary from "../custom/dashboard-stats-summary";
 interface DashboardStatsProps {
   searchParams: Record<string, any>;
   data: SummariesApiResponse;
+  baseUrl?: string;
 }
 
-export function DashboardStats({ searchParams, data }: DashboardStatsProps) {
-  return <DashboardStatsSummary searchParams={searchParams} data={data} />;
+export function DashboardStats({
+  searchParams,
+  data,
+  baseUrl,
+}: DashboardStatsProps) {
+  return (
+    <DashboardStatsSummary
+      searchParams={searchParams}
+      data={data}
+      baseUrl={baseUrl}
+    />
+  );
 }

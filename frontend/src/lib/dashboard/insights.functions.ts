@@ -23,10 +23,20 @@ export const getInsights = createServerFn({ method: "GET" }).handler(() =>
   authenticatedGet<InsightsActivity>("/v1/insights")
 );
 
+const dailyLineChangesRange = z.object({
+  start: z.iso.date(),
+  end: z.iso.date(),
+  project: z.string().min(1).optional(),
+});
+
+export type DailyLineChangesRange = z.infer<typeof dailyLineChangesRange>;
+
 export const getDailyLineChanges = createServerFn({ method: "GET" })
-  .validator(z.object({ start: z.iso.date(), end: z.iso.date() }))
-  .handler(({ data }) =>
-    authenticatedGet<Record<string, LineChanges>>(
-      `/v1/insights/line-changes?${new URLSearchParams(data)}`
-    )
-  );
+  .validator(dailyLineChangesRange)
+  .handler(({ data: { start, end, project } }) => {
+    const query = new URLSearchParams({ start, end });
+    if (project !== undefined) query.set("project", project);
+    return authenticatedGet<Record<string, LineChanges>>(
+      `/v1/insights/line-changes?${query}`
+    );
+  });

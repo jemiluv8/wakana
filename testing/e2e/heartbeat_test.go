@@ -191,6 +191,44 @@ func TestHeartbeatAPI(t *testing.T) {
 		require.JSONEq(t, string(response), string(cached.Activity))
 	})
 
+	t.Run("project charts and stats isolate the selected project", func(t *testing.T) {
+		_, key := registerHeartbeatUser(t, client, "project-line-changes@example.test")
+		stamp := day.Add(12 * time.Hour)
+		project := "other & project"
+		events := []map[string]any{
+			{"time": stamp.Unix(), "type": "file", "entity": "first.go", "project": "repo", "human_line_changes": -3},
+			{"time": stamp.Add(time.Minute).Unix(), "type": "file", "entity": "other.go", "project": project, "ai_line_changes": 7, "is_write": true},
+		}
+		_, body := heartbeatRequest(t, client, http.MethodPost, bulkHeartbeatPath, key, authJSON(t, events), http.StatusCreated)
+		requireHeartbeatResponses(t, body, len(events))
+
+		date := stamp.Format(time.DateOnly)
+		query := url.Values{"start": {date}, "end": {date}, "timezone": {"UTC"}}
+		load := func() map[string]map[string]int {
+			t.Helper()
+			_, body := heartbeatRequest(t, client, http.MethodGet, "/api/v1/insights/line-changes?"+query.Encode(), key, "", http.StatusOK)
+			var result map[string]map[string]int
+			require.NoError(t, json.Unmarshal(body, &result))
+			return result
+		}
+		require.Equal(t, map[string]int{
+			"ai_additions": 7, "ai_deletions": 0, "human_additions": 0, "human_deletions": 3,
+		}, load()[date])
+
+		query.Set("project", project)
+		require.Equal(t, map[string]int{
+			"ai_additions": 7, "ai_deletions": 0, "human_additions": 0, "human_deletions": 0,
+		}, load()[date])
+
+		_, body = heartbeatRequest(t, client, http.MethodGet, "/api/v1/users/current/summaries?"+query.Encode(), key, "", http.StatusOK)
+		var summary compat.SummariesViewModel
+		require.NoError(t, json.Unmarshal(body, &summary))
+		require.Equal(t, 100.0, summary.WritePercentage)
+
+		query.Set("project", "project-without-activity")
+		require.Equal(t, map[string]map[string]int{}, load())
+	})
+
 	t.Run("millisecond precision and equivalent retries", func(t *testing.T) {
 		id, key := registerHeartbeatUser(t, client, "heartbeat-precision@example.test")
 		stamp := day.Add(30*time.Minute + 125*time.Millisecond)
