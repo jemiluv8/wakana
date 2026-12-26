@@ -43,26 +43,24 @@ function DashboardHome() {
   const { data } = useSuspenseQuery(summariesQueryOptions(range));
 
   return (
-    <div className="my-6">
-      <main className="main-dashboard space-y-5">
-        <Suspense fallback={<StatsSkeleton />}>
-          <DashboardStats searchParams={searchParams} data={data} />
-        </Suspense>
+    <div className="main-dashboard min-w-0 space-y-4 px-3 py-4 sm:px-5 md:px-0 md:py-6">
+      <Suspense fallback={<StatsSkeleton />}>
+        <DashboardStats searchParams={searchParams} data={data} />
+      </Suspense>
 
-        <Suspense fallback={<TopChartsSkeleton />}>
-          <DashboardTopCharts searchParams={searchParams} data={data} />
-        </Suspense>
+      <Suspense fallback={<TopChartsSkeleton />}>
+        <DashboardTopCharts searchParams={searchParams} data={data} />
+      </Suspense>
 
-        <DailyLineChangesChart range={range} />
+      <DailyLineChangesChart range={range} />
 
-        <Suspense fallback={<ChartsSkeleton />}>
-          <DashboardCharts searchParams={searchParams} data={data} />
-        </Suspense>
+      <Suspense fallback={<ChartsSkeleton />}>
+        <DashboardCharts searchParams={searchParams} data={data} />
+      </Suspense>
 
-        <Suspense fallback={<ProjectsSkeleton />}>
-          <DashboardProjects searchParams={searchParams} data={data} />
-        </Suspense>
-      </main>
+      <Suspense fallback={<ProjectsSkeleton />}>
+        <DashboardProjects searchParams={searchParams} data={data} />
+      </Suspense>
     </div>
   );
 }

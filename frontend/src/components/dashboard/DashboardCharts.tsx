@@ -12,12 +12,12 @@ interface DashboardChartsProps {
 
 export function DashboardCharts({ data }: DashboardChartsProps) {
   return (
-    <div className="my-5 space-y-5">
+    <div className="space-y-3 sm:space-y-4">
       <div className="charts-grid">
         <div className="chart-box">
           <WBarChart
             innerRadius={34.45}
-            title="EDITORS"
+            title="Editors"
             colorNamespace="editors"
             defaultOrientation="vertical"
             data={makePieChartDataFromRawApiResponse(data.data, "editors")}
@@ -27,7 +27,7 @@ export function DashboardCharts({ data }: DashboardChartsProps) {
         <div className="chart-box">
           <WBarChart
             innerRadius={34.45}
-            title="LANGUAGES"
+            title="Languages"
             data={makePieChartDataFromRawApiResponse(data.data, "languages")}
             defaultOrientation="vertical"
             colorNamespace="languages"
@@ -38,7 +38,7 @@ export function DashboardCharts({ data }: DashboardChartsProps) {
       <div className="charts-grid">
         <div className="chart-box">
           <WBarChart
-            title="OPERATING SYSTEMS"
+            title="Operating systems"
             data={makePieChartDataFromRawApiResponse(
               data.data,
               "operating_systems"
@@ -50,7 +50,7 @@ export function DashboardCharts({ data }: DashboardChartsProps) {
         </div>
         <div className="chart-box">
           <WBarChart
-            title="MACHINES"
+            title="Machines"
             data={makePieChartDataFromRawApiResponse(data.data, "machines")}
             defaultOrientation="horizontal"
             colorNamespace="machines"

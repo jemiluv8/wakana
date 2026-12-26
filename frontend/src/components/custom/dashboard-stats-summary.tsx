@@ -1,6 +1,6 @@
 import { Clock, Code, GitBranch } from "lucide-react";
 
-import { convertSecondsToHoursAndMinutes } from "~/lib/utils";
+import { cn, convertSecondsToHoursAndMinutes } from "~/lib/utils";
 import { SummariesApiResponse } from "~/types";
 
 import { Card, CardContent } from "../ui/card";
@@ -44,99 +44,69 @@ export default function DashboardStatsSummary({
     );
     return (aiCategory?.total_seconds || 0) > 0;
   }).length;
+  const formattedAverageAiTime = convertSecondsToHoursAndMinutes(
+    nonZeroAiDays > 0 ? totalAiCodingTime / nonZeroAiDays : 0
+  );
 
-  // Calculate average AI coding time per day (only non-zero AI days)
-  const averageAiCodingTime =
-    nonZeroAiDays > 0 ? totalAiCodingTime / nonZeroAiDays : 0;
-
-  const formattedAverageAiTime =
-    convertSecondsToHoursAndMinutes(averageAiCodingTime);
+  const metrics = [
+    {
+      label: "Code Time",
+      value: convertSecondsToHoursAndMinutes(data.cumulative_total.seconds),
+      detail: "In your editor",
+      average: convertSecondsToHoursAndMinutes(
+        nonZeroDays > 0 ? data.cumulative_total.seconds / nonZeroDays : 0
+      ),
+    },
+    {
+      label: "Active Code Time",
+      value: formattedActiveCodingTime,
+      detail: "Writing code",
+      average: convertSecondsToHoursAndMinutes(
+        nonZeroDays > 0 ? activeCodingTime / nonZeroDays : 0
+      ),
+    },
+    {
+      label: "AI Usage",
+      value: formattedAiCodingTime,
+      detail: `${aiCodingPercentage.toFixed(1)}% of total`,
+      average: formattedAverageAiTime,
+    },
+  ];
 
   return (
-    <div className="w-full text-white">
-      <div className="mx-auto">
-        <div className="flex flex-col space-y-6">
-          <div className="xs:flex-col md:flex items-center space-y-5 md:space-y-0 justify-between py-4 rounded-sm">
-            <div className="xs:flex-col md:flex align-middle items-center space-y-5 md:space-y-0 md:space-x-4">
-              <div>
-                <h2 className="text-gray-400 text-sm font-medium mb-1">
-                  Code Time
-                </h2>
-                <div className="flex items-baseline">
-                  <span className="text-3xl font-bold bg-gradient-to-r text-white bg-clip-text text-transparent">
-                    {convertSecondsToHoursAndMinutes(
-                      data.cumulative_total.seconds
-                    )}
-                  </span>
-                  <span className="text-gray-400 ml-2 text-sm">
-                    in your editor
-                  </span>
-                </div>
-                <div className="flex items-baseline mt-1">
-                  <span className="text-sm text-gray-500">
-                    Avg:{" "}
-                    {convertSecondsToHoursAndMinutes(
-                      nonZeroDays > 0
-                        ? data.cumulative_total.seconds / nonZeroDays
-                        : 0
-                    )}
-                    /day
-                  </span>
-                </div>
-              </div>
-
-              <div className="border-l border-border md:pl-4">
-                <h2 className="text-gray-400 text-sm font-medium mb-1">
-                  Active Code Time
-                </h2>
-                <div className="flex items-baseline">
-                  <span className="text-3xl font-bold bg-gradient-to-r text-white bg-clip-text text-transparent">
-                    {formattedActiveCodingTime}
-                  </span>
-                  <span className="text-gray-400 ml-2 text-sm">
-                    writing code
-                  </span>
-                </div>
-                <div className="flex items-baseline mt-1">
-                  <span className="text-sm text-gray-500">
-                    Avg:{" "}
-                    {convertSecondsToHoursAndMinutes(
-                      nonZeroDays > 0
-                        ? (data.cumulative_total.seconds *
-                            (data.write_percentage / 100)) /
-                            nonZeroDays
-                        : 0
-                    )}
-                    /day
-                  </span>
-                </div>
-              </div>
-
-              <div className="border-l border-border md:pl-4">
-                <h2 className="text-gray-400 text-sm font-medium mb-1">
-                  AI Usage
-                </h2>
-                <div className="flex items-baseline">
-                  <span className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-                    {formattedAiCodingTime}
-                  </span>
-                  <span className="text-gray-400 ml-2 text-sm">
-                    ({aiCodingPercentage.toFixed(1)}% of total)
-                  </span>
-                </div>
-                <div className="flex items-baseline mt-1">
-                  <span className="text-sm text-gray-500">
-                    Avg: {formattedAverageAiTime}/day
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <DashboardPeriodSelectorV2 searchParams={searchParams} />
-          </div>
-        </div>
+    <section aria-label="Coding summary" className="space-y-3">
+      <DashboardPeriodSelectorV2 searchParams={searchParams} />
+      <div className="grid grid-cols-2 divide-border overflow-hidden rounded-xl border bg-card text-card-foreground sm:grid-cols-3 sm:divide-x">
+        {metrics.map(({ label, value, detail, average }, index) => (
+          <article
+            key={label}
+            className={cn(
+              "min-w-0 px-3 py-3 sm:p-4",
+              index === 0 && "col-span-2 border-b sm:col-span-1 sm:border-b-0",
+              index === 2 && "border-l sm:border-l-0"
+            )}
+          >
+            <h2 className="text-xs font-medium leading-tight text-muted-foreground sm:text-sm">
+              {label}
+            </h2>
+            <p
+              className={cn(
+                "mt-1 text-xl font-semibold tracking-tight tabular-nums sm:text-3xl",
+                index === 0 && "text-3xl",
+                index === 2 &&
+                  "text-violet-700 [:where(.dark)_&]:text-violet-300"
+              )}
+            >
+              {value}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
+            <p className="mt-2 text-xs tabular-nums text-muted-foreground">
+              {average.trim()} / day avg.
+            </p>
+          </article>
+        ))}
       </div>
-    </div>
+    </section>
   );
 }
 

@@ -24,13 +24,16 @@ export function CurrentWorkTime() {
   const todaysCodingTime = data?.cumulative_total.text ?? "- hrs - mins";
 
   return (
-    <div className="ml-auto flex min-h-9 min-w-0 max-w-full items-center gap-3 rounded-lg border bg-card px-3 font-mono text-sm font-medium text-card-foreground shadow-sm">
+    <div
+      className="ml-auto flex min-h-8 min-w-0 items-center gap-2 rounded-lg border bg-card px-2.5 font-mono text-xs font-medium text-card-foreground md:min-h-9 md:gap-3 md:px-3 md:text-sm"
+      title={machine || undefined}
+    >
       {machine && (
-        <span className="truncate text-muted-foreground" title={machine}>
+        <span className="hidden truncate text-muted-foreground md:block">
           {machine}
         </span>
       )}
-      <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+      <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap md:gap-2">
         <span
           aria-hidden="true"
           className="slow-pulse size-1.5 rounded-full bg-red-500"

@@ -252,7 +252,69 @@
 }
 
 .main-dashboard .chart-box-title {
-  color: #fff;
+  color: var(--card-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.main-dashboard .chart-box {
+  min-width: 0;
+  margin-bottom: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+}
+
+.main-dashboard .charts-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.main-dashboard .charts-grid-top {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.main-dashboard .charts-grid-top > :first-child {
+  grid-column: span 2;
+}
+
+@media (max-width: 1279px) {
+  .main-dashboard .charts-grid-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .main-dashboard :is(.charts-grid, .charts-grid-top, .three-grid) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .main-dashboard .charts-grid-top > :first-child {
+    grid-column: auto;
+  }
+
+  .main-dashboard #projects .project-wrapper a.project-card {
+    padding: 0.75rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .main-dashboard #projects .project-content {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .main-dashboard #projects .project-content h3 {
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+  }
+
+  .main-dashboard #projects .project-content h4 {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+  }
 }
 
 .custom-tooltip {

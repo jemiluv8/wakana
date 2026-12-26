@@ -24,11 +24,13 @@ export function WeekdaysBarChartComponent({ data }: iProps) {
     makeCategorySummaryDataForWeekdays(data);
   return (
     <>
-      <div className="chart-box-title">WEEKDAYS</div>
+      <h2 className="chart-box-title">Weekdays</h2>
       <ResponsiveContainer width="100%" height={190}>
         <BarChart data={groupedSummaryData}>
           <XAxis
             dataKey="name"
+            tickFormatter={(day: string) => day.slice(0, 3)}
+            interval={0}
             stroke="#888888"
             fontSize={12}
             tickLine={false}

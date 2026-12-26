@@ -17,9 +17,11 @@ export function DashboardProjects({ data }: DashboardProjectsProps) {
   const projects = makePieChartDataFromRawApiResponse(data.data, "projects");
 
   return (
-    <div className="my-5">
+    <section aria-labelledby="dashboard-projects">
       <div className="flex items-baseline gap-1 align-middle">
-        <h1 className="text-2xl mb-4">Projects</h1>
+        <h2 id="dashboard-projects" className="mb-3 text-lg font-semibold">
+          Projects
+        </h2>
       </div>
       <div className="w-full">
         <div className="three-grid" id="projects">
@@ -51,6 +53,6 @@ export function DashboardProjects({ data }: DashboardProjectsProps) {
           )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

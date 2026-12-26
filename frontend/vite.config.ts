@@ -11,6 +11,9 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  optimizeDeps: {
+    include: ["react-day-picker"],
+  },
   plugins: [
     // basicSsl(),
     tailwindcss(),

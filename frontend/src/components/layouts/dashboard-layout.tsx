@@ -45,15 +45,15 @@ export function DashboardLayout({
     <SidebarProvider defaultOpen={defaultOpen}>
       <AppSidebar />
 
-      <SidebarInset className="shadow-lg border m-5 min-w-0">
+      <SidebarInset className="min-w-0 md:m-5 md:border md:shadow-lg">
         <DashboardHeader pageTitle={pageTitle} />
 
-        <main
+        <div
           className="min-h-full md:px-5 w-full pb-8"
           style={{ minHeight: "50vh" }}
         >
           {children}
-        </main>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

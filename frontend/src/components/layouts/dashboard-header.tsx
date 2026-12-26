@@ -24,17 +24,20 @@ export function DashboardHeader({ pageTitle }: { pageTitle?: string }) {
     pageTitle ?? capitalize(currentPage.replace(/-/g, " "));
 
   return (
-    <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-2">
+    <header className="flex min-h-14 shrink-0 items-center gap-2 border-b px-4 py-1.5 md:min-h-16 md:flex-wrap md:border-b-0 md:py-2">
       <div className="flex min-w-0 items-center gap-2">
-        <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="mr-2 h-4" />
-        <Breadcrumb>
-          <BreadcrumbList>
+        <SidebarTrigger className="-ml-2 size-11 md:-ml-1 md:size-7" />
+        <Separator
+          orientation="vertical"
+          className="mr-2 hidden h-4 md:block"
+        />
+        <Breadcrumb className="min-w-0">
+          <BreadcrumbList className="min-w-0 flex-nowrap">
             {breadcrumbParts.map((part, index) => {
               const href = `/${breadcrumbParts.slice(0, index + 1).join("/")}`;
 
               return (
-                <div className="flex items-center align-center" key={href}>
+                <div className="hidden items-center md:flex" key={href}>
                   <BreadcrumbItem>
                     <BreadcrumbLink href={href}>
                       {capitalize(part.replace(/-/g, " "))}
@@ -44,8 +47,10 @@ export function DashboardHeader({ pageTitle }: { pageTitle?: string }) {
                 </div>
               );
             })}
-            <BreadcrumbItem className="font-extrabold">
-              <BreadcrumbPage>{currentPageTitle}</BreadcrumbPage>
+            <BreadcrumbItem className="min-w-0 font-semibold">
+              <BreadcrumbPage className="truncate" title={currentPageTitle}>
+                {currentPageTitle}
+              </BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>

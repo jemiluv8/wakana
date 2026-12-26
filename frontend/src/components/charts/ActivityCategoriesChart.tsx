@@ -26,6 +26,7 @@ export function ActivityCategoriesChartComponent({
     makeCategorySummaryData(rawSummaries);
   return (
     <>
+      <h2 className="chart-box-title mb-2">Activity categories</h2>
       <ActivityCategoriesSummaryChart
         data={categoryData}
         activityColors={COLORS.categories}

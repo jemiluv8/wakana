@@ -13,6 +13,7 @@ export function DashboardTopCharts({ data }: DashboardTopChartsProps) {
   return (
     <section className="charts-grid-top">
       <div className="chart-box min-h-52">
+        <h2 className="chart-box-title">Daily activity</h2>
         <DailyCodingSummaryOverTime data={data.data} />
       </div>
       <div className="chart-box min-h-52">

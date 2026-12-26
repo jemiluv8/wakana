@@ -1,14 +1,13 @@
-import { useNavigate } from "@tanstack/react-router";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { format, subDays } from "date-fns";
 import startCase from "lodash/startCase";
 import { CalendarIcon, Zap } from "lucide-react";
 import React from "react";
-import { DateRange } from "react-day-picker";
+import type { DateRange } from "react-day-picker";
 
+import { useMediaQuery } from "~/hooks/use-media-query";
 import {
   buildQueryForRangeQuery,
-  cn,
   DashboardRangeQuery,
   getSelectedPeriodLabel,
 } from "~/lib/utils";
@@ -92,103 +91,94 @@ export function DashboardPeriodSelectorV2({
   baseUrl?: string;
 }) {
   const navigate = useNavigate();
+  const isMobile = useMediaQuery("(max-width: 639px)");
   const linkToToday = `${baseUrl}/day/${format(new Date(), "yyyy-MM-dd")}`;
   const linkToYesterday = `${baseUrl}/day/${format(subDays(new Date(), 1), "yyyy-MM-dd")}`;
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
     undefined
   );
+  const [calendarOpen, setCalendarOpen] = React.useState(false);
 
   const applyFilter = React.useCallback(() => {
     if (dateRange && dateRange.to && dateRange.from) {
       const start = format(dateRange.from, "yyyy-MM-dd");
       const end = format(dateRange.to, "yyyy-MM-dd");
       const route = `${baseUrl}?start=${start}&end=${end}`;
+      setCalendarOpen(false);
       navigate({ to: route });
     }
   }, [dateRange, navigate, baseUrl]);
 
   return (
-    <div className="flex items-center gap-3">
-      <Link
-        to={linkToToday}
-        className={cn(
-          "inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          "text-white hover:bg-gray-800 h-9 px-3",
-          "border hover:border-gray-600"
-        )}
+    <div className="flex items-center justify-end gap-2">
+      <Button asChild variant="outline" className="h-11 gap-2 px-3 sm:h-9">
+        <Link to={linkToToday}>
+          <Zap aria-hidden="true" />
+          Today
+        </Link>
+      </Button>
+      <Select
+        onValueChange={(value: string) => {
+          window.location.href = value;
+        }}
       >
-        <Zap className="w-4 h-4 mr-2" />
-        Today
-      </Link>
-      <div className="flex items-center hover:bg-gray-800 rounded-md border border-gray-700 cursor-pointer">
-        <Select
-          onValueChange={(value: string) => {
-            window.location.href = value;
-          }}
+        <SelectTrigger
+          aria-label="Date range"
+          className="min-w-0 px-3 capitalize data-[size=default]:h-11 sm:data-[size=default]:h-9 [&_[data-slot=select-value]]:block [&_[data-slot=select-value]]:truncate"
         >
-          <SelectTrigger
-            className={cn(
-              "inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              "text-white hover:bg-gray-800 h-9 px-3",
-              "border border-gray-700 hover:border-gray-600"
-            )}
+          <SelectValue
+            placeholder={getSelectedPeriodLabel(searchParams || {})}
+          />
+        </SelectTrigger>
+        <SelectContent position="popper" align="end">
+          {Object.values(DashboardRangeQuery).map((query, index) => (
+            <SelectItem
+              key={index}
+              value={baseUrl + buildQueryForRangeQuery(query)}
+              className="cursor-pointer"
+            >
+              {startCase(query)}
+            </SelectItem>
+          ))}
+          <SelectItem
+            className="cursor-pointer"
+            key="today"
+            value={linkToToday}
           >
-            <SelectValue
-              placeholder={getSelectedPeriodLabel(searchParams || {})}
-            />
-          </SelectTrigger>
-          <SelectContent className="text-white border-gray-700 cursor-pointer">
-            {Object.values(DashboardRangeQuery).map((query, index) => (
-              <SelectItem
-                key={index}
-                value={baseUrl + buildQueryForRangeQuery(query)}
-                className="cursor-pointer"
-              >
-                {startCase(query)}
-              </SelectItem>
-            ))}
-            <SelectItem
-              className="cursor-pointer"
-              key="today"
-              value={linkToToday}
-            >
-              Today
-            </SelectItem>
-            <SelectItem
-              className="cursor-pointer"
-              key="yesterday"
-              value={linkToYesterday}
-            >
-              Yesterday
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <Popover modal={true}>
+            Today
+          </SelectItem>
+          <SelectItem
+            className="cursor-pointer"
+            key="yesterday"
+            value={linkToYesterday}
+          >
+            Yesterday
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      <Popover modal open={calendarOpen} onOpenChange={setCalendarOpen}>
         <PopoverTrigger asChild>
           <Button
-            variant={"outline"}
-            className={cn("pl-3 text-left font-normal")}
+            variant="outline"
+            aria-label="Choose custom dates"
+            className="size-11 px-0 sm:h-9 sm:w-auto sm:px-3"
           >
-            <CalendarIcon className="ml-auto size-4 opacity-80" />
+            <CalendarIcon aria-hidden="true" className="opacity-80" />
             {dateRange?.from ? (
-              dateRange.to ? (
-                <>
-                  {format(dateRange.from, "LLL dd, y")} -{" "}
-                  {format(dateRange.to, "LLL dd, y")}
-                </>
-              ) : (
-                format(dateRange.from, "LLL dd, y")
-              )
+              <span className="hidden sm:inline">
+                {format(dateRange.from, "LLL dd, y")}
+                {dateRange.to && ` – ${format(dateRange.to, "LLL dd, y")}`}
+              </span>
             ) : null}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent
+          className="w-max max-w-[calc(100vw-1.5rem)] gap-1 p-2"
+          align="end"
+        >
           <React.Suspense
             fallback={
-              <div className="h-64 w-72" role="status">
+              <div className="h-64 w-56" role="status">
                 Loading calendar…
               </div>
             }
@@ -198,11 +188,16 @@ export function DashboardPeriodSelectorV2({
               selected={dateRange}
               onSelect={setDateRange}
               disabled={{ after: new Date() }}
-              numberOfMonths={2}
+              numberOfMonths={isMobile ? 1 : 2}
             />
           </React.Suspense>
-          <div className="flex justify-end items-center px-2">
-            <Button onClick={applyFilter} className="block w-full" size="sm">
+          <div className="px-2 pb-1">
+            <Button
+              onClick={applyFilter}
+              className="h-10 w-full"
+              size="sm"
+              disabled={!dateRange?.from || !dateRange.to}
+            >
               Apply
             </Button>
           </div>

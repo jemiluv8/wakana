@@ -94,10 +94,7 @@ function WBarChartComponent({
 
   const bottom = isMobile && orientation === "vertical" ? 60 : 30;
 
-  let left = 0;
-  if (orientation === "horizontal") {
-    left = 60;
-  }
+  const left = orientation === "horizontal" ? 68 : isMobile ? 22 : 0;
 
   const margin = { top: 5, right: 20, bottom, left }; // Increased left margin for horizontal labels
 
@@ -254,15 +251,16 @@ function WBarChartComponent({
   return (
     // Use parentRef to create a context for the tooltip positioning
     <div ref={parentRef} style={{ position: "relative", width: "100%" }}>
-      <div className="chart-box-title">
-        {title}
+      <div className="chart-box-title flex items-center justify-between gap-2">
+        <h2>{title}</h2>
         <Button
           variant="link"
           size="icon"
           onClick={() => {
             setOrientation(isHorizontal ? "vertical" : "horizontal");
           }}
-          className="p-0 transition"
+          aria-label={`${title}: show ${isHorizontal ? "vertical" : "horizontal"} bars`}
+          className="size-11 p-0 transition sm:size-8"
         >
           {isHorizontal ? (
             <BarChart2 size={20} />
@@ -279,7 +277,12 @@ function WBarChartComponent({
           position: "relative",
         }}
       >
-        <svg width={width} height={height} ref={tooltipContainerRef}>
+        <svg
+          width={width}
+          height={height}
+          ref={tooltipContainerRef}
+          className="max-w-full"
+        >
           <Group left={margin.left} top={margin.top}>
             {orientation === "vertical" ? (
               // Vertical bars
@@ -292,6 +295,9 @@ function WBarChartComponent({
                     stroke="#ccc"
                     hideAxisLine
                     hideTicks
+                    tickFormat={(value) =>
+                      value.length > 11 ? `${value.slice(0, 10)}…` : value
+                    }
                     tickLabelProps={() => ({
                       fill: "#888",
                       fontSize: 10,
@@ -368,6 +374,9 @@ function WBarChartComponent({
                   stroke="#ccc"
                   hideAxisLine
                   hideTicks
+                  tickFormat={(value) =>
+                    value.length > 11 ? `${value.slice(0, 10)}…` : value
+                  }
                   tickLabelProps={() => ({
                     fill: "#888",
                     fontSize: 10,
