@@ -11,6 +11,8 @@ Before editing files for a substantial task:
 
 # Project agent notes
 
+After making any changes in the frontend folder, run `pnpm lint:fix` from the frontend folder.
+
 Wakana is an open-source, self-hosted WakaTime alternative.
 
 The repo has a Go backend at the root and a TanStack Start app in `frontend/`.
