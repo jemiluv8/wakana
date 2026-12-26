@@ -73,7 +73,7 @@ func (srv *HeartbeatService) InsertBatch(heartbeats []*models.Heartbeat) error {
 
 	hashes := datastructure.New[string]()
 
-	// https://github.com/muety/wakapi/issues/139
+	// Keep the first submission for each heartbeat, even when its line counts are unset.
 	filteredHeartbeats := make([]*models.Heartbeat, 0, len(heartbeats))
 	for _, hb := range heartbeats {
 		if !hashes.Contain(hb.Hash) {

@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/leandro-lugaresi/hub"
-	"github.com/muety/artifex/v2"
 	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/helpers"
 	"github.com/muety/wakapi/models"
@@ -27,8 +26,6 @@ type LeaderboardService struct {
 	repository      repositories.ILeaderboardRepository
 	durationService IDurationService
 	userService     IUserService
-	queueDefault    *artifex.Dispatcher
-	queueWorkers    *artifex.Dispatcher
 	defaultScope    *models.IntervalKey
 }
 
@@ -43,8 +40,6 @@ func NewLeaderboardService(db *gorm.DB) *LeaderboardService {
 		repository:      leaderboardRepo,
 		durationService: durationService,
 		userService:     userService,
-		queueDefault:    config.GetDefaultQueue(),
-		queueWorkers:    config.GetQueue(config.QueueProcessing),
 	}
 
 	scope, err := helpers.ParseInterval(srv.config.App.LeaderboardScope)

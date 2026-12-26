@@ -43,8 +43,8 @@ const (
 	DescAdminTotalUsers      = "Total number of registered users."
 	DescAdminActiveUsers     = "Number of active users."
 
-	DescJobQueueEnqueued      = "Number of jobs currently enqueued"
-	DescJobQueueTotalFinished = "Total number of processed jobs"
+	DescJobQueueEnqueued = "Number of jobs currently enqueued"
+	DescJobQueueFinished = "Finished jobs retained by River"
 
 	DescMemAlloc        = "Total number of bytes currently allocated for heap"
 	DescMemSys          = "Total number of bytes currently obtained from the OS"
@@ -323,20 +323,33 @@ func (a *APIv1) getUserMetrics(user *models.User) (*mm.Metrics, error) {
 		Labels: []mm.Label{},
 	})
 
-	// Miscellaneous
-	for _, qm := range conf.GetQueueMetrics() {
+	var queueCounts []struct {
+		Queue    string
+		Enqueued int64
+		Finished int64
+	}
+	err = a.db.Raw(`
+		SELECT queue,
+			COUNT(*) FILTER (WHERE state IN ('available', 'pending', 'retryable', 'scheduled')) AS enqueued,
+			COUNT(*) FILTER (WHERE state IN ('completed', 'discarded', 'cancelled')) AS finished
+		FROM river_job
+		GROUP BY queue
+	`).Scan(&queueCounts).Error
+	if err != nil {
+		slog.Warn("failed to get River queue metrics", "error", err)
+	}
+	for _, queue := range queueCounts {
+		labels := []mm.Label{{Key: "queue", Value: queue.Queue}}
 		metrics = append(metrics, &mm.GaugeMetric{
 			Name:   MetricsPrefix + "_queue_jobs_enqueued",
-			Value:  int64(qm.EnqueuedJobs),
+			Value:  queue.Enqueued,
 			Desc:   DescJobQueueEnqueued,
-			Labels: []mm.Label{{Key: "queue", Value: qm.Queue}},
-		})
-
-		metrics = append(metrics, &mm.CounterMetric{
-			Name:   MetricsPrefix + "_queue_jobs_total_finished",
-			Value:  int64(qm.FinishedJobs),
-			Desc:   DescJobQueueTotalFinished,
-			Labels: []mm.Label{{Key: "queue", Value: qm.Queue}},
+			Labels: labels,
+		}, &mm.GaugeMetric{
+			Name:   MetricsPrefix + "_queue_jobs_finished",
+			Value:  queue.Finished,
+			Desc:   DescJobQueueFinished,
+			Labels: labels,
 		})
 	}
 

@@ -1,6 +1,7 @@
 package imports
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -14,27 +15,32 @@ import (
 
 // https://wakatime.com/api/v1/users/current/machine_names
 // https://pastr.de/p/v58cv0xrupp3zvyyv8o6973j
-func fetchMachineNames(baseUrl, apiKey string) (map[string]*wakatime.MachineEntry, error) {
+func fetchMachineNames(ctx context.Context, baseUrl, apiKey string) (map[string]*wakatime.MachineEntry, error) {
 	httpClient := &http.Client{Timeout: 10 * time.Second}
 
 	machines := make(map[string]*wakatime.MachineEntry)
 
 	for page := 1; ; page++ {
 		url := fmt.Sprintf("%s%s?page=%d", baseUrl, config.WakatimeApiMachineNamesUrl, page)
-		req, err := http.NewRequest(http.MethodGet, url, nil)
-		req.Header.Set("Authorization", fmt.Sprintf("Basic %s", base64.StdEncoding.EncodeToString([]byte(apiKey))))
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 		if err != nil {
 			return nil, err
 		}
+		req.Header.Set("Authorization", fmt.Sprintf("Basic %s", base64.StdEncoding.EncodeToString([]byte(apiKey))))
 
 		res, err := httpClient.Do(req)
 		if err != nil {
 			return nil, err
 		}
-		defer res.Body.Close()
+		if res.StatusCode >= 400 {
+			res.Body.Close()
+			return nil, fmt.Errorf("got status %d from wakatime api", res.StatusCode)
+		}
 
 		var machineData wakatime.MachineViewModel
-		if err := json.NewDecoder(res.Body).Decode(&machineData); err != nil {
+		err = json.NewDecoder(res.Body).Decode(&machineData)
+		res.Body.Close()
+		if err != nil {
 			return nil, err
 		}
 
@@ -42,7 +48,7 @@ func fetchMachineNames(baseUrl, apiKey string) (map[string]*wakatime.MachineEntr
 			machines[ma.Id] = ma
 		}
 
-		if page == machineData.TotalPages {
+		if page >= machineData.TotalPages {
 			break
 		}
 	}
@@ -52,27 +58,32 @@ func fetchMachineNames(baseUrl, apiKey string) (map[string]*wakatime.MachineEntr
 
 // https://wakatime.com/api/v1/users/current/user_agents
 // https://pastr.de/p/05k5do8q108k94lic4lfl3pc
-func fetchUserAgents(baseUrl, apiKey string) (map[string]*wakatime.UserAgentEntry, error) {
+func fetchUserAgents(ctx context.Context, baseUrl, apiKey string) (map[string]*wakatime.UserAgentEntry, error) {
 	httpClient := &http.Client{Timeout: 10 * time.Second}
 
 	userAgents := make(map[string]*wakatime.UserAgentEntry)
 
 	for page := 1; ; page++ {
 		url := fmt.Sprintf("%s%s?page=%d", baseUrl, config.WakatimeApiUserAgentsUrl, page)
-		req, err := http.NewRequest(http.MethodGet, url, nil)
-		req.Header.Set("Authorization", fmt.Sprintf("Basic %s", base64.StdEncoding.EncodeToString([]byte(apiKey))))
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 		if err != nil {
 			return nil, err
 		}
+		req.Header.Set("Authorization", fmt.Sprintf("Basic %s", base64.StdEncoding.EncodeToString([]byte(apiKey))))
 
 		res, err := httpClient.Do(req)
 		if err != nil {
 			return nil, err
 		}
-		defer res.Body.Close()
+		if res.StatusCode >= 400 {
+			res.Body.Close()
+			return nil, fmt.Errorf("got status %d from wakatime api", res.StatusCode)
+		}
 
 		var userAgentsData wakatime.UserAgentsViewModel
-		if err := json.NewDecoder(res.Body).Decode(&userAgentsData); err != nil {
+		err = json.NewDecoder(res.Body).Decode(&userAgentsData)
+		res.Body.Close()
+		if err != nil {
 			return nil, err
 		}
 
@@ -80,7 +91,7 @@ func fetchUserAgents(baseUrl, apiKey string) (map[string]*wakatime.UserAgentEntr
 			userAgents[ua.Id] = ua
 		}
 
-		if page == userAgentsData.TotalPages {
+		if page >= userAgentsData.TotalPages {
 			break
 		}
 	}
@@ -125,22 +136,24 @@ func mapHeartbeat(
 	}
 
 	return (&models.Heartbeat{
-		User:            user,
-		UserID:          user.ID,
-		Entity:          entry.Entity,
-		Type:            entry.Type,
-		Category:        entry.Category,
-		Project:         entry.Project,
-		Branch:          entry.Branch,
-		Language:        entry.Language,
-		IsWrite:         entry.IsWrite,
-		Editor:          ua.Editor,
-		OperatingSystem: ua.Os,
-		Machine:         ma.Value,
-		UserAgent:       ua.Value,
-		Origin:          OriginWakatime,
-		OriginId:        entry.Id,
-		Time:            stamp,
-		CreatedAt:       entry.CreatedAt,
+		User:             user,
+		UserID:           user.ID,
+		Entity:           entry.Entity,
+		Type:             entry.Type,
+		Category:         entry.Category,
+		Project:          entry.Project,
+		Branch:           entry.Branch,
+		Language:         entry.Language,
+		IsWrite:          entry.IsWrite,
+		HumanLineChanges: entry.HumanLineChanges,
+		AILineChanges:    entry.AILineChanges,
+		Editor:           ua.Editor,
+		OperatingSystem:  ua.Os,
+		Machine:          ma.Value,
+		UserAgent:        ua.Value,
+		Origin:           OriginWakatime,
+		OriginId:         entry.Id,
+		Time:             stamp,
+		CreatedAt:        entry.CreatedAt,
 	}).Hashed()
 }

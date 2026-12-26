@@ -28,6 +28,7 @@ func (r *HeartbeatRepository) GetAll() ([]*models.Heartbeat, error) {
 }
 
 func (r *HeartbeatRepository) InsertBatch(heartbeats []*models.Heartbeat) error {
+	// Keep the original attribution on duplicate submissions, including unknown counts.
 	return r.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&heartbeats).Error
 }
 

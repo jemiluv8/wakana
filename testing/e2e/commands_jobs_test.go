@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/helpers"
 	"github.com/muety/wakapi/internal/api"
 	"github.com/muety/wakapi/models"
@@ -25,7 +26,6 @@ const commandTestEmail = "command-user@example.test"
 func TestCLIAndRiverJobs(t *testing.T) {
 	smtpAddr, inbox := startSMTPCapture(t)
 	app := prepareApp(t, smtpAddr,
-		"WAKAPI_DATA_RETENTION_MONTHS=2",
 		"WAKAPI_MAX_INACTIVE_MONTHS=2",
 	)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
@@ -75,7 +75,9 @@ func TestCLIAndRiverJobs(t *testing.T) {
 		VALUES ($1, now() - interval '3 days', now() - interval '2 days') RETURNING id`, commandTestUser).Scan(&oldSummaryID))
 	app.run(t, "regenerate-summaries")
 	require.NoError(t, db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM summaries WHERE id=$1)`, oldSummaryID).Scan(&exists))
-	require.False(t, exists, "regeneration should replace the existing summary")
+	require.True(t, exists, "the standalone command should queue regeneration")
+	require.NoError(t, db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM river_job WHERE kind = 'regenerate_summaries' AND args->>'user_id' = $1)`, commandTestUser).Scan(&exists))
+	require.True(t, exists)
 
 	err, weekStart, _ := helpers.ResolveIntervalTZ(models.IntervalPreviousWeek, time.UTC)
 	require.NoError(t, err)
@@ -104,6 +106,11 @@ func TestCLIAndRiverJobs(t *testing.T) {
 		return requireCompletedJob(ctx, db, `SELECT state::text FROM river_job WHERE kind='weekly_reports' ORDER BY id DESC LIMIT 1`)
 	})
 	requireCommandReport(t, inbox)
+	waitFor(t, worker, "summary regeneration", func(ctx context.Context) error {
+		return requireCompletedJob(ctx, db, `SELECT state::text FROM river_job WHERE kind='regenerate_summaries' ORDER BY id DESC LIMIT 1`)
+	})
+	require.NoError(t, db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM summaries WHERE id=$1)`, oldSummaryID).Scan(&exists))
+	require.False(t, exists, "the River worker should replace the existing summary")
 
 	poolConfig, err := pgxpool.ParseConfig(app.dsn)
 	require.NoError(t, err)
@@ -147,22 +154,53 @@ func TestCLIAndRiverJobs(t *testing.T) {
 	require.NoError(t, db.QueryRow(ctx, `INSERT INTO summaries (user_id, from_time, to_time)
 		VALUES ($1, now() - interval '4 months', now() - interval '4 months' + interval '1 day')
 		RETURNING id`, commandTestUser).Scan(&oldSummaryID))
-	enqueueAndWait(api.HousekeepingDataCleanupArgs{})
+	enqueueAndWait(api.HousekeepingInactiveUsersArgs{})
 	var hashes []string
 	require.NoError(t, db.QueryRow(ctx, `SELECT array_agg(hash ORDER BY hash) FROM heartbeats WHERE user_id=$1`, commandTestUser).Scan(&hashes))
-	require.Equal(t, []string{"test-heartbeat-0", "test-heartbeat-1"}, hashes)
+	require.Equal(t, []string{"expired-heartbeat", "test-heartbeat-0", "test-heartbeat-1"}, hashes)
 	var recentSummaryExists bool
 	require.NoError(t, db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM summaries WHERE id=$1),
 		EXISTS (SELECT 1 FROM summaries WHERE user_id=$2 AND id<>$1)`, oldSummaryID, commandTestUser).Scan(&exists, &recentSummaryExists))
-	require.False(t, exists, "cleanup should delete expired summaries")
-	require.True(t, recentSummaryExists, "cleanup should retain recent summaries")
+	require.True(t, exists, "inactive-account cleanup should retain older summaries")
+	require.True(t, recentSummaryExists, "inactive-account cleanup should retain recent summaries")
 
-	enqueueAndWait(api.HousekeepingInactiveUsersArgs{})
 	rows, err := db.Query(ctx, `SELECT id FROM users ORDER BY id`)
 	require.NoError(t, err)
 	users, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	require.NoError(t, err)
 	require.Equal(t, []string{commandTestUser, "recent-user"}, users)
+}
+
+func TestInsightsStartupWorker(t *testing.T) {
+	app := prepareApp(t, nil, "WAKAPI_DB_MAX_CONNECTIONS=1")
+	app.run(t, "migrate", "--all")
+	app.run(t, "migrate-jobs")
+	db := app.connect(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	_, err := db.Exec(ctx, `INSERT INTO users (id, email, location) VALUES
+		('missing-insights', 'missing-insights@example.test', 'UTC'),
+		('expired-insights', 'expired-insights@example.test', 'UTC')`)
+	require.NoError(t, err)
+	_, err = db.Exec(ctx, `INSERT INTO key_string_values (key, value)
+		VALUES ($1, '{"timezone":"UTC","expires_at":"2000-01-01T00:00:00Z"}')`, config.KeyInsightsPrefix+"expired-insights")
+	require.NoError(t, err)
+
+	worker := app.start(t, "start-jobs")
+	waitFor(t, worker, "Insights startup job", func(ctx context.Context) error {
+		return requireCompletedJob(ctx, db, `SELECT state::text FROM river_job WHERE kind='refresh_insights' ORDER BY id DESC LIMIT 1`)
+	})
+	for _, id := range []string{"missing-insights", "expired-insights"} {
+		var dayCount int
+		var expires time.Time
+		err := db.QueryRow(ctx, `SELECT jsonb_array_length(value::jsonb->'activity'->'days'),
+			(value::jsonb->>'expires_at')::timestamptz
+			FROM key_string_values WHERE key = $1`, config.KeyInsightsPrefix+id).Scan(&dayCount, &expires)
+		require.NoError(t, err)
+		require.Equal(t, 365, dayCount)
+		require.True(t, expires.After(time.Now()))
+	}
 }
 
 func requireCompletedJob(ctx context.Context, db *pgx.Conn, query string, args ...any) error {

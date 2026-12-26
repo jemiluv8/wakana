@@ -7,6 +7,7 @@ import (
 
 	"github.com/duke-git/lancet/v2/condition"
 
+	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/models"
 	"gorm.io/gorm"
 )
@@ -158,9 +159,6 @@ func (r *UserRepository) Update(user *models.User) (*models.User, error) {
 		"location":                 user.Location,
 		"reports_weekly":           user.ReportsWeekly,
 		"public_leaderboard":       user.PublicLeaderboard,
-		"subscribed_until":         user.SubscribedUntil,
-		"subscription_renewal":     user.SubscriptionRenewal,
-		"stripe_customer_id":       user.StripeCustomerId,
 		"invited_by":               user.InvitedBy,
 		"exclude_unknown_projects": user.ExcludeUnknownProjects,
 		"heartbeats_timeout_sec":   user.HeartbeatsTimeoutSec,
@@ -188,7 +186,12 @@ func (r *UserRepository) UpdateField(user *models.User, key string, value interf
 }
 
 func (r *UserRepository) Delete(user *models.User) error {
-	return r.db.Delete(user).Error
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Delete(user).Error; err != nil {
+			return err
+		}
+		return tx.Delete(&models.KeyStringValue{Key: config.KeyInsightsPrefix + user.ID}).Error
+	})
 }
 
 func (r *UserRepository) getByLoggedIn(t time.Time, after bool) ([]*models.User, error) {

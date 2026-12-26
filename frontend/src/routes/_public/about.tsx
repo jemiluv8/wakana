@@ -97,9 +97,8 @@ function AboutPage() {
               without locking the app behind infrastructure complexity.
             </p>
             <p>
-              The managed offering helps fund the work, but the core remains
-              open and self-hostable for people who want the same codebase on
-              their own infrastructure.
+              The hosted version is free to use, and you can run the same
+              codebase on your own infrastructure.
             </p>
           </div>
         </div>

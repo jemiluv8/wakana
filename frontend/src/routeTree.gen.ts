@@ -39,6 +39,7 @@ import { Route as PublicLeaderboardRouteImport } from './routes/_public/leaderbo
 import { Route as PublicFaqsRouteImport } from './routes/_public/faqs'
 import { Route as PublicAboutRouteImport } from './routes/_public/about'
 import { Route as PathlessLayoutNestedLayoutRouteImport } from './routes/_pathlessLayout/_nested-layout'
+import { Route as DashboardInsightsRouteImport } from './routes/_dashboard/insights'
 import { Route as DashboardDashboardRouteImport } from './routes/_dashboard/dashboard'
 import { Route as DashboardProjectsIndexRouteImport } from './routes/_dashboard/projects/index'
 import { Route as DashboardDashboardIndexRouteImport } from './routes/_dashboard/dashboard/index'
@@ -208,6 +209,11 @@ const PathlessLayoutNestedLayoutRoute =
     id: '/_nested-layout',
     getParentRoute: () => PathlessLayoutRoute,
   } as any)
+const DashboardInsightsRoute = DashboardInsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardDashboardRoute = DashboardDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -333,6 +339,7 @@ export interface FileRoutesByFullPath {
   '/deferred': typeof DeferredRoute
   '/redirect': typeof RedirectRoute
   '/dashboard': typeof DashboardDashboardRouteWithChildren
+  '/insights': typeof DashboardInsightsRoute
   '/about': typeof PublicAboutRoute
   '/faqs': typeof PublicFaqsRoute
   '/leaderboard': typeof PublicLeaderboardRoute
@@ -378,6 +385,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRouteRouteWithChildren
   '/deferred': typeof DeferredRoute
   '/redirect': typeof RedirectRoute
+  '/insights': typeof DashboardInsightsRoute
   '/about': typeof PublicAboutRoute
   '/faqs': typeof PublicFaqsRoute
   '/leaderboard': typeof PublicLeaderboardRoute
@@ -430,6 +438,7 @@ export interface FileRoutesById {
   '/deferred': typeof DeferredRoute
   '/redirect': typeof RedirectRoute
   '/_dashboard/dashboard': typeof DashboardDashboardRouteWithChildren
+  '/_dashboard/insights': typeof DashboardInsightsRoute
   '/_pathlessLayout/_nested-layout': typeof PathlessLayoutNestedLayoutRouteWithChildren
   '/_public/about': typeof PublicAboutRoute
   '/_public/faqs': typeof PublicFaqsRoute
@@ -482,6 +491,7 @@ export interface FileRouteTypes {
     | '/deferred'
     | '/redirect'
     | '/dashboard'
+    | '/insights'
     | '/about'
     | '/faqs'
     | '/leaderboard'
@@ -527,6 +537,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/deferred'
     | '/redirect'
+    | '/insights'
     | '/about'
     | '/faqs'
     | '/leaderboard'
@@ -578,6 +589,7 @@ export interface FileRouteTypes {
     | '/deferred'
     | '/redirect'
     | '/_dashboard/dashboard'
+    | '/_dashboard/insights'
     | '/_pathlessLayout/_nested-layout'
     | '/_public/about'
     | '/_public/faqs'
@@ -848,6 +860,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PathlessLayoutNestedLayoutRouteImport
       parentRoute: typeof PathlessLayoutRoute
     }
+    '/_dashboard/insights': {
+      id: '/_dashboard/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof DashboardInsightsRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/_dashboard/dashboard': {
       id: '/_dashboard/dashboard'
       path: '/dashboard'
@@ -1045,6 +1064,7 @@ const DashboardDashboardRouteWithChildren =
 
 interface DashboardRouteRouteChildren {
   DashboardDashboardRoute: typeof DashboardDashboardRouteWithChildren
+  DashboardInsightsRoute: typeof DashboardInsightsRoute
   DashboardProjectsIdRoute: typeof DashboardProjectsIdRoute
   DashboardProjectsIndexRoute: typeof DashboardProjectsIndexRoute
   DashboardDayFocusDateRoute: typeof DashboardDayFocusDateRoute
@@ -1052,6 +1072,7 @@ interface DashboardRouteRouteChildren {
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardDashboardRoute: DashboardDashboardRouteWithChildren,
+  DashboardInsightsRoute: DashboardInsightsRoute,
   DashboardProjectsIdRoute: DashboardProjectsIdRoute,
   DashboardProjectsIndexRoute: DashboardProjectsIndexRoute,
   DashboardDayFocusDateRoute: DashboardDayFocusDateRoute,

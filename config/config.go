@@ -22,14 +22,14 @@ import (
 const (
 	DefaultConfigPath = "./config.default.yml"
 
-	KeyLatestTotalTime              = "latest_total_time"
-	KeyLatestTotalUsers             = "latest_total_users"
-	KeyLastImport                   = "last_import"            // import attempt
-	KeyLastImportSuccess            = "last_successful_import" // last actual successful import
-	KeyFirstHeartbeat               = "first_heartbeat"
-	KeySubscriptionNotificationSent = "sub_reminder"
-	KeyNewsbox                      = "newsbox"
-	KeyInviteCode                   = "invite"
+	KeyLatestTotalTime   = "latest_total_time"
+	KeyLatestTotalUsers  = "latest_total_users"
+	KeyLastImport        = "last_import"            // import attempt
+	KeyLastImportSuccess = "last_successful_import" // last actual successful import
+	KeyFirstHeartbeat    = "first_heartbeat"
+	KeyInsightsPrefix    = "insights:v1:"
+	KeyNewsbox           = "newsbox"
+	KeyInviteCode        = "invite"
 
 	SessionKeyDefault = "default"
 
@@ -77,7 +77,6 @@ type appConfig struct {
 	LeaderboardGenerationTime string            `yaml:"leaderboard_generation_time" default:"0 0 6 * * *,0 0 18 * * *" env:"WAKAPI_LEADERBOARD_GENERATION_TIME"`
 	AggregationTime           string            `yaml:"aggregation_time" default:"0 15 2 * * *" env:"WAKAPI_AGGREGATION_TIME"`
 	ReportTimeWeekly          string            `yaml:"report_time_weekly" default:"0 0 18 * * 5" env:"WAKAPI_REPORT_TIME_WEEKLY"`
-	DataCleanupTime           string            `yaml:"data_cleanup_time" default:"0 0 6 * * 0" env:"WAKAPI_DATA_CLEANUP_TIME"`
 	ImportEnabled             bool              `yaml:"import_enabled" default:"true" env:"WAKAPI_IMPORT_ENABLED"`
 	ImportBackoffMin          int               `yaml:"import_backoff_min" default:"5" env:"WAKAPI_IMPORT_BACKOFF_MIN"`
 	ImportMaxRate             int               `yaml:"import_max_rate" default:"24" env:"WAKAPI_IMPORT_MAX_RATE"` // at max one successful import every x hours
@@ -85,8 +84,6 @@ type appConfig struct {
 	InactiveDays              int               `yaml:"inactive_days" default:"7" env:"WAKAPI_INACTIVE_DAYS"`
 	HeartbeatMaxAge           string            `yaml:"heartbeat_max_age" default:"4320h" env:"WAKAPI_HEARTBEAT_MAX_AGE"`
 	CountCacheTTLMin          int               `yaml:"count_cache_ttl_min" default:"30" env:"WAKAPI_COUNT_CACHE_TTL_MIN"`
-	DataRetentionMonths       int               `yaml:"data_retention_months" default:"-1" env:"WAKAPI_DATA_RETENTION_MONTHS"`
-	DataCleanupDryRun         bool              `yaml:"data_cleanup_dry_run" default:"false" env:"WAKAPI_DATA_CLEANUP_DRY_RUN"` // for debugging only
 	MaxInactiveMonths         int               `yaml:"max_inactive_months" default:"-1" env:"WAKAPI_MAX_INACTIVE_MONTHS"`
 	AvatarURLTemplate         string            `yaml:"avatar_url_template" default:"api/avatar/{username_hash}.svg" env:"WAKAPI_AVATAR_URL_TEMPLATE"`
 	WakanaApiKey              string            `yaml:"wakana_api_key" default:"b545546f-69f1-4459-9248-cf3a2fa88cba" env:"WAKAPI_API_KEY"`
@@ -148,16 +145,6 @@ type serverConfig struct {
 	TlsKeyPath       string `yaml:"tls_key_path" default:"" env:"WAKAPI_TLS_KEY_PATH"`
 }
 
-type subscriptionsConfig struct {
-	Enabled              bool   `yaml:"enabled" default:"false" env:"WAKAPI_SUBSCRIPTIONS_ENABLED"`
-	ExpiryNotifications  bool   `yaml:"expiry_notifications" default:"true" env:"WAKAPI_SUBSCRIPTIONS_EXPIRY_NOTIFICATIONS"`
-	StripeApiKey         string `yaml:"stripe_api_key" env:"WAKAPI_SUBSCRIPTIONS_STRIPE_API_KEY"`
-	StripeSecretKey      string `yaml:"stripe_secret_key" env:"WAKAPI_SUBSCRIPTIONS_STRIPE_SECRET_KEY"`
-	StripeEndpointSecret string `yaml:"stripe_endpoint_secret" env:"WAKAPI_SUBSCRIPTIONS_STRIPE_ENDPOINT_SECRET"`
-	StandardPriceId      string `yaml:"standard_price_id" env:"WAKAPI_SUBSCRIPTIONS_STANDARD_PRICE_ID"`
-	StandardPrice        string `yaml:"-"`
-}
-
 type sentryConfig struct {
 	Dsn                  string  `env:"WAKAPI_SENTRY_DSN"`
 	Environment          string  `env:"WAKAPI_SENTRY_ENVIRONMENT"`
@@ -210,7 +197,6 @@ type Config struct {
 	Security       securityConfig
 	Db             dbConfig
 	Server         serverConfig
-	Subscriptions  subscriptionsConfig
 	Sentry         sentryConfig
 	Mail           mailConfig
 	API            ApiConfig
@@ -449,16 +435,6 @@ func Load(configFlag string, version string) *Config {
 		initSentry(config.Sentry, config.IsDev(), config.Version)
 	}
 
-	if config.App.DataRetentionMonths <= 0 {
-		slog.Info("disabling data retention policy, keeping data forever")
-	} else {
-		dataRetentionWarning := fmt.Sprintf("⚠️ data retention policy will cause user data older than %d months to be deleted", config.App.DataRetentionMonths)
-		if config.Subscriptions.Enabled {
-			dataRetentionWarning += " (except for users with active subscriptions)"
-		}
-		slog.Warn(dataRetentionWarning)
-	}
-
 	// some validation checks
 	if config.Server.ListenIpV4 == "-" && config.Server.ListenIpV6 == "-" && config.Server.ListenSocket == "" {
 		Log().Fatal("either of listen_ipv4 or listen_ipv6 or listen_socket must be set")
@@ -518,13 +494,12 @@ func Load(configFlag string, version string) *Config {
 
 func Empty() *Config {
 	return &Config{
-		App:           appConfig{},
-		Security:      securityConfig{},
-		Db:            dbConfig{},
-		Server:        serverConfig{},
-		Subscriptions: subscriptionsConfig{},
-		Sentry:        sentryConfig{},
-		Mail:          mailConfig{},
+		App:      appConfig{},
+		Security: securityConfig{},
+		Db:       dbConfig{},
+		Server:   serverConfig{},
+		Sentry:   sentryConfig{},
+		Mail:     mailConfig{},
 	}
 }
 

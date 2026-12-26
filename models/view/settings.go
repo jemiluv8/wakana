@@ -7,15 +7,13 @@ import (
 
 type SettingsViewModel struct {
 	SharedLoggedInViewModel
-	LanguageMappings    []*models.LanguageMapping
-	Aliases             []*SettingsVMCombinedAlias
-	Labels              []*SettingsVMCombinedLabel
-	Projects            []string
-	SubscriptionPrice   string
-	DataRetentionMonths int
-	UserFirstData       time.Time
-	SupportContact      string
-	InviteLink          string
+	LanguageMappings []*models.LanguageMapping
+	Aliases          []*SettingsVMCombinedAlias
+	Labels           []*SettingsVMCombinedLabel
+	Projects         []string
+	UserFirstData    time.Time
+	SupportContact   string
+	InviteLink       string
 }
 
 type SettingsVMCombinedAlias struct {
@@ -27,10 +25,6 @@ type SettingsVMCombinedAlias struct {
 type SettingsVMCombinedLabel struct {
 	Key    string
 	Values []string
-}
-
-func (s *SettingsViewModel) SubscriptionsEnabled() bool {
-	return s.SubscriptionPrice != ""
 }
 
 func (s *SettingsViewModel) WithSuccess(m string) *SettingsViewModel {

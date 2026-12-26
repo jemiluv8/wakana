@@ -45,7 +45,7 @@ export function DashboardLayout({
     <SidebarProvider defaultOpen={defaultOpen}>
       <AppSidebar />
 
-      <SidebarInset className="shadow-lg border m-5">
+      <SidebarInset className="shadow-lg border m-5 min-w-0">
         <DashboardHeader pageTitle={pageTitle} />
 
         <main

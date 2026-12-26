@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
+  ChartNoAxesCombined,
   FolderGit2,
   Info,
   LayoutDashboardIcon,
@@ -66,6 +67,11 @@ export const MAIN_MENU_ITEMS = [
         title: "Projects",
         url: "/projects",
         icon: FolderGit2,
+      },
+      {
+        title: "Insights",
+        url: "/insights",
+        icon: ChartNoAxesCombined,
       },
     ],
   },

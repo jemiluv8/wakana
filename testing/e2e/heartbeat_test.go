@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/muety/wakapi/config"
 	compat "github.com/muety/wakapi/models/compat/wakatime/v1"
 	"github.com/stretchr/testify/require"
 )
@@ -31,7 +32,7 @@ func TestHeartbeatAPI(t *testing.T) {
 	day := time.Now().UTC().Truncate(24 * time.Hour).Add(-24 * time.Hour)
 	batches, origin := loadHeartbeatCapture(t, day)
 	// Exercise the server’s UTC policy on a host configured for another zone.
-	client, db, _ := startAPI(t, nil, "TZ=Europe/Amsterdam")
+	client, db, _ := startAPI(t, nil, "TZ=Europe/Amsterdam", "WAKAPI_DB_MAX_CONNECTIONS=1")
 
 	t.Run("replay captured batches", func(t *testing.T) {
 		id, key := registerHeartbeatUser(t, client, "heartbeat-replay@example.test")
@@ -86,6 +87,78 @@ func TestHeartbeatAPI(t *testing.T) {
 			total += len(entries)
 		}
 		require.Equal(t, 22, total)
+	})
+
+	t.Run("insights aggregate recorded line changes", func(t *testing.T) {
+		id, key := registerHeartbeatUser(t, client, "heartbeat-insights@example.test")
+		heartbeatRequest(t, client, http.MethodGet, "/api/v1/insights", "", "", http.StatusUnauthorized)
+
+		stamp := day.Add(12 * time.Hour)
+		// The captured count predates AI attribution and contributes only to human deletions.
+		recorded := heartbeatAt(batches[0][1], stamp)
+		var recordedHumanChanges int
+		require.NoError(t, json.Unmarshal(recorded["human_line_changes"], &recordedHumanChanges))
+		require.Negative(t, recordedHumanChanges)
+		heartbeatRequest(t, client, http.MethodPost, singleHeartbeatPath, key, authJSON(t, recorded), http.StatusCreated)
+
+		mixed := heartbeatAt(recorded, stamp.Add(time.Minute))
+		mixed["human_line_changes"] = json.RawMessage("3")
+		mixed["ai_line_changes"] = json.RawMessage("-1")
+		mixed["category"] = json.RawMessage(`"ai coding"`)
+		uncounted := heartbeatAt(recorded, stamp.Add(2*time.Minute))
+		delete(uncounted, "human_line_changes")
+		duplicate := heartbeatAt(uncounted, stamp.Add(2*time.Minute))
+		duplicate["ai_line_changes"] = json.RawMessage("5")
+		batch := authJSON(t, []heartbeatInput{recorded, mixed, uncounted, duplicate})
+		for range 2 {
+			heartbeatRequest(t, client, http.MethodPost, bulkHeartbeatPath, key, batch, http.StatusCreated)
+		}
+		heartbeatRequest(t, client, http.MethodPost, singleHeartbeatPath, key, authJSON(t, duplicate), http.StatusCreated)
+		entries := readHeartbeats(t, client, key, stamp.Format(time.DateOnly))
+		require.Len(t, entries, 3)
+		var withoutCounts *compat.HeartbeatEntry
+		for i := range entries {
+			if entries[i].Time.String() == strconv.FormatInt(stamp.Add(2*time.Minute).Unix(), 10) {
+				withoutCounts = &entries[i]
+				break
+			}
+		}
+		require.NotNil(t, withoutCounts)
+		require.Nil(t, withoutCounts.HumanLineChanges)
+		require.Nil(t, withoutCounts.AILineChanges)
+
+		insightsClient := &http.Client{Transport: client.Transport, Timeout: 25 * time.Second}
+		httpResponse, response := heartbeatRequest(t, insightsClient, http.MethodGet, "/api/v1/insights", key, "", http.StatusOK)
+		require.Equal(t, "no-store", httpResponse.Header.Get("Cache-Control"))
+		var insights struct {
+			Days []struct {
+				Date string `json:"date"`
+			} `json:"days"`
+			AIShare          float64                   `json:"ai_coding_percentage"`
+			DailyLineChanges map[string]map[string]int `json:"daily_line_changes"`
+		}
+		require.NoError(t, json.Unmarshal(response, &insights))
+		require.Len(t, insights.Days, 365)
+		require.Positive(t, insights.AIShare)
+		require.Equal(t, map[string]map[string]int{
+			stamp.Format(time.DateOnly): {
+				"ai_additions": 0, "ai_deletions": 1, "human_additions": 3, "human_deletions": -recordedHumanChanges,
+			},
+		}, insights.DailyLineChanges)
+
+		var cachedJSON string
+		err := db.QueryRow(context.Background(), `SELECT value FROM key_string_values WHERE key = $1`, config.KeyInsightsPrefix+id).Scan(&cachedJSON)
+		require.NoError(t, err)
+		var cached struct {
+			ExpiresAt time.Time       `json:"expires_at"`
+			Activity  json.RawMessage `json:"activity"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(cachedJSON), &cached))
+		now := time.Now().UTC()
+		require.WithinRange(t, cached.ExpiresAt, now, now.Add(7*24*time.Hour))
+		require.Equal(t, time.Sunday, cached.ExpiresAt.Weekday())
+		require.Equal(t, 0, cached.ExpiresAt.Hour())
+		require.JSONEq(t, string(response), string(cached.Activity))
 	})
 
 	t.Run("millisecond precision and equivalent retries", func(t *testing.T) {
@@ -359,4 +432,38 @@ func readHeartbeats(t *testing.T, client *http.Client, key, date string) []compa
 	require.Equal(t, date+"T00:00:00Z", result.Start)
 	require.Equal(t, date+"T23:59:59Z", result.End)
 	return result.Data
+}
+
+func TestHeartbeatLineChangesMigration(t *testing.T) {
+	app := prepareApp(t, nil)
+	app.run(t, "migrate")
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	db := app.connect(t)
+
+	_, err := db.Exec(ctx, `ALTER TABLE heartbeats DROP COLUMN human_line_changes, DROP COLUMN ai_line_changes`)
+	require.NoError(t, err)
+	_, err = db.Exec(ctx, `INSERT INTO users (id, email) VALUES ('existing', 'existing@example.test')`)
+	require.NoError(t, err)
+	_, err = db.Exec(ctx, `INSERT INTO heartbeats (user_id, entity, time, hash)
+		VALUES ('existing', 'existing.go', now(), 'existing-event')`)
+	require.NoError(t, err)
+
+	app.run(t, "migrate")
+
+	var entity string
+	var human, ai *int32
+	require.NoError(t, db.QueryRow(ctx, `SELECT entity, human_line_changes, ai_line_changes
+		FROM heartbeats WHERE hash = 'existing-event'`).Scan(&entity, &human, &ai))
+	require.Equal(t, "existing.go", entity)
+	require.Nil(t, human)
+	require.Nil(t, ai)
+
+	var attribution string
+	require.NoError(t, db.QueryRow(ctx, `
+		SELECT col_description(attrelid, attnum)
+		FROM pg_attribute
+		WHERE attrelid = 'heartbeats'::regclass AND attname = 'human_line_changes'
+	`).Scan(&attribution))
+	require.Contains(t, attribution, "before AI attribution")
 }

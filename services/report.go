@@ -8,7 +8,6 @@ import (
 	"github.com/duke-git/lancet/v2/datetime"
 	"github.com/duke-git/lancet/v2/slice"
 	"github.com/leandro-lugaresi/hub"
-	"github.com/muety/artifex/v2"
 	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/helpers"
 	"github.com/muety/wakapi/internal/mail"
@@ -26,8 +25,6 @@ type ReportService struct {
 	userService     IUserService
 	mailService     mail.IMailService
 	rand            *rand.Rand
-	queueDefault    *artifex.Dispatcher
-	queueWorkers    *artifex.Dispatcher
 	db              *gorm.DB
 }
 
@@ -91,8 +88,6 @@ func NewReportService(db *gorm.DB) *ReportService {
 		userService:     userService,
 		mailService:     mail.NewMailService(),
 		rand:            rand.New(rand.NewSource(time.Now().Unix())),
-		queueDefault:    config.GetDefaultQueue(),
-		queueWorkers:    config.GetQueue(config.QueueReports),
 		db:              db,
 	}
 

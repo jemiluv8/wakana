@@ -1,8 +1,8 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 
@@ -13,10 +13,10 @@ import (
 
 var regenCmd = &cobra.Command{
 	Use:   "regenerate-summaries",
-	Short: "regenerates summaries",
-	Long:  `regenerates summaries.`,
-	Run: func(cmd *cobra.Command, args []string) {
-		regenerateAllSummaries()
+	Short: "queues summary regeneration",
+	Long:  `queues summary regeneration.`,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		return regenerateAllSummaries(cmd.Context())
 	},
 }
 
@@ -26,21 +26,19 @@ func init() {
 	regenCmd.Flags().StringVar(&cfgFile, "config", conf.DefaultConfigPath, fmt.Sprintf("config file (default is %s)", conf.DefaultConfigPath))
 }
 
-func regenerateAllSummaries() {
+func regenerateAllSummaries(ctx context.Context) error {
 	config := conf.Load(cfgFile, "0.00.01")
 	db, sqlDB, err := utilities.InitDB(config)
 
 	if err != nil {
-		conf.Log().Fatal("could not connect to database", "error", err)
-		os.Exit(1)
-		return
+		return fmt.Errorf("could not connect to database: %w", err)
 	}
 
 	defer sqlDB.Close()
 
 	apiInstance := api.NewAPIv1(config, db)
 
-	fmt.Println("Regenerating all user summaries...")
+	fmt.Println("Queueing summary regeneration...")
 
-	apiInstance.RegenerateAllUserSummaries()
+	return apiInstance.RegenerateAllUserSummaries(ctx)
 }

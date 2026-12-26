@@ -31,19 +31,21 @@ type HeartbeatResponseData struct {
 // that is actually required for the import
 
 type HeartbeatEntry struct {
-	Id            string      `json:"id"`
-	Branch        string      `json:"branch"`
-	Category      string      `json:"category"`
-	Entity        string      `json:"entity"`
-	IsWrite       bool        `json:"is_write"`
-	Language      string      `json:"language"`
-	Project       string      `json:"project"`
-	Time          json.Number `json:"time"`
-	Type          string      `json:"type"`
-	UserId        string      `json:"user_id"`
-	MachineNameId string      `json:"machine_name_id"`
-	UserAgentId   string      `json:"user_agent_id"`
-	CreatedAt     time.Time   `json:"created_at"`
+	Id               string      `json:"id"`
+	Branch           string      `json:"branch"`
+	Category         string      `json:"category"`
+	Entity           string      `json:"entity"`
+	IsWrite          bool        `json:"is_write"`
+	HumanLineChanges *int32      `json:"human_line_changes,omitempty"`
+	AILineChanges    *int32      `json:"ai_line_changes,omitempty"`
+	Language         string      `json:"language"`
+	Project          string      `json:"project"`
+	Time             json.Number `json:"time"`
+	Type             string      `json:"type"`
+	UserId           string      `json:"user_id"`
+	MachineNameId    string      `json:"machine_name_id"`
+	UserAgentId      string      `json:"user_agent_id"`
+	CreatedAt        time.Time   `json:"created_at"`
 }
 
 func HeartbeatsToCompat(entries []*models.Heartbeat) []*HeartbeatEntry {
@@ -51,19 +53,21 @@ func HeartbeatsToCompat(entries []*models.Heartbeat) []*HeartbeatEntry {
 	for i := 0; i < len(entries); i++ {
 		entry := entries[i]
 		out[i] = &HeartbeatEntry{
-			Id:            strconv.FormatUint(entry.ID, 10),
-			Branch:        entry.Branch,
-			Category:      entry.ActivityCategory(),
-			Entity:        entry.Entity,
-			IsWrite:       entry.IsWrite,
-			Language:      entry.Language,
-			Project:       entry.Project,
-			Time:          json.Number(strconv.FormatInt(entry.Time.Unix(), 10)),
-			Type:          entry.Type,
-			UserId:        entry.UserID,
-			MachineNameId: entry.Machine,
-			UserAgentId:   entry.UserAgent,
-			CreatedAt:     entry.CreatedAt,
+			Id:               strconv.FormatUint(entry.ID, 10),
+			Branch:           entry.Branch,
+			Category:         entry.ActivityCategory(),
+			Entity:           entry.Entity,
+			IsWrite:          entry.IsWrite,
+			HumanLineChanges: entry.HumanLineChanges,
+			AILineChanges:    entry.AILineChanges,
+			Language:         entry.Language,
+			Project:          entry.Project,
+			Time:             json.Number(strconv.FormatInt(entry.Time.Unix(), 10)),
+			Type:             entry.Type,
+			UserId:           entry.UserID,
+			MachineNameId:    entry.Machine,
+			UserAgentId:      entry.UserAgent,
+			CreatedAt:        entry.CreatedAt,
 		}
 	}
 	return out

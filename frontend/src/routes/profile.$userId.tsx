@@ -1,6 +1,10 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import {
+  ActivityTimeline,
+  type ActivityDay,
+} from "~/components/charts/activity-timeline";
 import { DashboardLayout } from "~/components/layouts/dashboard-layout";
 import { MainLayout } from "~/components/layouts/main-layout";
 import { Badge } from "~/components/ui/badge";
@@ -73,7 +77,7 @@ type PublicProfile = {
   email?: string;
   hireable: boolean;
   activity: {
-    days: { date: string; seconds: number }[];
+    days: ActivityDay[];
     breakdowns: Partial<Record<BreakdownKey, ActivityItem[]>>;
     ai_coding_percentage: number | null;
   };
@@ -84,7 +88,7 @@ export const Route = createFileRoute("/profile/$userId")({
     try {
       return await apiFetch<PublicProfile>(
         `/v1/public/profiles/${encodeURIComponent(params.userId)}`,
-        { signal: abortController.signal, cache: "no-store" }
+        { signal: abortController.signal, cache: "no-store" },
       );
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) throw notFound();
@@ -167,9 +171,6 @@ function ProfileActivity({ profile }: { profile: PublicProfile }) {
   const peak = Math.max(0, ...days.map(({ seconds }) => seconds));
   const first = days.at(0);
   const last = days.at(-1);
-  const firstWeekday = first
-    ? (new Date(`${first.date}T00:00:00Z`).getUTCDay() + 6) % 7
-    : 0;
   const socialLinks = [
     ["GitHub", "https://github.com/", profile.github_handle],
     ["X", "https://x.com/", profile.twitter_handle],
@@ -208,7 +209,7 @@ function ProfileActivity({ profile }: { profile: PublicProfile }) {
                 >
                   {label}
                 </a>
-              ) : null
+              ) : null,
             )}
             {profile.email && (
               <a
@@ -254,40 +255,11 @@ function ProfileActivity({ profile }: { profile: PublicProfile }) {
               </div>
             ))}
           </dl>
-          {activeDays === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No coding activity in this period.
-            </p>
-          ) : (
-            <div className="overflow-x-auto pb-2">
-              <ul
-                aria-label="Daily coding time"
-                className="grid w-max auto-cols-[0.9rem] grid-flow-col grid-rows-7 gap-1"
-              >
-                {Array.from({ length: firstWeekday }, (_, index) => (
-                  <li key={index} aria-hidden="true" />
-                ))}
-                {days.map(({ date, seconds }) => {
-                  const label = `${formatDayLabel(date)}, ${formatDayDuration(seconds)}`;
-                  return (
-                    <li
-                      key={date}
-                      title={label}
-                      aria-label={label}
-                      className="size-[0.9rem] rounded-sm bg-muted"
-                    >
-                      {seconds > 0 && (
-                        <div
-                          className="size-full rounded-sm bg-primary"
-                          style={{ opacity: 0.25 + (0.75 * seconds) / peak }}
-                        />
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
+          <ActivityTimeline
+            days={days.map(({ date, seconds }) => ({ date, value: seconds }))}
+            label="Daily coding time"
+            emptyMessage="No coding activity in this period."
+          />
         </CardContent>
       </Card>
 
@@ -312,7 +284,7 @@ function ProfileActivity({ profile }: { profile: PublicProfile }) {
                             ? name === "ai coding"
                               ? "AI Coding"
                               : name.replace(/\b\w/g, (letter) =>
-                                  letter.toUpperCase()
+                                  letter.toUpperCase(),
                                 )
                             : name}
                         </span>

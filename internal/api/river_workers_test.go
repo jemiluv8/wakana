@@ -3,12 +3,14 @@ package api
 import (
 	"context"
 	"errors"
+	"io"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
 	datastructure "github.com/duke-git/lancet/v2/datastructure/set"
 	"github.com/muety/wakapi/config"
-	"github.com/muety/wakapi/mocks"
 	"github.com/muety/wakapi/models"
 	"github.com/muety/wakapi/services"
 	"github.com/riverqueue/river"
@@ -31,17 +33,12 @@ func (s leaderboardWorkerService) GenerateWeeklyLeaderboards() error { return s.
 
 type aggregationWorkerService func(datastructure.Set[string]) error
 
-func (s aggregationWorkerService) AggregateSummaries(users datastructure.Set[string]) error {
+func (s aggregationWorkerService) AggregateSummaries(_ context.Context, users datastructure.Set[string]) error {
 	return s(users)
 }
 
 type housekeepingWorkerService struct {
-	cleanData     func(*models.User, time.Time) error
 	cleanInactive func(time.Time) error
-}
-
-func (s housekeepingWorkerService) CleanUserDataBefore(user *models.User, cutoff time.Time) error {
-	return s.cleanData(user, cutoff)
 }
 
 func (s housekeepingWorkerService) CleanInactiveUsers(cutoff time.Time) error {
@@ -89,55 +86,6 @@ func TestRiverWorkersDelegation(t *testing.T) {
 	}
 }
 
-func TestRiverDataCleanupWorker(t *testing.T) {
-	previous := config.Get()
-	cfg := config.Empty()
-	config.Set(cfg)
-	t.Cleanup(func() { config.Set(previous) })
-
-	subscribedUntil := models.CustomTime(time.Now().AddDate(0, 2, 0))
-	paid := &models.User{ID: "paid", SubscribedUntil: &subscribedUntil}
-	free := &models.User{ID: "free"}
-	otherFree := &models.User{ID: "other-free"}
-	ctx := context.Background()
-	job := &river.Job[HousekeepingDataCleanupArgs]{}
-	users := new(mocks.UserServiceMock)
-	api := &APIv1{services: &services.ServicesMock{
-		UsersFunc: func() services.IUserService { return users },
-	}}
-
-	t.Run("returns user list errors", func(t *testing.T) {
-		failure := errors.New("user query failed")
-		users.On("GetAll").Return([]*models.User(nil), failure).Once()
-		require.ErrorIs(t, api.housekeepingDataCleanupWorker(ctx, job), failure)
-	})
-
-	t.Run("skips cleanup when there is no retention limit", func(t *testing.T) {
-		users.On("GetAll").Return([]*models.User{free}, nil).Once()
-		require.NoError(t, api.housekeepingDataCleanupWorker(ctx, job))
-	})
-
-	t.Run("skips subscribed users and continues after a cleanup failure", func(t *testing.T) {
-		cfg.App.DataRetentionMonths = 3
-		cfg.Subscriptions.Enabled = true
-		users.On("GetAll").Return([]*models.User{paid, free, otherFree}, nil).Once()
-		var cleaned []string
-		api.services.(*services.ServicesMock).HouseKeepingFunc = func() services.IHousekeepingService {
-			return housekeepingWorkerService{cleanData: func(user *models.User, cutoff time.Time) error {
-				require.WithinDuration(t, time.Now().AddDate(0, -3, 0), cutoff, time.Second)
-				cleaned = append(cleaned, user.ID)
-				if user == free {
-					return errors.New("could not clean first user")
-				}
-				return nil
-			}}
-		}
-		require.NoError(t, api.housekeepingDataCleanupWorker(ctx, job))
-		require.Equal(t, []string{"free", "other-free"}, cleaned)
-	})
-	users.AssertExpectations(t)
-}
-
 func TestRiverInactiveUsersWorker(t *testing.T) {
 	cfg := config.Empty()
 	api := &APIv1{config: cfg}
@@ -171,9 +119,77 @@ func TestRiverJobKinds(t *testing.T) {
 		"weekly_reports":              WeeklyReportArgs{},
 		"leaderboard_generation":      LeaderboardArgs{},
 		"aggregation":                 AggregationArgs{},
-		"housekeeping_data_cleanup":   HousekeepingDataCleanupArgs{},
+		"regenerate_summaries":        RegenerateSummaryArgs{},
+		"count_total_time":            CountTotalTimeArgs{},
+		"compute_oldest_heartbeats":   ComputeOldestHeartbeatsArgs{},
+		"wakatime_import":             WakatimeImportArgs{},
 		"housekeeping_inactive_users": HousekeepingInactiveUsersArgs{},
+		"refresh_insights":            RefreshInsightsArgs{},
 	} {
 		require.Equal(t, want, args.Kind())
 	}
+}
+
+type importWorkerTransport func(*http.Request) (*http.Response, error)
+
+func (f importWorkerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+type importWorkerUser struct {
+	services.IUserService
+	user *models.User
+}
+
+func (s importWorkerUser) GetUserById(string) (*models.User, error) { return s.user, nil }
+
+type importWorkerHeartbeats struct {
+	services.IHeartbeatService
+	insert func([]*models.Heartbeat) error
+}
+
+func (s importWorkerHeartbeats) InsertBatch(batch []*models.Heartbeat) error {
+	return s.insert(batch)
+}
+
+func TestRiverWakatimeImportPersistsHeartbeats(t *testing.T) {
+	previousConfig := config.Get()
+	config.Set(config.Empty())
+	t.Cleanup(func() { config.Set(previousConfig) })
+	previousTransport := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = previousTransport })
+	http.DefaultTransport = importWorkerTransport(func(req *http.Request) (*http.Response, error) {
+		var body string
+		switch req.URL.Path {
+		case config.WakatimeApiAllTimeUrl:
+			body = `{"data":{"range":{"start_date":"2024-10-02","end_date":"2024-10-02"}}}`
+		case config.WakatimeApiHeartbeatsUrl:
+			body = `{"data":[{"time":1727863200,"entity":"inside.go","type":"file","human_line_changes":4}]}`
+		default:
+			body = `{"data":[],"total_pages":1}`
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	user := &models.User{ID: "fixture-user", WakatimeApiUrl: "https://fixture.example", WakatimeApiKey: "fixture"}
+	var saved []*models.Heartbeat
+	api := &APIv1{services: &services.ServicesMock{
+		UsersFunc: func() services.IUserService { return importWorkerUser{user: user} },
+		HeartbeatFunc: func() services.IHeartbeatService {
+			return importWorkerHeartbeats{insert: func(items []*models.Heartbeat) error {
+				saved = append(saved, items...)
+				return nil
+			}}
+		},
+	}}
+	start := time.Unix(1727863200, 0)
+	job := &river.Job[WakatimeImportArgs]{
+		Args: WakatimeImportArgs{UserID: user.ID, From: start, To: start.Add(time.Minute), ForceLegacy: true},
+	}
+	require.NoError(t, api.wakatimeImportWorker(context.Background(), job))
+	require.Len(t, saved, 1)
+	require.Equal(t, user.ID, saved[0].UserID)
+	require.Equal(t, "inside.go", saved[0].Entity)
+	require.NotNil(t, saved[0].HumanLineChanges)
+	require.EqualValues(t, 4, *saved[0].HumanLineChanges)
+	require.Nil(t, saved[0].AILineChanges)
 }

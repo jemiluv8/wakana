@@ -1,17 +1,16 @@
 package api
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
-	"sync"
 
-	datastructure "github.com/duke-git/lancet/v2/datastructure/set"
-	"github.com/duke-git/lancet/v2/slice"
 	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/helpers"
+	"github.com/muety/wakapi/internal/jobs"
 	"github.com/muety/wakapi/middlewares"
 	"github.com/muety/wakapi/models"
 	"github.com/muety/wakapi/utils"
@@ -190,61 +189,37 @@ func (a *APIv1) validateWakatimeKey(apiKey string, baseUrl string) bool {
 func (a *APIv1) RegenerateSummaries(w http.ResponseWriter, r *http.Request) {
 	user := middlewares.GetPrincipal(r)
 
-	go func(user *models.User, r *http.Request) {
-		if err := a.regenerateSummaries(user); err != nil {
-			config.Log().Request(r).Error("failed to regenerate summaries for user", "userID", user.ID, "error", err)
-		}
-	}(user, r)
-
-	message := "summaries are being regenerated - this may take a up to a couple of minutes, please come back later"
-
-	helpers.RespondJSON(w, r, http.StatusAccepted, map[string]string{"message": message})
-}
-
-func (a *APIv1) regenerateSummaries(user *models.User) error {
-	slog.Info("clearing summaries and durations for user", "userID", user.ID)
-
-	if err := a.services.Summary().DeleteByUser(user.ID); err != nil {
-		config.Log().Error("failed to clear summaries", "error", err)
-		return err
-	}
-
-	if err := a.services.Aggregation().AggregateSummaries(datastructure.New(user.ID)); err != nil { // involves regenerating durations as well
-		config.Log().Error("failed to regenerate summaries", "error", err)
-		return err
-	}
-
-	return nil
-}
-
-func (a *APIv1) RegenerateAllUserSummaries() {
-	users, err := a.services.Users().GetAll()
-	if err != nil {
-		config.Log().Error("failed to get users for report generation", "error", err)
+	if err := a.enqueueSummaryRegeneration(r.Context(), user.ID); err != nil {
+		config.Log().Request(r).Error("failed to queue summary regeneration", "userID", user.ID, "error", err)
+		helpers.RespondJSON(w, r, http.StatusInternalServerError, map[string]string{"error": "Could not queue summary regeneration"})
 		return
 	}
 
-	// filter users who have their email set
-	users = slice.Filter(users, func(i int, u *models.User) bool {
-		return u.Email != ""
-	})
+	message := "Summary regeneration has been queued. Check back in a few minutes."
+	helpers.RespondJSON(w, r, http.StatusAccepted, map[string]string{"message": message})
+}
 
-	// schedule jobs, throttled by one job per x seconds
-	slog.Info("regenerating summaries", "userCount", len(users))
+func (a *APIv1) enqueueSummaryRegeneration(ctx context.Context, userID string) error {
+	opts := jobs.UniqueActive(true)
+	opts.Queue = jobs.AggregationQueue
+	_, err := a.river.Insert(ctx, RegenerateSummaryArgs{UserID: userID}, opts)
+	return err
+}
 
-	var wg sync.WaitGroup
-	for _, u := range users {
-		wg.Add(1)
-		go func(user *models.User) {
-			defer wg.Done()
-			if err := a.regenerateSummaries(user); err != nil {
-				config.Log().Error("failed to regenerate summaries for user", "userID", user.ID, "error", err)
-			} else {
-				slog.Info("successfully regenerated summaries for user", "userID", user.ID)
-			}
-		}(u)
+func (a *APIv1) RegenerateAllUserSummaries(ctx context.Context) error {
+	users, err := a.services.Users().GetAll()
+	if err != nil {
+		return fmt.Errorf("get users for summary regeneration: %w", err)
 	}
 
-	wg.Wait()
-	slog.Info("completed regenerating summaries for all users")
+	var enqueueErr error
+	for _, user := range users {
+		if user.Email == "" {
+			continue
+		}
+		if err := a.enqueueSummaryRegeneration(ctx, user.ID); err != nil {
+			enqueueErr = errors.Join(enqueueErr, fmt.Errorf("queue summary regeneration for %s: %w", user.ID, err))
+		}
+	}
+	return enqueueErr
 }

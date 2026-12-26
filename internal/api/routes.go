@@ -124,6 +124,7 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 			r.Use(middlewares.NewAuthenticateMiddleware(api.services.Users()).Handler)
 			r.Post("/settings", api.UpdateWakatimeSettings)
 			r.Get("/profile", api.GetProfile)
+			r.Get("/insights", api.GetInsights)
 			r.Put("/profile", api.SaveProfile)
 			r.Get("/summary", api.GetSummary)
 

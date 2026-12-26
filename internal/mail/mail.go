@@ -20,13 +20,11 @@ const (
 	tplNameWakatimeFailureNotification = "wakatime_connection_failure"
 	tplNameReport                      = "report"
 	tplOtp                             = "otp"
-	tplNameSubscriptionNotification    = "subscription_expiring"
 	subjectPasswordReset               = "Wakana - Password Reset"
 	subjectWakanaOtp                   = "Wakana - OTP"
 	subjectImportNotification          = "Wakana - Data Import Finished"
 	subjectWakatimeFailureNotification = "Wakana - WakaTime Connection Failure"
 	subjectReport                      = "Wakana - Report from %s"
-	subjectSubscriptionNotification    = "Wakana - Subscription expiring / expired"
 )
 
 //go:embed templates/*.html
@@ -37,7 +35,6 @@ type IMailService interface {
 	SendWakatimeFailureNotification(*models.User, int) error
 	SendImportNotification(*models.User, time.Duration, int) error
 	SendReport(*models.User, *models.Report) error
-	SendSubscriptionNotification(*models.User, bool) error
 	SendLoginOtp(string, string, time.Time) error
 }
 
@@ -156,24 +153,6 @@ func (m *MailService) SendReport(recipient *models.User, report *models.Report) 
 	return m.sendingService.Send(mail)
 }
 
-func (m *MailService) SendSubscriptionNotification(recipient *models.User, hasExpired bool) error {
-	tpl, err := m.getSubscriptionNotificationTemplate(SubscriptionNotificationTplData{
-		PublicUrl:           m.config.Server.PublicUrl,
-		DataRetentionMonths: m.config.App.DataRetentionMonths,
-		HasExpired:          hasExpired,
-	})
-	if err != nil {
-		return err
-	}
-	mail := &models.Mail{
-		From:    models.MailAddress(m.config.Mail.Sender),
-		To:      models.MailAddresses([]models.MailAddress{models.MailAddress(recipient.Email)}),
-		Subject: subjectSubscriptionNotification,
-	}
-	mail.WithHTML(tpl.String())
-	return m.sendingService.Send(mail)
-}
-
 func (m *MailService) getPasswordResetTemplate(data PasswordResetTplData) (*bytes.Buffer, error) {
 	var rendered bytes.Buffer
 	if err := m.templates[m.fmtName(tplNamePasswordReset)].Execute(&rendered, data); err != nil {
@@ -209,14 +188,6 @@ func (m *MailService) getImportNotificationTemplate(data ImportNotificationTplDa
 func (m *MailService) getReportTemplate(data ReportTplData) (*bytes.Buffer, error) {
 	var rendered bytes.Buffer
 	if err := m.templates[m.fmtName(tplNameReport)].Execute(&rendered, data); err != nil {
-		return nil, err
-	}
-	return &rendered, nil
-}
-
-func (m *MailService) getSubscriptionNotificationTemplate(data SubscriptionNotificationTplData) (*bytes.Buffer, error) {
-	var rendered bytes.Buffer
-	if err := m.templates[m.fmtName(tplNameSubscriptionNotification)].Execute(&rendered, data); err != nil {
 		return nil, err
 	}
 	return &rendered, nil

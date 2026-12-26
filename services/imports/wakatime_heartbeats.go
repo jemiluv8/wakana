@@ -1,30 +1,27 @@
 package imports
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/alitto/pond"
 	"github.com/duke-git/lancet/v2/datetime"
-	"github.com/muety/artifex/v2"
 	"github.com/muety/wakapi/utils"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/models"
 	wakatime "github.com/muety/wakapi/models/compat/wakatime/v1"
-	"go.uber.org/atomic"
-	"log/slog"
 )
 
 const OriginWakatime = "wakatime"
+
+// Keep a delay between requests to the WakaTime heartbeats API.
 const (
-	// wakatime api permits a max. rate of 10 req / sec
-	// https://github.com/wakatime/wakatime/issues/261
-	// with 5 workers, each sleeping slightly over 1/2 sec after every req., we should stay well below that limit
 	maxWorkers    = 5
 	throttleDelay = 550 * time.Millisecond
 )
@@ -32,102 +29,81 @@ const (
 type WakatimeHeartbeatsImporter struct {
 	apiKey     string
 	httpClient *http.Client
-	queue      *artifex.Dispatcher
 }
 
 func NewWakatimeHeartbeatImporter(apiKey string) *WakatimeHeartbeatsImporter {
 	return &WakatimeHeartbeatsImporter{
 		apiKey:     apiKey,
 		httpClient: &http.Client{Timeout: 10 * time.Second},
-		queue:      config.GetQueue(config.QueueImports),
 	}
 }
 
 func (w *WakatimeHeartbeatsImporter) Import(user *models.User, minFrom time.Time, maxTo time.Time) (<-chan *models.Heartbeat, error) {
-	out := make(chan *models.Heartbeat)
+	return streamHeartbeats(user.ID, func(emit heartbeatSink) error {
+		return w.importInto(context.Background(), user, minFrom, maxTo, emit)
+	}), nil
+}
 
-	process := func(user *models.User, minFrom time.Time, maxTo time.Time, out chan *models.Heartbeat) {
-		slog.Info("running wakatime import for user", "userID", user.ID)
+func (w *WakatimeHeartbeatsImporter) importInto(ctx context.Context, user *models.User, minFrom, maxTo time.Time, emit heartbeatSink) error {
+	baseURL := user.WakaTimeURL(config.WakatimeApiUrl)
+	start, end, err := w.fetchRange(ctx, baseURL)
+	if err != nil {
+		return err
+	}
+	if start.Before(minFrom) {
+		start = minFrom
+	}
+	if end.After(maxTo) {
+		end = maxTo
+	}
 
-		baseUrl := user.WakaTimeURL(config.WakatimeApiUrl)
+	userAgents, err := fetchUserAgents(ctx, baseURL, w.apiKey)
+	if err != nil && strings.Contains(baseURL, "wakatime.com") {
+		return err
+	}
+	machines, err := fetchMachineNames(ctx, baseURL, w.apiKey)
+	if err != nil && strings.Contains(baseURL, "wakatime.com") {
+		return err
+	}
 
-		startDate, endDate, err := w.fetchRange(baseUrl)
-		if err != nil {
-			config.Log().Error("failed to fetch date range while importing wakatime heartbeats", "userID", user.ID, "error", err)
-			return
+	days := generateDays(start, end)
+	var fetchErr error
+	for first := 0; first < len(days); first += maxWorkers {
+		if first > 0 {
+			if err := waitForImport(ctx, throttleDelay); err != nil {
+				return err
+			}
 		}
 
-		if startDate.Before(minFrom) {
-			startDate = minFrom
-		}
-		if endDate.After(maxTo) {
-			endDate = maxTo
-		}
-
-		userAgents := map[string]*wakatime.UserAgentEntry{}
-		if data, err := fetchUserAgents(baseUrl, w.apiKey); err == nil {
-			userAgents = data
-		} else if strings.Contains(baseUrl, "wakatime.com") {
-			// when importing from wakatime, resolving user agents is mandatorily required
-			config.Log().Error("failed to fetch user agents while importing wakatime heartbeats", "userID", user.ID, "error", err)
-			return
-		}
-
-		machinesNames := map[string]*wakatime.MachineEntry{}
-		if data, err := fetchMachineNames(baseUrl, w.apiKey); err == nil {
-			machinesNames = data
-		} else if strings.Contains(baseUrl, "wakatime.com") {
-			// when importing from wakatime, resolving machine names is mandatorily required
-			config.Log().Error("failed to fetch machine names while importing wakatime heartbeats", "userID", user.ID, "error", err)
-			return
-		}
-
-		days := generateDays(startDate, endDate)
-
-		c := atomic.NewUint32(uint32(len(days)))
-		wp := pond.New(maxWorkers, 0)
-
-		for _, d := range days {
-			d := d // https://github.com/golang/go/wiki/CommonMistakes#using-reference-to-loop-iterator-variable
-
-			wp.Submit(func() {
-				defer time.Sleep(throttleDelay)
-
-				d := d.Format(config.SimpleDateFormat)
-				heartbeats, err := w.fetchHeartbeats(d, baseUrl)
+		end := min(first+maxWorkers, len(days))
+		results := make([][]*wakatime.HeartbeatEntry, end-first)
+		failures := make([]error, end-first)
+		var pending sync.WaitGroup
+		for i, day := range days[first:end] {
+			pending.Add(1)
+			go func() {
+				defer pending.Done()
+				date := day.Format(config.SimpleDateFormat)
+				entries, err := w.fetchHeartbeats(ctx, date, baseURL)
 				if err != nil {
-					config.Log().Error("failed to fetch heartbeats for day and user", "day", d, "userID", user.ID, "error", err)
+					failures[i] = fmt.Errorf("fetch heartbeats for %s: %w", date, err)
 				}
-
-				for _, h := range heartbeats {
-					hb := mapHeartbeat(h, userAgents, machinesNames, user)
-					if hb == nil || hb.Time.Before(minFrom) || hb.Time.After(maxTo) {
-						continue
-					}
-					out <- hb
-				}
-
-				if c.Dec() == 0 {
-					close(out)
-				}
-			})
+				results[i] = entries
+			}()
+		}
+		pending.Wait()
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 
-		wp.StopAndWait()
+		for i, entries := range results {
+			fetchErr = errors.Join(fetchErr, failures[i])
+			if err := emitHeartbeats(entries, userAgents, machines, user, minFrom, maxTo, emit); err != nil {
+				return err
+			}
+		}
 	}
-
-	if minDataAge := user.MinDataAge(); minFrom.Before(minDataAge) {
-		slog.Info("wakatime data import for user capped", "userID", user.ID, "cappedTo", fmt.Sprintf("[%v, %v]", minDataAge, maxTo))
-	}
-
-	slog.Info("scheduling wakatime import for user", "userID", user.ID, "interval", fmt.Sprintf("[%v, %v]", minFrom, maxTo))
-	if err := w.queue.Dispatch(func() {
-		process(user, minFrom, maxTo, out)
-	}); err != nil {
-		config.Log().Error("failed to dispatch wakatime import job for user", "userID", user.ID, "error", err)
-	}
-
-	return out, nil
+	return fetchErr
 }
 
 func (w *WakatimeHeartbeatsImporter) ImportAll(user *models.User) (<-chan *models.Heartbeat, error) {
@@ -136,8 +112,8 @@ func (w *WakatimeHeartbeatsImporter) ImportAll(user *models.User) (<-chan *model
 
 // https://wakatime.com/api/v1/users/current/heartbeats?date=2021-02-05
 // https://pastr.de/p/b5p4od5s8w0pfntmwoi117jy
-func (w *WakatimeHeartbeatsImporter) fetchHeartbeats(day string, baseUrl string) ([]*wakatime.HeartbeatEntry, error) {
-	req, err := http.NewRequest(http.MethodGet, baseUrl+config.WakatimeApiHeartbeatsUrl, nil)
+func (w *WakatimeHeartbeatsImporter) fetchHeartbeats(ctx context.Context, day string, baseUrl string) ([]*wakatime.HeartbeatEntry, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseUrl+config.WakatimeApiHeartbeatsUrl, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -151,12 +127,13 @@ func (w *WakatimeHeartbeatsImporter) fetchHeartbeats(day string, baseUrl string)
 	res, err := w.httpClient.Do(w.withHeaders(req))
 	if err != nil {
 		return empty, err
-	} else if res.StatusCode == 402 {
-		return empty, nil // date outside free plan range -> return empty data, but do not throw error
-	} else if res.StatusCode >= 400 {
-		return empty, errors.New(fmt.Sprintf("got status %d from wakatime api", res.StatusCode))
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusPaymentRequired {
+		return empty, nil // date outside free plan range -> return empty data, but do not throw error
+	} else if res.StatusCode >= 400 {
+		return empty, fmt.Errorf("got status %d from wakatime api", res.StatusCode)
+	}
 
 	var heartbeatsData wakatime.HeartbeatsViewModel
 	if err := json.NewDecoder(res.Body).Decode(&heartbeatsData); err != nil {
@@ -168,10 +145,10 @@ func (w *WakatimeHeartbeatsImporter) fetchHeartbeats(day string, baseUrl string)
 
 // https://wakatime.com/api/v1/users/current/all_time_since_today
 // https://pastr.de/p/w8xb4biv575pu32pox7jj2gr
-func (w *WakatimeHeartbeatsImporter) fetchRange(baseUrl string) (time.Time, time.Time, error) {
+func (w *WakatimeHeartbeatsImporter) fetchRange(ctx context.Context, baseUrl string) (time.Time, time.Time, error) {
 	notime := config.BeginningOfWakatime()
 
-	req, err := http.NewRequest(http.MethodGet, baseUrl+config.WakatimeApiAllTimeUrl, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseUrl+config.WakatimeApiAllTimeUrl, nil)
 	if err != nil {
 		return notime, notime, err
 	}
@@ -179,6 +156,11 @@ func (w *WakatimeHeartbeatsImporter) fetchRange(baseUrl string) (time.Time, time
 	res, err := w.httpClient.Do(w.withHeaders(req))
 	if err != nil {
 		return notime, notime, err
+	}
+
+	defer res.Body.Close()
+	if res.StatusCode >= 400 {
+		return notime, notime, fmt.Errorf("got status %d from wakatime api", res.StatusCode)
 	}
 
 	// see https://github.com/muety/wakapi/issues/370

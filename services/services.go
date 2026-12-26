@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"time"
 
 	datastructure "github.com/duke-git/lancet/v2/datastructure/set"
@@ -11,12 +12,12 @@ import (
 )
 
 type IAggregationService interface {
-	AggregateSummaries(set datastructure.Set[string]) error
+	AggregateSummaries(context.Context, datastructure.Set[string]) error
 }
 
 type IMiscService interface {
-	Schedule()
-	CountTotalTime()
+	CountTotalTime(context.Context) error
+	ComputeOldestHeartbeats(context.Context) error
 }
 
 type IAliasService interface {
@@ -115,7 +116,6 @@ type IReportService interface {
 }
 
 type IHousekeepingService interface {
-	CleanUserDataBefore(*models.User, time.Time) error
 	CleanInactiveUsers(time.Time) error
 }
 

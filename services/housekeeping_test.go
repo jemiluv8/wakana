@@ -12,10 +12,8 @@ import (
 
 type HousekeepingServiceTestSuite struct {
 	suite.Suite
-	TestUsers        []*models.User
-	UserService      *mocks.UserServiceMock
-	HeartbeatService *mocks.HeartbeatServiceMock
-	SummaryService   *mocks.SummaryServiceMock
+	TestUsers   []*models.User
+	UserService *mocks.UserServiceMock
 }
 
 func (suite *HousekeepingServiceTestSuite) SetupSuite() {
@@ -28,8 +26,6 @@ func (suite *HousekeepingServiceTestSuite) SetupSuite() {
 
 func (suite *HousekeepingServiceTestSuite) BeforeTest(suiteName, testName string) {
 	suite.UserService = new(mocks.UserServiceMock)
-	suite.HeartbeatService = new(mocks.HeartbeatServiceMock)
-	suite.SummaryService = new(mocks.SummaryServiceMock)
 }
 
 func TestHouseKeepingServiceTestSuite(t *testing.T) {
@@ -37,7 +33,7 @@ func TestHouseKeepingServiceTestSuite(t *testing.T) {
 }
 
 func (suite *HousekeepingServiceTestSuite) TestHousekeepingService_CleanInactiveUsers() {
-	sut := NewTestHousekeepingService(suite.UserService, suite.HeartbeatService, suite.SummaryService)
+	sut := &HousekeepingService{userSrvc: suite.UserService}
 
 	suite.UserService.On("GetAll").Return(suite.TestUsers, nil)
 	suite.UserService.On("Delete", suite.TestUsers[0]).Return(nil)

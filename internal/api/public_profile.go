@@ -99,8 +99,19 @@ func (a *APIv1) getPublicProfileActivity(ctx context.Context, user *models.User,
 	}
 
 	to := a.Now().In(timezone)
-	today := time.Date(to.Year(), to.Month(), to.Day(), 0, 0, 0, 0, timezone)
-	from := today.AddDate(0, 0, 1-days)
+	activity, err := a.generateActivity(ctx, user, activityStart(to, days), to, nil)
+	if err == nil {
+		a.cache.Set(cacheKey, activity, publicProfileActivityTTL)
+	}
+	return activity, err
+}
+
+func activityStart(to time.Time, days int) time.Time {
+	today := time.Date(to.Year(), to.Month(), to.Day(), 0, 0, 0, 0, to.Location())
+	return today.AddDate(0, 0, 1-days)
+}
+
+func (a *APIv1) generateActivity(ctx context.Context, user *models.User, from, to time.Time, dailyCategories map[string]map[string]float64) (publicProfileActivity, error) {
 	activity := publicProfileActivity{
 		Days:       make([]publicActivityDay, 0),
 		Breakdowns: make(map[string][]publicActivityItem),
@@ -123,12 +134,17 @@ func (a *APIv1) getPublicProfileActivity(ctx context.Context, user *models.User,
 		if err != nil {
 			return activity, err
 		}
-		activity.Days = append(activity.Days, publicActivityDay{
-			Date: interval.Start.Format(time.DateOnly), Seconds: summary.TotalTime().Seconds(),
-		})
+		date := interval.Start.Format(time.DateOnly)
+		activity.Days = append(activity.Days, publicActivityDay{Date: date, Seconds: summary.TotalTime().Seconds()})
+		if dailyCategories != nil {
+			dailyCategories[date] = make(map[string]float64, len(summary.Categories))
+		}
 		for _, item := range summary.Categories {
 			category := strings.ReplaceAll(strings.ToLower(item.Key), "_", " ")
 			totals["categories"][category] += float64(item.Total)
+			if dailyCategories != nil {
+				dailyCategories[date][category] += float64(item.Total)
+			}
 		}
 		for key, items := range map[string]models.SummaryItems{
 			"languages":         summary.Languages,
@@ -140,6 +156,9 @@ func (a *APIv1) getPublicProfileActivity(ctx context.Context, user *models.User,
 				totals[key][item.Key] += float64(item.Total)
 			}
 		}
+	}
+	if today := to.Format(time.DateOnly); len(activity.Days) == 0 || activity.Days[len(activity.Days)-1].Date != today {
+		activity.Days = append(activity.Days, publicActivityDay{Date: today})
 	}
 	for key, group := range totals {
 		items := make([]publicActivityItem, 0, len(group))
@@ -166,6 +185,5 @@ func (a *APIv1) getPublicProfileActivity(ctx context.Context, user *models.User,
 		activity.AICodingPercentage = &percentage
 	}
 
-	a.cache.Set(cacheKey, activity, publicProfileActivityTTL)
 	return activity, nil
 }

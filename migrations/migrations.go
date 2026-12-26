@@ -31,6 +31,8 @@ func migrateSchema(db *gorm.DB, cfg *config.Config) error {
 		&models.User{},
 		&models.KeyStringValue{},
 		&models.Alias{},
+		// AutoMigrate adds nullable line-change columns. Before AI attribution,
+		// recorded line changes were human. Existing rows without counts stay NULL.
 		&models.Heartbeat{},
 		&models.Summary{},
 		&models.SummaryItem{},

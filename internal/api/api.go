@@ -111,17 +111,19 @@ func NewAPIv1(globalConfig *conf.Config, db *gorm.DB) *APIv1 {
 		fmt.Println(fmt.Errorf("failed to add leaderboard worker: %w", err))
 	}
 
-	if err := river.AddWorkerSafely(api.workers, river.WorkFunc(api.aggregationWorker)); err != nil {
+	if err := river.AddWorkerSafely(api.workers, river.WorkFunc(serializeAggregation(api, api.aggregationWorker))); err != nil {
 		fmt.Println(fmt.Errorf("failed to add aggregation worker: %w", err))
-	}
-
-	if err := river.AddWorkerSafely(api.workers, river.WorkFunc(api.housekeepingDataCleanupWorker)); err != nil {
-		fmt.Println(fmt.Errorf("failed to add housekeeping data cleanup worker: %w", err))
 	}
 
 	if err := river.AddWorkerSafely(api.workers, river.WorkFunc(api.housekeepingInactiveUsersWorker)); err != nil {
 		fmt.Println(fmt.Errorf("failed to add housekeeping inactive users worker: %w", err))
 	}
+
+	river.AddWorker(api.workers, river.WorkFunc(serializeAggregation(api, api.regenerateSummaryWorker)))
+	river.AddWorker(api.workers, river.WorkFunc(api.countTotalTimeWorker))
+	river.AddWorker(api.workers, river.WorkFunc(api.computeOldestHeartbeatsWorker))
+	river.AddWorker(api.workers, river.WorkFunc(api.wakatimeImportWorker))
+	river.AddWorker(api.workers, river.WorkFunc(api.refreshInsightsWorker))
 
 	riverClient, err := jobs.NewRiverClient(context.Background(), api.workers, globalConfig)
 	if err != nil {
@@ -136,9 +138,17 @@ func (a *APIv1) RegisterPeriodicJobs() error {
 	periodicJobs := []*river.PeriodicJob{
 		river.NewPeriodicJob(
 			jobs.EVERY_MONDAY_MORNING,
-			// river.PeriodicInterval(time.Minute*5),
 			func() (river.JobArgs, *river.InsertOpts) {
-				return WeeklyReportArgs{}, nil
+				return WeeklyReportArgs{}, jobs.UniqueActive(false)
+			},
+			&river.PeriodicJobOpts{RunOnStart: true},
+		),
+		river.NewPeriodicJob(
+			jobs.EVERY_SUNDAY_MIDNIGHT,
+			func() (river.JobArgs, *river.InsertOpts) {
+				opts := jobs.UniqueActive(false)
+				opts.Queue = jobs.InsightsQueue
+				return RefreshInsightsArgs{}, opts
 			},
 			&river.PeriodicJobOpts{RunOnStart: true},
 		),
@@ -149,7 +159,7 @@ func (a *APIv1) RegisterPeriodicJobs() error {
 		leaderboardJob := river.NewPeriodicJob(
 			jobs.EVERY_SUNDAY_MIDNIGHT,
 			func() (river.JobArgs, *river.InsertOpts) {
-				return LeaderboardArgs{}, nil
+				return LeaderboardArgs{}, jobs.UniqueActive(false)
 			},
 			&river.PeriodicJobOpts{RunOnStart: false},
 		)
@@ -160,48 +170,28 @@ func (a *APIv1) RegisterPeriodicJobs() error {
 	aggregationJob := river.NewPeriodicJob(
 		jobs.DAILY_AGGREGATION,
 		func() (river.JobArgs, *river.InsertOpts) {
-			return AggregationArgs{}, nil
+			opts := jobs.UniqueActive(false)
+			opts.Queue = jobs.AggregationQueue
+			return AggregationArgs{}, opts
 		},
 		&river.PeriodicJobOpts{RunOnStart: false},
 	)
 	periodicJobs = append(periodicJobs, aggregationJob)
 
-	// Add housekeeping jobs (data cleanup and inactive users)
-	housekeepingDataJob := river.NewPeriodicJob(
-		jobs.WEEKLY_HOUSEKEEPING,
-		func() (river.JobArgs, *river.InsertOpts) {
-			return HousekeepingDataCleanupArgs{}, nil
-		},
-		&river.PeriodicJobOpts{RunOnStart: false},
-	)
-	periodicJobs = append(periodicJobs, housekeepingDataJob)
-
 	housekeepingUsersJob := river.NewPeriodicJob(
 		jobs.WEEKLY_HOUSEKEEPING,
 		func() (river.JobArgs, *river.InsertOpts) {
-			return HousekeepingInactiveUsersArgs{}, nil
+			return HousekeepingInactiveUsersArgs{}, jobs.UniqueActive(false)
 		},
 		&river.PeriodicJobOpts{RunOnStart: false},
 	)
 	periodicJobs = append(periodicJobs, housekeepingUsersJob)
 
-	a.river.PeriodicJobs().AddMany(periodicJobs)
+	a.river.PeriodicJobs().AddMany(append(periodicJobs, a.miscPeriodicJobs()...))
 	return nil
 }
 
 func (a *APIv1) initializeJobs() {
-	// Schedule background tasks
-	// migrate all cron jobs to periodic river jobs
-	go conf.StartJobs()
-
-	// Legacy cron jobs (TODO: migrate remaining to River)
-
-	// Migrated to River periodic jobs:
-	// - Weekly reports: ✅ Migrated
-	// - Leaderboard: ✅ Migrated
-	// - Aggregation: ✅ Migrated
-	// - Housekeeping: ✅ Migrated
-
 	err := a.RegisterPeriodicJobs()
 	if err != nil {
 		slog.Error("error setting up river jobs", "error", err)

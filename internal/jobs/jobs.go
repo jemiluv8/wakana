@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -11,8 +12,15 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
+	"github.com/riverqueue/river/rivertype"
 	"github.com/robfig/cron/v3"
 	"gorm.io/gorm"
+)
+
+const (
+	AggregationQueue = "wakana_aggregation"
+	ImportQueue      = "wakana_imports"
+	InsightsQueue    = "wakana_insights"
 )
 
 // Cron schedules for River periodic jobs
@@ -85,11 +93,30 @@ func NewRiverClient(ctx context.Context, workers *river.Workers, appConf *config
 	riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
 		Queues: map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 5},
+			AggregationQueue:   {MaxWorkers: 1},
+			ImportQueue:        {MaxWorkers: 1},
+			InsightsQueue:      {MaxWorkers: 1},
 		},
-		Workers: workers,
+		Workers:    workers,
+		JobTimeout: 2 * time.Hour,
 	})
 	if err != nil {
 		return nil, err
 	}
 	return riverClient, nil
+}
+
+// UniqueActive coalesces requests while an equivalent job is queued, running,
+// or waiting to retry. A completed job leaves room for the next request.
+func UniqueActive(byArgs bool) *river.InsertOpts {
+	return &river.InsertOpts{UniqueOpts: river.UniqueOpts{
+		ByArgs: byArgs,
+		ByState: []rivertype.JobState{
+			rivertype.JobStateAvailable,
+			rivertype.JobStatePending,
+			rivertype.JobStateRetryable,
+			rivertype.JobStateRunning,
+			rivertype.JobStateScheduled,
+		},
+	}}
 }

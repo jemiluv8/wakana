@@ -21,8 +21,6 @@ file_env() {
 file_env "WAKAPI_PASSWORD_SALT"
 file_env "WAKAPI_DB_PASSWORD"
 file_env "WAKAPI_MAIL_SMTP_PASS"
-file_env "WAKAPI_SUBSCRIPTIONS_STRIPE_SECRET_KEY"
-file_env "WAKAPI_SUBSCRIPTIONS_STRIPE_ENDPOINT_SECRET"
 
 if [ "$#" -eq 0 ]; then
   set -- serve

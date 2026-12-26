@@ -4,68 +4,16 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/duke-git/lancet/v2/slice"
-	"github.com/muety/artifex/v2"
 	"github.com/muety/wakapi/config"
-	"github.com/muety/wakapi/models"
-	"github.com/muety/wakapi/utils"
 	"gorm.io/gorm"
 )
 
 type HousekeepingService struct {
-	config        *config.Config
-	userSrvc      IUserService
-	heartbeatSrvc IHeartbeatService
-	summarySrvc   ISummaryService
-	queueDefault  *artifex.Dispatcher
-	queueWorkers  *artifex.Dispatcher
+	userSrvc IUserService
 }
 
 func NewHousekeepingService(db *gorm.DB) *HousekeepingService {
-	summaryService := NewSummaryService(db)
-	userService := NewUserService(db)
-	heartbeatService := NewHeartbeatService(db)
-	return &HousekeepingService{
-		config:        config.Get(),
-		userSrvc:      userService,
-		heartbeatSrvc: heartbeatService,
-		summarySrvc:   summaryService,
-		queueDefault:  config.GetDefaultQueue(),
-		queueWorkers:  config.GetQueue(config.QueueHousekeeping),
-	}
-}
-
-func NewTestHousekeepingService(userService IUserService, heartbeatService IHeartbeatService, summaryService ISummaryService) *HousekeepingService {
-	return &HousekeepingService{
-		config:        config.Get(),
-		userSrvc:      userService,
-		heartbeatSrvc: heartbeatService,
-		summarySrvc:   summaryService,
-		queueDefault:  config.GetDefaultQueue(),
-		queueWorkers:  config.GetQueue(config.QueueHousekeeping),
-	}
-}
-
-
-func (s *HousekeepingService) CleanUserDataBefore(user *models.User, before time.Time) error {
-	slog.Warn("cleaning up user data older than", "userID", user.ID, "date", before)
-	if s.config.App.DataCleanupDryRun {
-		slog.Info("skipping actual data deletion for dry run", "userID", user.ID)
-		return nil
-	}
-
-	// clear old heartbeats
-	if err := s.heartbeatSrvc.DeleteByUserBefore(user, before); err != nil {
-		return err
-	}
-
-	// clear old summaries
-	slog.Info("clearing summaries for user older than", "userID", user.ID, "date", before)
-	if err := s.summarySrvc.DeleteByUserBefore(user.ID, before); err != nil {
-		return err
-	}
-
-	return nil
+	return &HousekeepingService{userSrvc: NewUserService(db)}
 }
 
 func (s *HousekeepingService) CleanInactiveUsers(before time.Time) error {
@@ -92,80 +40,3 @@ func (s *HousekeepingService) CleanInactiveUsers(before time.Time) error {
 
 	return nil
 }
-
-func (s *HousekeepingService) WarmUserProjectStatsCache(user *models.User) error {
-	slog.Info("pre-warming project stats cache for user", "userID", user.ID)
-	if _, err := s.heartbeatSrvc.GetUserProjectStats(user, time.Time{}, utils.BeginOfToday(time.Local), nil, true); err != nil {
-		config.Log().Error("failed to pre-warm project stats cache", "userID", user.ID, "error", err)
-	}
-	return nil
-}
-
-func (s *HousekeepingService) runWarmProjectStatsCache() {
-	// fetch active users
-	users, err := s.userSrvc.GetActive(false)
-	if err != nil {
-		config.Log().Error("failed to get active users for project stats cache warming", "error", err)
-		return
-	}
-
-	// fetch user heartbeat counts
-	userHeartbeatCounts, err := s.heartbeatSrvc.CountByUsers(users)
-	if err != nil {
-		config.Log().Error("failed to count user heartbeats for project stats cache warming", "error", err)
-		return
-	}
-
-	// schedule jobs
-	for _, c := range userHeartbeatCounts {
-		// only warm cache for users with >= 100k heartbeats (where calculation is expected to take unbearably long)
-		if c.Count < 100_000 {
-			continue
-		}
-
-		user, _ := slice.FindBy[*models.User](users, func(i int, u *models.User) bool {
-			return u.ID == c.User
-		})
-		s.queueWorkers.Dispatch(func() {
-			if err := s.WarmUserProjectStatsCache(user); err != nil {
-				config.Log().Error("failed to pre-warm project stats cache", "userID", user.ID)
-			}
-		})
-	}
-}
-
-func (s *HousekeepingService) runCleanData() {
-	// fetch all users
-	users, err := s.userSrvc.GetAll()
-	if err != nil {
-		config.Log().Error("failed to get users for data cleanup", "error", err)
-		return
-	}
-
-	// schedule jobs
-	for _, u := range users {
-		// don't clean data for subscribed users or when they otherwise have unlimited data access
-		if u.MinDataAge().IsZero() {
-			continue
-		}
-
-		user := *u
-		s.queueWorkers.Dispatch(func() {
-			if err := s.CleanUserDataBefore(&user, user.MinDataAge()); err != nil {
-				config.Log().Error("failed to clear old user data", "userID", user.ID)
-			}
-		})
-	}
-}
-
-func (s *HousekeepingService) runCleanInactiveUsers() {
-	s.queueWorkers.Dispatch(func() {
-		if s.config.App.MaxInactiveMonths <= 0 {
-			return
-		}
-		if err := s.CleanInactiveUsers(time.Now().AddDate(0, -s.config.App.MaxInactiveMonths, 0)); err != nil {
-			config.Log().Error("failed to clean up inactive users", "error", err)
-		}
-	})
-}
-

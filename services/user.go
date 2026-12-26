@@ -114,13 +114,6 @@ func (srv *UserService) GetUserByResetToken(resetToken string) (*models.User, er
 	return srv.repository.FindOne(models.User{ResetToken: resetToken})
 }
 
-func (srv *UserService) GetUserByStripeCustomerId(customerId string) (*models.User, error) {
-	if customerId == "" {
-		return nil, errors.New("customer id must not be empty")
-	}
-	return srv.repository.FindOne(models.User{StripeCustomerId: customerId})
-}
-
 func (srv *UserService) GetAll() ([]*models.User, error) {
 	return srv.repository.GetAll()
 }
@@ -296,7 +289,6 @@ type IUserService interface {
 	GetUserByKey(string) (*models.User, error)
 	GetUserByEmail(string) (*models.User, error)
 	GetUserByResetToken(string) (*models.User, error)
-	GetUserByStripeCustomerId(string) (*models.User, error)
 	GetAll() ([]*models.User, error)
 	GetAllMapped() (map[string]*models.User, error)
 	GetMany([]string) ([]*models.User, error)

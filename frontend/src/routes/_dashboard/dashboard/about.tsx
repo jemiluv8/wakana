@@ -18,10 +18,10 @@ export const Route = createFileRoute("/_dashboard/dashboard/about")({
 
 function AboutPage() {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-6xl px-4 py-12 text-foreground sm:px-6 lg:px-8">
       <h1 className="mb-8 text-4xl font-bold">About Wakana</h1>
 
-      <div className="space-y-6 leading-relaxed text-gray-600 dark:text-gray-300">
+      <div className="space-y-6 leading-relaxed">
         <p>
           The goal of this project is to provide a self-hosted version of
           wakatime.com that is open source and free to use. We rely on the same
@@ -36,15 +36,10 @@ function AboutPage() {
         </p>
 
         <p>
-          The managed version of this website is only available to paying
-          customers to help fund the continued work on this project.
-        </p>
-
-        <p>
           Work on this project was sped up by the open source project at{" "}
           <a
             href="https://github.com/muety/wakapi"
-            className="text-blue-600 hover:underline dark:text-blue-400"
+            className="font-medium text-primary underline underline-offset-4 hover:decoration-2"
             target="_blank"
             rel="noopener noreferrer"
           >
