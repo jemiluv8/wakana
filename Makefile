@@ -1,5 +1,5 @@
-.PHONY: e2e-coverage
-e2e-coverage:
+.PHONY: test
+test:
 	npm ci --prefix testing/e2e
 	mkdir -p coverage
 	@set -eu; \

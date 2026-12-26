@@ -22,6 +22,21 @@
   padding-left: 3px;
 }
 
+.project-chart-labels .chart-box-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding-inline: 40px;
+  text-align: center;
+}
+
+.project-chart-labels .chart-box-title > button {
+  position: absolute;
+  inset-inline-end: 4px;
+}
+
 .chart-x-axis {
   color: #8a8e91 !important;
   font-size: 10px;

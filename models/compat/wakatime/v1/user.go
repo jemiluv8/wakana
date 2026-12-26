@@ -73,7 +73,7 @@ func NewFromUser(user *models.User) *User {
 }
 
 func (u *User) WithLatestHeartbeat(h *models.Heartbeat) *User {
-	u.LastHeartbeatAt = h.Time
+	u.LastHeartbeatAt = models.CustomTime(h.Time)
 	u.LastProject = h.Project
 	u.LastPluginName = h.Editor
 	return u

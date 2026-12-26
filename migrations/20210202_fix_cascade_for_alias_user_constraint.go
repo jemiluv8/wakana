@@ -12,14 +12,8 @@ func init() {
 
 	f := migrationFunc{
 		name: name,
-		f: func(db *gorm.DB, cfg *config.Config) error {
+		f: func(db *gorm.DB, _ *config.Config) error {
 			migrator := db.Migrator()
-
-			if cfg.Db.Dialect == config.SQLDialectSqlite {
-				// see 20201106_migration_cascade_constraints
-				slog.Info("not attempting to drop and regenerate constraints on sqlite")
-				return nil
-			}
 
 			if !migrator.HasTable(&models.KeyStringValue{}) {
 				slog.Info("key-value table not yet existing")

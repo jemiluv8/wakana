@@ -14,6 +14,7 @@ import (
 	"github.com/muety/wakapi/helpers"
 	"github.com/muety/wakapi/models"
 	"github.com/muety/wakapi/repositories"
+	summarytypes "github.com/muety/wakapi/types"
 	"github.com/muety/wakapi/utils"
 	"github.com/patrickmn/go-cache"
 	"gorm.io/gorm"
@@ -272,7 +273,7 @@ func (srv *LeaderboardService) GenerateAggregatedByUser(user *models.User, inter
 	keyTotals := make(map[string]time.Duration)
 
 	for _, day := range dayIntervals {
-		durations, err := srv.durationService.Get(day.Start, day.End, user, &models.Filters{}, SliceByProject)
+		durations, err := srv.durationService.Get(day.Start, day.End, user, nil, summarytypes.DurationOptions{})
 		if err != nil {
 			slog.Warn("failed to compute daily durations for aggregated leaderboard", "userID", user.ID, "from", day.Start, "to", day.End, "error", err)
 			continue

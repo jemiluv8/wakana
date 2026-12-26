@@ -310,7 +310,7 @@ func (a *APIv1) getUserMetrics(user *models.User) (*mm.Metrics, error) {
 	})
 
 	// Database metrics
-	metricsRepo := &repositories.MetricsRepository{Config: a.config, DB: a.db}
+	metricsRepo := repositories.NewMetricsRepository(a.db)
 	dbSize, err := metricsRepo.GetDatabaseSize()
 	if err != nil {
 		slog.Warn("failed to get database size", "error", err)
@@ -361,7 +361,7 @@ func (a *APIv1) getAdminMetrics(user *models.User) (*mm.Metrics, error) {
 	}
 
 	totalUsers, _ := a.services.Users().Count()
-	totalHeartbeats, _ := a.services.Heartbeat().Count(true)
+	totalHeartbeats, _ := a.services.Heartbeat().Count()
 	slog.Debug("finished counting users and heartbeats", "duration", time.Since(t0))
 
 	activeUsers, err := a.services.Users().GetActive(false)

@@ -1,11 +1,8 @@
 package config
 
 import (
-	"encoding/json"
 	"fmt"
 	"net"
-	"net/http"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -18,18 +15,12 @@ import (
 	"github.com/gofrs/uuid/v5"
 	"github.com/gorilla/securecookie"
 	"github.com/jinzhu/configor"
-	"github.com/muety/wakapi/data"
 	"github.com/muety/wakapi/utils"
 	"github.com/robfig/cron/v3"
 )
 
 const (
 	DefaultConfigPath = "./config.default.yml"
-
-	SQLDialectMysql    = "mysql"
-	SQLDialectPostgres = "postgres"
-	SQLDialectSqlite   = "sqlite3"
-	SQLDialectMssql    = "mssql"
 
 	KeyLatestTotalTime              = "latest_total_time"
 	KeyLatestTotalUsers             = "latest_total_users"
@@ -74,7 +65,6 @@ var emailProviders = []string{
 // first wakatime commit was on this day ;-) so no real heartbeats should exist before
 // https://github.com/wakatime/legacy-python-cli/commit/3da94756aa1903c1cca5035803e3f704e818c086
 const heartbeatsMinDate = "2013-07-06"
-const colorsFile = "data/colors.json"
 
 var leaderboardScopes = []string{"24_hours", "week", "month", "year", "7_days", "14_days", "30_days", "6_months", "12_months", "all_time"}
 
@@ -82,29 +72,28 @@ var cfg *Config
 var env string
 
 type appConfig struct {
-	LeaderboardEnabled        bool                         `yaml:"leaderboard_enabled" default:"true" env:"WAKAPI_LEADERBOARD_ENABLED"`
-	LeaderboardScope          string                       `yaml:"leaderboard_scope" default:"7_days" env:"WAKAPI_LEADERBOARD_SCOPE"`
-	LeaderboardGenerationTime string                       `yaml:"leaderboard_generation_time" default:"0 0 6 * * *,0 0 18 * * *" env:"WAKAPI_LEADERBOARD_GENERATION_TIME"`
-	AggregationTime           string                       `yaml:"aggregation_time" default:"0 15 2 * * *" env:"WAKAPI_AGGREGATION_TIME"`
-	ReportTimeWeekly          string                       `yaml:"report_time_weekly" default:"0 0 18 * * 5" env:"WAKAPI_REPORT_TIME_WEEKLY"`
-	DataCleanupTime           string                       `yaml:"data_cleanup_time" default:"0 0 6 * * 0" env:"WAKAPI_DATA_CLEANUP_TIME"`
-	ImportEnabled             bool                         `yaml:"import_enabled" default:"true" env:"WAKAPI_IMPORT_ENABLED"`
-	ImportBackoffMin          int                          `yaml:"import_backoff_min" default:"5" env:"WAKAPI_IMPORT_BACKOFF_MIN"`
-	ImportMaxRate             int                          `yaml:"import_max_rate" default:"24" env:"WAKAPI_IMPORT_MAX_RATE"` // at max one successful import every x hours
-	ImportBatchSize           int                          `yaml:"import_batch_size" default:"50" env:"WAKAPI_IMPORT_BATCH_SIZE"`
-	InactiveDays              int                          `yaml:"inactive_days" default:"7" env:"WAKAPI_INACTIVE_DAYS"`
-	HeartbeatMaxAge           string                       `yaml:"heartbeat_max_age" default:"4320h" env:"WAKAPI_HEARTBEAT_MAX_AGE"`
-	CountCacheTTLMin          int                          `yaml:"count_cache_ttl_min" default:"30" env:"WAKAPI_COUNT_CACHE_TTL_MIN"`
-	DataRetentionMonths       int                          `yaml:"data_retention_months" default:"-1" env:"WAKAPI_DATA_RETENTION_MONTHS"`
-	DataCleanupDryRun         bool                         `yaml:"data_cleanup_dry_run" default:"false" env:"WAKAPI_DATA_CLEANUP_DRY_RUN"` // for debugging only
-	MaxInactiveMonths         int                          `yaml:"max_inactive_months" default:"-1" env:"WAKAPI_MAX_INACTIVE_MONTHS"`
-	AvatarURLTemplate         string                       `yaml:"avatar_url_template" default:"api/avatar/{username_hash}.svg" env:"WAKAPI_AVATAR_URL_TEMPLATE"`
-	WakanaApiKey              string                       `yaml:"wakana_api_key" default:"b545546f-69f1-4459-9248-cf3a2fa88cba" env:"WAKAPI_API_KEY"`
-	SupportContact            string                       `yaml:"support_contact" default:"hostmaster@wakana.io" env:"WAKAPI_SUPPORT_CONTACT"`
-	DateFormat                string                       `yaml:"date_format" default:"Mon, 02 Jan 2006" env:"WAKAPI_DATE_FORMAT"`
-	DateTimeFormat            string                       `yaml:"datetime_format" default:"Mon, 02 Jan 2006 15:04" env:"WAKAPI_DATETIME_FORMAT"`
-	CustomLanguages           map[string]string            `yaml:"custom_languages"`
-	Colors                    map[string]map[string]string `yaml:"-"`
+	LeaderboardEnabled        bool              `yaml:"leaderboard_enabled" default:"true" env:"WAKAPI_LEADERBOARD_ENABLED"`
+	LeaderboardScope          string            `yaml:"leaderboard_scope" default:"7_days" env:"WAKAPI_LEADERBOARD_SCOPE"`
+	LeaderboardGenerationTime string            `yaml:"leaderboard_generation_time" default:"0 0 6 * * *,0 0 18 * * *" env:"WAKAPI_LEADERBOARD_GENERATION_TIME"`
+	AggregationTime           string            `yaml:"aggregation_time" default:"0 15 2 * * *" env:"WAKAPI_AGGREGATION_TIME"`
+	ReportTimeWeekly          string            `yaml:"report_time_weekly" default:"0 0 18 * * 5" env:"WAKAPI_REPORT_TIME_WEEKLY"`
+	DataCleanupTime           string            `yaml:"data_cleanup_time" default:"0 0 6 * * 0" env:"WAKAPI_DATA_CLEANUP_TIME"`
+	ImportEnabled             bool              `yaml:"import_enabled" default:"true" env:"WAKAPI_IMPORT_ENABLED"`
+	ImportBackoffMin          int               `yaml:"import_backoff_min" default:"5" env:"WAKAPI_IMPORT_BACKOFF_MIN"`
+	ImportMaxRate             int               `yaml:"import_max_rate" default:"24" env:"WAKAPI_IMPORT_MAX_RATE"` // at max one successful import every x hours
+	ImportBatchSize           int               `yaml:"import_batch_size" default:"50" env:"WAKAPI_IMPORT_BATCH_SIZE"`
+	InactiveDays              int               `yaml:"inactive_days" default:"7" env:"WAKAPI_INACTIVE_DAYS"`
+	HeartbeatMaxAge           string            `yaml:"heartbeat_max_age" default:"4320h" env:"WAKAPI_HEARTBEAT_MAX_AGE"`
+	CountCacheTTLMin          int               `yaml:"count_cache_ttl_min" default:"30" env:"WAKAPI_COUNT_CACHE_TTL_MIN"`
+	DataRetentionMonths       int               `yaml:"data_retention_months" default:"-1" env:"WAKAPI_DATA_RETENTION_MONTHS"`
+	DataCleanupDryRun         bool              `yaml:"data_cleanup_dry_run" default:"false" env:"WAKAPI_DATA_CLEANUP_DRY_RUN"` // for debugging only
+	MaxInactiveMonths         int               `yaml:"max_inactive_months" default:"-1" env:"WAKAPI_MAX_INACTIVE_MONTHS"`
+	AvatarURLTemplate         string            `yaml:"avatar_url_template" default:"api/avatar/{username_hash}.svg" env:"WAKAPI_AVATAR_URL_TEMPLATE"`
+	WakanaApiKey              string            `yaml:"wakana_api_key" default:"b545546f-69f1-4459-9248-cf3a2fa88cba" env:"WAKAPI_API_KEY"`
+	SupportContact            string            `yaml:"support_contact" default:"hostmaster@wakana.io" env:"WAKAPI_SUPPORT_CONTACT"`
+	DateFormat                string            `yaml:"date_format" default:"Mon, 02 Jan 2006" env:"WAKAPI_DATE_FORMAT"`
+	DateTimeFormat            string            `yaml:"datetime_format" default:"Mon, 02 Jan 2006 15:04" env:"WAKAPI_DATETIME_FORMAT"`
+	CustomLanguages           map[string]string `yaml:"custom_languages"`
 }
 
 type securityConfig struct {
@@ -134,15 +123,11 @@ type securityConfig struct {
 }
 
 type dbConfig struct {
-	Host                    string `env:"WAKAPI_DB_HOST"`
-	Socket                  string `env:"WAKAPI_DB_SOCKET"`
-	Port                    uint   `env:"WAKAPI_DB_PORT"`
-	User                    string `env:"WAKAPI_DB_USER"`
+	Host                    string `default:"localhost" env:"WAKAPI_DB_HOST"`
+	Port                    uint   `default:"5432" env:"WAKAPI_DB_PORT"`
+	User                    string `default:"wakapi" env:"WAKAPI_DB_USER"`
 	Password                string `env:"WAKAPI_DB_PASSWORD"`
-	Name                    string `default:"wakapi_db.db" env:"WAKAPI_DB_NAME"`
-	Dialect                 string `yaml:"-"`
-	Charset                 string `default:"utf8mb4" env:"WAKAPI_DB_CHARSET"`
-	Type                    string `yaml:"dialect" default:"sqlite3" env:"WAKAPI_DB_TYPE"`
+	Name                    string `default:"wakapi" env:"WAKAPI_DB_NAME"`
 	DSN                     string `yaml:"DSN" default:"" env:"WAKAPI_DB_DSN"`
 	MaxConn                 uint   `yaml:"max_conn" default:"2" env:"WAKAPI_DB_MAX_CONNECTIONS"`
 	Ssl                     bool   `default:"false" env:"WAKAPI_DB_SSL"`
@@ -232,36 +217,6 @@ type Config struct {
 	Logging        LoggingConfig
 }
 
-func (c *Config) GetPgConnectionString() string {
-	sslMode := "disable" // Default to disable if Ssl is false
-	if c.Db.Ssl {
-		sslMode = "require"
-	}
-	formatString := "postgresql://%s:%s@%s:%d/%s?sslmode=%s"
-	return fmt.Sprintf(formatString,
-		c.Db.User, c.Db.Password, c.Db.Host, c.Db.Port, c.Db.Name, sslMode)
-}
-
-func (c *Config) CreateCookie(name, value string) *http.Cookie {
-	return c.createCookie(name, value, c.Server.BasePath, c.Security.CookieMaxAgeSec)
-}
-
-func (c *Config) GetClearCookie(name string) *http.Cookie {
-	return c.createCookie(name, "", c.Server.BasePath, -1)
-}
-
-func (c *Config) createCookie(name, value, path string, maxAge int) *http.Cookie {
-	return &http.Cookie{
-		Name:     name,
-		Value:    value,
-		Path:     path,
-		MaxAge:   maxAge,
-		Secure:   !c.Security.InsecureCookies,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-	}
-}
-
 func (c *Config) IsDev() bool {
 	return IsDev(c.Env)
 }
@@ -272,18 +227,6 @@ func (c *Config) UseTLS() bool {
 
 func (c *appConfig) GetCustomLanguages() map[string]string {
 	return utils.CloneStringMap(c.CustomLanguages, false)
-}
-
-func (c *appConfig) GetLanguageColors() map[string]string {
-	return utils.CloneStringMap(c.Colors["languages"], true)
-}
-
-func (c *appConfig) GetEditorColors() map[string]string {
-	return utils.CloneStringMap(c.Colors["editors"], true)
-}
-
-func (c *appConfig) GetOSColors() map[string]string {
-	return utils.CloneStringMap(c.Colors["operating_systems"], true)
 }
 
 func (c *appConfig) GetAggregationTimeCron() string {
@@ -434,22 +377,6 @@ func (c *securityConfig) parseRate(rate string) (int, time.Duration) {
 	return limit, time.Duration(window) * windowScale
 }
 
-func (c *dbConfig) IsSQLite() bool {
-	return c.Dialect == "sqlite3"
-}
-
-func (c *dbConfig) IsMySQL() bool {
-	return c.Dialect == "mysql"
-}
-
-func (c *dbConfig) IsPostgres() bool {
-	return c.Dialect == "postgres"
-}
-
-func (c *dbConfig) IsMssql() bool {
-	return c.Dialect == SQLDialectMssql
-}
-
 func (c *serverConfig) GetPublicUrl() string {
 	return strings.TrimSuffix(c.PublicUrl, "/")
 }
@@ -464,46 +391,6 @@ func (c *SMTPMailConfig) ConnStr() string {
 
 func IsDev(env string) bool {
 	return env == "dev" || env == "development"
-}
-
-func readColors() map[string]map[string]string {
-	// Read language colors
-	// Source:
-	// - https://raw.githubusercontent.com/ozh/github-colors/master/colors.json
-	// - https://wakatime.com/colors/operating_systems
-	// - https://wakatime.com/colors/editors
-	// Extracted from Wakatime website with XPath (see below) and did a bit of regex magic after.
-	// - $x('//span[@class="editor-icon tip"]/@data-original-title').map(e => e.nodeValue)
-	// - $x('//span[@class="editor-icon tip"]/div[1]/text()').map(e => e.nodeValue)
-
-	raw := data.ColorsFile
-	if IsDev(env) {
-		if _, err := os.Stat(colorsFile); err == nil {
-			raw, _ = os.ReadFile(colorsFile)
-		} else {
-			Log().Warn("attempted to read colors from local fs in dev mode, but failed", "file", colorsFile)
-		}
-	}
-
-	var colors = make(map[string]map[string]string)
-	if err := json.Unmarshal(raw, &colors); err != nil {
-		Log().Fatal(err.Error())
-	}
-
-	return colors
-}
-
-func resolveDbDialect(dbType string) string {
-	if dbType == "cockroach" {
-		return "postgres"
-	}
-	if dbType == "sqlite" {
-		return "sqlite3"
-	}
-	if dbType == "mariadb" {
-		return "mysql"
-	}
-	return dbType
 }
 
 func Set(config *Config) {
@@ -531,8 +418,6 @@ func Load(configFlag string, version string) *Config {
 	}
 
 	config.InstanceId = uuid.Must(uuid.NewV4()).String()
-	config.App.Colors = readColors()
-	config.Db.Dialect = resolveDbDialect(config.Db.Type)
 
 	hashKey := securecookie.GenerateRandomKey(64)
 	blockKey := securecookie.GenerateRandomKey(32)
@@ -580,10 +465,6 @@ func Load(configFlag string, version string) *Config {
 	}
 	if config.Db.MaxConn <= 0 {
 		Log().Fatal("you must allow at least one database connection")
-	}
-	if config.Db.MaxConn > 1 && config.Db.IsSQLite() {
-		slog.Warn("with sqlite, only a single connection is supported") // otherwise 'PRAGMA foreign_keys=ON' would somehow have to be set for every connection in the pool
-		config.Db.MaxConn = 1
 	}
 	if config.Mail.Provider != "" && utils.FindString(config.Mail.Provider, emailProviders, "") == "" {
 		Log().Fatal("unknown mail provider", "provider", config.Mail.Provider)

@@ -1,69 +1,41 @@
 <!doctype html>
 <html lang="en">
-
-{{ template "head.tpl.html" . }}
-
-<body class="" style="background-color: #f6f6f6; font-family: sans-serif; -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.4; margin: 0; padding: 0; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;">
-<table border="0" cellpadding="0" cellspacing="0" class="body" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 100%; background-color: #f6f6f6;">
-    <tr>
-        <td style="font-family: sans-serif; font-size: 14px; vertical-align: top;">&nbsp;</td>
-        <td class="container" style="font-family: sans-serif; font-size: 14px; vertical-align: top; display: block; Margin: 0 auto; max-width: 580px; padding: 10px; width: 580px;">
-            {{ template "theader.tpl.html" . }}
-
-            <div class="content" style="box-sizing: border-box; display: block; Margin: 0 auto; max-width: 580px; padding: 10px;">
-                <table class="main" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 100%; background: #ffffff; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Wakana sign-in code</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #ffffff;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+            <td align="center" style="padding: 48px 16px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 560px;">
                     <tr>
-                        <td class="wrapper" style="font-family: sans-serif; font-size: 14px; vertical-align: top; box-sizing: border-box; padding: 40px 20px;">
-                            <table border="0" cellpadding="0" cellspacing="0" style="border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 100%;">
+                        <td style="font-family: Arial, sans-serif; font-size: 16px; line-height: 24px; color: #292929;">
+                            <p style="margin: 0 0 28px; font-size: 24px; line-height: 30px; font-weight: bold;">Wakana</p>
+                            <p style="margin: 0 0 20px;">Enter this temporary verification code to sign in:</p>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
-                                    <td style="font-family: sans-serif; font-size: 16px; vertical-align: top; text-align: center; padding-bottom: 20px;">
-                                        <h2 style="margin: 0; font-size: 24px; font-weight: 600; color: #333333;">Sign in to Wakana</h2>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td style="font-family: sans-serif; font-size: 14px; vertical-align: top; text-align: center; color: #666666; padding-bottom: 30px;">
-                                        Enter this verification code to complete your sign in:
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td style="text-align: center; padding-bottom: 30px;">
-                                        <div style="display: inline-block; background-color: #f8f9fa; border: 2px solid #e9ecef; border-radius: 8px; padding: 20px 40px;">
-                                            <span style="font-size: 36px; font-weight: bold; color: #333333; letter-spacing: 8px; font-family: 'Courier New', monospace;">{{ .Otp }}</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td style="font-family: sans-serif; font-size: 13px; vertical-align: top; text-align: center; color: #666666; padding-bottom: 20px;">
-                                        <div style="background-color: #fff3cd; border: 1px solid #ffeaa7; border-radius: 4px; padding: 12px; margin-bottom: 20px;">
-                                            <strong style="color: #856404;">⏱️ This code expires at {{ .ExpiryTime }}</strong>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td style="font-family: sans-serif; font-size: 14px; vertical-align: top; color: #666666; border-top: 1px solid #e9ecef; padding-top: 30px;">
-                                        <h3 style="margin: 0 0 10px 0; font-size: 16px; font-weight: 600; color: #333333;">Security Information:</h3>
-                                        <ul style="margin: 10px 0; padding-left: 20px; color: #666666;">
-                                            <li style="margin-bottom: 8px;">This login was requested from your device</li>
-                                            <li style="margin-bottom: 8px;">If you didn't request this code, please ignore this email</li>
-                                            <li style="margin-bottom: 8px;">Never share this code with anyone - Wakana staff will never ask for it</li>
-                                        </ul>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td style="font-family: sans-serif; font-size: 12px; vertical-align: top; text-align: center; color: #999999; padding-top: 30px;">
-                                        <p style="margin: 0;">Need help? Contact us at <a href="mailto:support@wakana.io" style="color: #3498db; text-decoration: none;">support@wakana.io</a></p>
+                                    <td style="border-radius: 10px; padding: 20px 24px; background-color: #f3f3f3; font-family: Menlo, Consolas, 'Courier New', monospace; font-size: 24px; line-height: 30px; color: #292929;">
+                                        <span>{{ .Otp }}</span>
                                     </td>
                                 </tr>
                             </table>
+                            <p style="margin: 20px 0 0;">This code expires at {{ .ExpiryTime }}.</p>
+                            <p style="margin: 12px 0 0;">If you didn’t request this code, you can ignore this email.</p>
+                            <p style="margin: 24px 0 0; color: #666666;">The Wakana team</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding-top: 28px;">
+                            <p style="margin: 0; border-top: 1px solid #e5e5e5; padding-top: 16px; font-family: Arial, sans-serif; font-size: 13px; line-height: 20px;">
+                                <a href="mailto:support@wakana.io" style="color: #666666;">Contact support</a>
+                            </p>
                         </td>
                     </tr>
                 </table>
-
-                {{ template "tfooter.tpl.html" . }}
-            </div>
-        </td>
-        <td style="font-family: sans-serif; font-size: 14px; vertical-align: top;">&nbsp;</td>
-    </tr>
-</table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

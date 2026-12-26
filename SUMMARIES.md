@@ -1,5 +1,9 @@
 # Summary Generation Process Documentation
 
+## Reporting follow-up
+
+- [ ] Review reporting timezone handling. Verify that the user’s saved timezone determines daily boundaries and that returned range dates and timezone labels agree with those boundaries. Cover requests around midnight and daylight-saving transitions, explicit timezone overrides, and the UTC fallback for an unset profile.
+
 ## Overview
 This document outlines the flow involved in the GetSummaries endpoint (`/compat/wakatime/v1/users/{user}/summaries`) which provides WakaTime-compatible summary data for users.
 

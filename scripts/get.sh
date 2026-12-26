@@ -117,7 +117,7 @@ if [ "${platform:-x}" = "x" ]; then
 \\=====================================/
 
 Uh oh! We couldn't automatically detect your operating system. You can file a
-bug here: https://github.com/muety/wakapi
+bug here: https://github.com/jemiluv8/wakapi
 
 To continue with installation, please choose from one of the following values:
 
@@ -138,7 +138,7 @@ else
   echo "Detected platform: $platform"
 fi
 
-TAG=$(githubLatestTag muety/wakapi)
+TAG=$(githubLatestTag jemiluv8/wakapi)
 
 if command -v grep >/dev/null 2>&1 ; then
   if ! echo "v$TAG" | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' >/dev/null 2>&1 ; then
@@ -150,7 +150,7 @@ if command -v grep >/dev/null 2>&1 ; then
 Uh oh! We recieved an invalid tag and cannot be sure that the tag will not break
  this script.
 
-Please open an issue on GitHub at https://github.com/muety/wakapi with
+Please open an issue on GitHub at https://github.com/jemiluv8/wakapi with
  the invalid tag included:
 
 EOM
@@ -162,9 +162,9 @@ fi
 extension='zip'
 
 echo "Latest Version: $TAG"
-echo "Downloading https://github.com/muety/wakapi/releases/download/$TAG/wakapi_$platform.$extension"
+echo "Downloading https://github.com/jemiluv8/wakapi/releases/download/$TAG/wakapi_$platform.$extension"
 
-eval "$http 'https://github.com/muety/wakapi/releases/download/$TAG/wakapi_$platform.$extension'" > "wakapi.$extension"
+eval "$http 'https://github.com/jemiluv8/wakapi/releases/download/$TAG/wakapi_$platform.$extension'" > "wakapi.$extension"
 
 case "$extension" in
   "zip") unzip -j "wakapi.$extension" -d "wakapi-$TAG" ;;
@@ -186,10 +186,12 @@ __        __    _               _
                          |_|
 
 Wakapi has been downloaded to the current directory.
-You can run it with:
+Configure PostgreSQL in config.yml, then run:
 
-./wakapi
+./wakapi migrate --all --config config.yml
+./wakapi migrate-jobs --config config.yml
+./wakapi serve --config config.yml
 
-For further instructions see https://github.com/muety/wakapi
+For further instructions see https://github.com/jemiluv8/wakapi
 
 EOM

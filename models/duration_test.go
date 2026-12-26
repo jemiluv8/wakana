@@ -7,13 +7,12 @@ import (
 )
 
 func TestDurationMarshalJSON(t *testing.T) {
-	now := time.Now()
+	now := time.Unix(1_700_000_000, 250_000_000)
 	d := &Duration{
-		UserID:       "test-user",
-		Time:         CustomTime(now),
-		Duration:     time.Hour,
-		Project:      "test-project",
-		DurationSecs: 3600,
+		UserID:   "test-user",
+		Time:     CustomTime(now),
+		Duration: time.Hour + 500*time.Millisecond,
+		Project:  "test-project",
 	}
 
 	data, err := json.Marshal(d)
@@ -32,7 +31,7 @@ func TestDurationMarshalJSON(t *testing.T) {
 		t.Errorf("Expected time to be a float64 (Unix timestamp), got %T: %v", result["time"], result["time"])
 	}
 
-	expectedTime := float64(now.Unix())
+	expectedTime := 1_700_000_000.25
 	if timeVal != expectedTime {
 		t.Errorf("Expected time to be %f, got %f", expectedTime, timeVal)
 	}
@@ -42,7 +41,7 @@ func TestDurationMarshalJSON(t *testing.T) {
 		t.Errorf("Expected project to be 'test-project', got %v", result["project"])
 	}
 
-	if result["duration"] != 3600.0 {
-		t.Errorf("Expected duration to be 3600, got %v", result["duration"])
+	if result["duration"] != 3600.5 {
+		t.Errorf("Expected duration to be 3600.5, got %v", result["duration"])
 	}
 }

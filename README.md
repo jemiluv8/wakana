@@ -57,73 +57,41 @@ of which option choose, you will always have to do the [client setup](#-client-s
 If you want to try out a free, hosted cloud service, all you need to do is create an account and then set up your
 client-side tooling (see below).
 
-### 📦 Option 2: Quick-run a release
+### 📦 Option 2: Run a release
+
+Download the archive for your platform from the [Wakana releases](https://github.com/jemiluv8/wakapi/releases).
+Configure PostgreSQL in the bundled `config.yml`, then run `wakapi migrate --all`,
+`wakapi migrate-jobs`, and `wakapi serve` with `--config config.yml`.
+
+### 🐳 Option 3: Run with Docker Compose
+
+The included [Compose file](compose.yml) runs Wakana and PostgreSQL. Set
+`WAKAPI_DB_PASSWORD`, `WAKAPI_PASSWORD_SALT`, and `WAKAPI_SMTP_PASS` in the
+environment before running these commands.
 
 ```bash
-$ curl -L https://wakana.io/get | bash
+docker compose build wakapi
+docker compose up -d db
+docker compose run --rm wakapi migrate --all --config /app/config.default.yml
+docker compose run --rm wakapi migrate-jobs --config /app/config.default.yml
+docker compose up -d wakapi
 ```
-
-**Alternatively** using [eget](https://github.com/zyedidia/eget):
-
-```bash
-$ eget muety/wakapi
-```
-
-### 🐳 Option 3: Use Docker
-
-```bash
-# Create a persistent volume
-$ docker volume create wakapi-data
-
-$ SALT="$(cat /dev/urandom | LC_ALL=C tr -dc 'a-zA-Z0-9' | fold -w ${1:-32} | head -n 1)"
-
-# Run the container
-$ docker run -d \
-  -p 3000:3000 \
-  -e "WAKAPI_PASSWORD_SALT=$SALT" \
-  -v wakapi-data:/data \
-  --name wakapi \
-  ghcr.io/muety/wakapi:latest
-```
-
-**Note:** By default, SQLite is used as a database. To run Wakana in Docker with MySQL or Postgres, see [Dockerfile](https://github.com/muety/wakapi/blob/master/Dockerfile) and [config.default.yml](https://github.com/muety/wakapi/blob/master/config.default.yml) for further options.
-
-If you want to run Wakana on **Kubernetes**, there is [wakapi-helm-chart](https://github.com/andreymaznyak/wakapi-helm-chart) for quick and easy deployment.
-
-#### Docker Compose
-
-Alternatively, you can use Docker Compose for an even more straightforward deployment. See [compose.yml](https://github.com/muety/wakapi/blob/master/compose.yml) for configuration details.
-
-Wakana supports [Docker Secrets](https://docs.docker.com/compose/how-tos/use-secrets/) for the following variables: `WAKAPI_PASSWORD_SALT`, `WAKAPI_DB_PASSWORD`, `WAKAPI_MAIL_SMTP_PASS`. You can set these either by having them mounted as a secret file, or directly pass them as environment variables.
-
-##### Example
-
-```bash
-export WAKAPI_PASSWORD_SALT=changeme
-export WAKAPI_DB_PASSWORD=changeme
-export WAKAPI_MAIL_SMTP_PASS=changeme
-
-docker compose up -d
-```
-
-If you prefer to persist data in a local directory while using SQLite as the database, make sure to set the correct `user` option in the Docker Compose configuration to avoid permission issues.
 
 ### 🧑‍💻 Option 4: Compile and run from source
 
+Create a PostgreSQL database and role for Wakana. Copy `config.default.yml` to
+`wakana.yml` and configure the database connection before running the migrations.
+
 ```bash
-# Build and install
-# Alternatively: go build -o wakapi
-$ go install github.com/muety/wakapi@latest
-
-# Get default config and customize
-$ curl -o wakapi.yml https://raw.githubusercontent.com/muety/wakapi/master/config.default.yml
-$ vi wakapi.yml
-
-# Run it
-$ ./wakapi -config wakapi.yml
+go build -o wakana .
+cp config.default.yml wakana.yml
+# Edit wakana.yml before continuing.
+./wakana migrate --all --config wakana.yml
+./wakana migrate-jobs --config wakana.yml
+./wakana serve --config wakana.yml
 ```
 
-**Note:** Check the comments in `config.yml` for best practices regarding security configuration and more.
+Review the comments in the configuration file for deployment settings.
 
 💡 When running Wakana standalone (without Docker), it is recommended to run it as
 a [SystemD service](etc/wakapi.service).
@@ -201,17 +169,15 @@ argument) or via environment variables. Here is an overview of all options.
 | `security.signup_max_rate` /<br> `WAKAPI_SIGNUP_MAX_RATE`                    | `5/1h`                                           | Rate limiting config for signup endpoint in format `<max_req>/<multiplier><unit>`, where `unit` is one of `s`, `m` or `h`.                                                      |
 | `security.login_max_rate` /<br> `WAKAPI_LOGIN_MAX_RATE`                      | `10/1m`                                          | Rate limiting config for login endpoint in format `<max_req>/<multiplier><unit>`, where `unit` is one of `s`, `m` or `h`.                                                       |
 | `security.password_reset_max_rate` /<br> `WAKAPI_PASSWORD_RESET_MAX_RATE`    | `5/1h`                                           | Rate limiting config for password reset endpoint in format `<max_req>/<multiplier><unit>`, where `unit` is one of `s`, `m` or `h`.                                              |
-| `db.host` /<br> `WAKAPI_DB_HOST`                                             | -                                                | Database host                                                                                                                                                                   |
-| `db.port` /<br> `WAKAPI_DB_PORT`                                             | -                                                | Database port                                                                                                                                                                   |
-| `db.socket` /<br> `WAKAPI_DB_SOCKET`                                         | -                                                | Database UNIX socket (alternative to `host`) (for MySQL only)                                                                                                                   |
-| `db.user` /<br> `WAKAPI_DB_USER`                                             | -                                                | Database user                                                                                                                                                                   |
+| `db.host` /<br> `WAKAPI_DB_HOST`                                             | `localhost`                                                | Database host                                                                                                                                                                   |
+| `db.port` /<br> `WAKAPI_DB_PORT`                                             | `5432`                                                | Database port                                                                                                                                                                   |
+| `db.user` /<br> `WAKAPI_DB_USER`                                             | `wakapi`                                                | Database user                                                                                                                                                                   |
 | `db.password` /<br> `WAKAPI_DB_PASSWORD`                                     | -                                                | Database password                                                                                                                                                               |
-| `db.name` /<br> `WAKAPI_DB_NAME`                                             | `wakapi_db.db`                                   | Database name                                                                                                                                                                   |
-| `db.dialect` /<br> `WAKAPI_DB_TYPE`                                          | `sqlite3`                                        | Database type (one of `sqlite3`, `mysql`, `postgres`, `cockroach`, `mssql`)                                                                                                     |
-| `db.charset` /<br> `WAKAPI_DB_CHARSET`                                       | `utf8mb4`                                        | Database connection charset (for MySQL only)                                                                                                                                    |
+| `db.name` /<br> `WAKAPI_DB_NAME`                                             | `wakapi`                                   | Database name                                                                                                                                                                   |
+| `db.DSN` /<br> `WAKAPI_DB_DSN` | - | PostgreSQL connection string. Overrides the individual connection settings. |
 | `db.max_conn` /<br> `WAKAPI_DB_MAX_CONNECTIONS`                              | `2`                                              | Maximum number of database connections                                                                                                                                          |
-| `db.ssl` /<br> `WAKAPI_DB_SSL`                                               | `false`                                          | Whether to use TLS encryption for database connection (Postgres and CockroachDB only)                                                                                           |
-| `db.automgirate_fail_silently` /<br> `WAKAPI_DB_AUTOMIGRATE_FAIL_SILENTLY`   | `false`                                          | Whether to ignore schema auto-migration failures when starting up                                                                                                               |
+| `db.ssl` /<br> `WAKAPI_DB_SSL`                                               | `false`                                          | Require TLS when using individual database connection settings                                                                                           |
+| `db.automigrate_fail_silently` /<br> `WAKAPI_DB_AUTOMIGRATE_FAIL_SILENTLY`   | `false`                                          | Whether to ignore schema migration failures                                                                                                               |
 | `mail.enabled` /<br> `WAKAPI_MAIL_ENABLED`                                   | `true`                                           | Whether to allow Wakana to send e-mail (e.g. for password resets)                                                                                                               |
 | `mail.sender` /<br> `WAKAPI_MAIL_SENDER`                                     | `Wakana <noreply@wakana.io>`                     | Default sender address for outgoing mails                                                                                                                                       |
 | `mail.provider` /<br> `WAKAPI_MAIL_PROVIDER`                                 | `smtp`                                           | Implementation to use for sending mails (one of [`smtp`])                                                                                                                       |
@@ -229,24 +195,18 @@ argument) or via environment variables. Here is an overview of all options.
 | `quick_start` /<br> `WAKAPI_QUICK_START`                                     | `false`                                          | Whether to skip initial boot tasks. Use only for development purposes!                                                                                                          |
 | `enable_pprof` /<br> `WAKAPI_ENABLE_PPROF`                                   | `false`                                          | Whether to expose [pprof](https://pkg.go.dev/runtime/pprof) profiling data as an endpoint for debugging                                                                         |
 
-### Supported databases
+### PostgreSQL
 
-Wakana uses [GORM](https://gorm.io) as an ORM. As a consequence, a set of different relational databases is supported.
-
-- [SQLite](https://sqlite.org/) (_default, easy setup_)
-- [MySQL](https://hub.docker.com/_/mysql) (_recommended, because most extensively tested_)
-- [MariaDB](https://hub.docker.com/_/mariadb) (_open-source MySQL alternative_)
-- [Postgres](https://hub.docker.com/_/postgres) (_open-source as well_)
-- [CockroachDB](https://www.cockroachlabs.com/docs/stable/install-cockroachdb-linux.html) (_cloud-native, distributed,
-  Postgres-compatible API_)
-- [Microsoft SQL Server](https://hub.docker.com/_/microsoft-mssql-server) (_Microsoft SQL Server_)
+PostgreSQL is required for self-hosted Wakana. The API, migration commands, and
+River jobs use the same configured database. The local Compose setup uses
+PostgreSQL 17.
 
 ## 🔐 Authentication
 
 Wakana supports different types of user authentication.
 
-- **Cookie:** This method is used in the browser. Users authenticate by sending along an encrypted, secure, HTTP-only
-  cookie (`wakapi_auth`) that was set in the server's response upon login.
+- **Cookie:** Set `set_cookie: true` in the JSON body of `POST /api/v1/auth/otp/create` to opt in. On successful
+  `POST /api/v1/auth/otp/verify`, the API sets an encrypted, HTTP-only `wakapi_auth` cookie for subsequent requests.
 - **API key:**
   - **Via header:** This method is inspired
     by [WakaTime's auth. mechanism](https://wakatime.com/developers/#authentication) and is the common way to
@@ -447,36 +407,16 @@ alongside [stretchr/testify](https://pkg.go.dev/github.com/stretchr/testify).
 $ CGO_ENABLED=0 go test `go list ./... | grep -v 'github.com/muety/wakapi/scripts'` -json -coverprofile=coverage/coverage.out ./... -run ./...
 ```
 
-### API tests
+### API end-to-end tests
 
-API tests are implemented as black box tests, which interact with a fully-fledged, standalone Wakana through HTTP
-requests. They are supposed to check Wakana's web stack and endpoints, including response codes, headers and data on a
-syntactical level, rather than checking the actual content that is returned.
+The Go suite starts Wakana with an in-memory PGlite database and checks API startup, password signup and login, and email OTP login over HTTP. Run it from the repository root.
 
-Our API (or end-to-end, in some way) tests are implemented as a [Postman](https://www.postman.com/) collection and can
-be run either from inside Postman, or using [newman](https://www.npmjs.com/package/newman) as a command-line runner.
-
-To get a predictable environment, tests are run against a fresh and clean Wakana instance with a SQLite database that is
-populated with nothing but some seed data (see [data.sql](testing/data.sql)). It is usually recommended for software
-tests to be [safe](https://www.restapitutorial.com/lessons/idempotency.html), stateless and without side effects. In
-contrary to that paradigm, our API tests strictly require a fixed execution order (which Postman assures) and their
-assertions may rely on specific previous tests having succeeded.
-
-#### Prerequisites (Linux only)
-
-```bash
-# 1. sqlite (cli)
-$ sudo apt install sqlite  # Fedora: sudo dnf install sqlite
-
-# 2. newman
-$ npm install -g newman
+```sh
+npm ci --prefix testing/e2e
+go test -tags=e2e -count=1 -v ./testing/e2e
 ```
 
-#### How to run (Linux only)
-
-```bash
-$ ./testing/run_api_tests.sh
-```
+Run `make e2e-coverage` to run the suite and generate the HTML coverage report. See the [E2E setup guide](testing/e2e/README.md) for prerequisites and focused test commands.
 
 ## 🤓 Developer notes
 

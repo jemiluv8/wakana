@@ -20,7 +20,6 @@ type ServicesMock struct {
 	AggregationFunc     func() IAggregationService
 	ClientFunc          func() IClientService
 	DiagnosticsFunc     func() IDiagnosticsService
-	GoalFunc            func() IGoalService
 	HouseKeepingFunc    func() IHousekeepingService
 	InvoiceFunc         func() IInvoiceService
 	LanguageMappingFunc func() ILanguageMappingService
@@ -96,10 +95,6 @@ func (s *ServicesMock) Client() IClientService {
 }
 
 func (s *ServicesMock) Diagnostics() IDiagnosticsService {
-	return nil
-}
-
-func (s *ServicesMock) Goal() IGoalService {
 	return nil
 }
 

@@ -127,7 +127,7 @@ func (w *WakatimeDumpImporter) Import(user *models.User, minFrom time.Time, maxT
 		for _, d := range data.Days {
 			for _, h := range d.Heartbeats {
 				hb := mapHeartbeat(h, userAgents, machinesNames, user)
-				if hb.Time.T().Before(minFrom) || hb.Time.T().After(maxTo) {
+				if hb == nil || hb.Time.Before(minFrom) || hb.Time.After(maxTo) {
 					continue
 				}
 				out <- hb

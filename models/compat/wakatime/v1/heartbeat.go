@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"encoding/json"
 	"strconv"
 	"time"
 
@@ -30,19 +31,19 @@ type HeartbeatResponseData struct {
 // that is actually required for the import
 
 type HeartbeatEntry struct {
-	Id            string    `json:"id"`
-	Branch        string    `json:"branch"`
-	Category      string    `json:"category"`
-	Entity        string    `json:"entity"`
-	IsWrite       bool      `json:"is_write"`
-	Language      string    `json:"language"`
-	Project       string    `json:"project"`
-	Time          float64   `json:"time"`
-	Type          string    `json:"type"`
-	UserId        string    `json:"user_id"`
-	MachineNameId string    `json:"machine_name_id"`
-	UserAgentId   string    `json:"user_agent_id"`
-	CreatedAt     time.Time `json:"created_at"`
+	Id            string      `json:"id"`
+	Branch        string      `json:"branch"`
+	Category      string      `json:"category"`
+	Entity        string      `json:"entity"`
+	IsWrite       bool        `json:"is_write"`
+	Language      string      `json:"language"`
+	Project       string      `json:"project"`
+	Time          json.Number `json:"time"`
+	Type          string      `json:"type"`
+	UserId        string      `json:"user_id"`
+	MachineNameId string      `json:"machine_name_id"`
+	UserAgentId   string      `json:"user_agent_id"`
+	CreatedAt     time.Time   `json:"created_at"`
 }
 
 func HeartbeatsToCompat(entries []*models.Heartbeat) []*HeartbeatEntry {
@@ -57,12 +58,12 @@ func HeartbeatsToCompat(entries []*models.Heartbeat) []*HeartbeatEntry {
 			IsWrite:       entry.IsWrite,
 			Language:      entry.Language,
 			Project:       entry.Project,
-			Time:          float64(entry.Time.T().Unix()),
+			Time:          json.Number(strconv.FormatInt(entry.Time.Unix(), 10)),
 			Type:          entry.Type,
 			UserId:        entry.UserID,
 			MachineNameId: entry.Machine,
 			UserAgentId:   entry.UserAgent,
-			CreatedAt:     entry.CreatedAt.T(),
+			CreatedAt:     entry.CreatedAt,
 		}
 	}
 	return out

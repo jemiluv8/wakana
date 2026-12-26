@@ -12,34 +12,34 @@ import (
 )
 
 type Heartbeat struct {
-	ID              uint64     `json:"-" gorm:"primary_key" hash:"ignore"`
-	User            *User      `json:"-" gorm:"not null; constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" hash:"ignore"`
-	UserID          string     `json:"-" gorm:"not null; index:idx_time_user; index:idx_user_project"` // idx_user_project is for quickly fetching a user's project list (settings page)
-	Entity          string     `json:"entity" gorm:"not null"`
-	Type            string     `json:"type" gorm:"size:255"`
-	Category        string     `json:"category" gorm:"size:255"`
-	Project         string     `json:"project" gorm:"index:idx_project; index:idx_user_project"`
-	Branch          string     `json:"branch" gorm:"index:idx_branch"`
-	Language        string     `json:"language" gorm:"index:idx_language"`
-	IsWrite         bool       `json:"is_write"`
-	Editor          string     `json:"editor" gorm:"index:idx_editor" hash:"ignore"`                     // ignored because editor might be parsed differently by wakatime
-	OperatingSystem string     `json:"operating_system" gorm:"index:idx_operating_system" hash:"ignore"` // ignored because os might be parsed differently by wakatime
-	Machine         string     `json:"machine" gorm:"index:idx_machine" hash:"ignore"`                   // ignored because wakatime api doesn't return machines currently
-	UserAgent       string     `json:"user_agent" hash:"ignore" gorm:"type:varchar(255)"`
-	Time            CustomTime `json:"time" gorm:"timeScale:3; index:idx_time; index:idx_time_user" swaggertype:"primitive,number"`
-	Hash            string     `json:"-" gorm:"type:varchar(17); uniqueIndex"`
-	Origin          string     `json:"-" hash:"ignore" gorm:"type:varchar(255)"`
-	OriginId        string     `json:"-" hash:"ignore" gorm:"type:varchar(255)"`
-	CreatedAt       CustomTime `json:"created_at" gorm:"timeScale:3" swaggertype:"primitive,number" hash:"ignore"` // https://gorm.io/docs/conventions.html#CreatedAt
+	ID              uint64    `json:"-" gorm:"primary_key" hash:"ignore"`
+	User            *User     `json:"-" gorm:"not null; constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" hash:"ignore"`
+	UserID          string    `json:"-" gorm:"not null; index:idx_time_user; index:idx_user_project"` // idx_user_project is for quickly fetching a user's project list (settings page)
+	Entity          string    `json:"entity" gorm:"not null"`
+	Type            string    `json:"type" gorm:"size:255"`
+	Category        string    `json:"category" gorm:"size:255"`
+	Project         string    `json:"project" gorm:"index:idx_project; index:idx_user_project"`
+	Branch          string    `json:"branch" gorm:"index:idx_branch"`
+	Language        string    `json:"language" gorm:"index:idx_language"`
+	IsWrite         bool      `json:"is_write"`
+	Editor          string    `json:"editor" gorm:"index:idx_editor" hash:"ignore"`                     // ignored because editor might be parsed differently by wakatime
+	OperatingSystem string    `json:"operating_system" gorm:"index:idx_operating_system" hash:"ignore"` // ignored because os might be parsed differently by wakatime
+	Machine         string    `json:"machine" gorm:"index:idx_machine" hash:"ignore"`                   // ignored because wakatime api doesn't return machines currently
+	UserAgent       string    `json:"user_agent" hash:"ignore" gorm:"type:varchar(255)"`
+	Time            time.Time `json:"time" gorm:"type:timestamptz(3); index:idx_time; index:idx_time_user" swaggertype:"primitive,number"`
+	Hash            string    `json:"-" gorm:"type:varchar(17); uniqueIndex" hash:"ignore"`
+	Origin          string    `json:"-" hash:"ignore" gorm:"type:varchar(255)"`
+	OriginId        string    `json:"-" hash:"ignore" gorm:"type:varchar(255)"`
+	CreatedAt       time.Time `json:"created_at" gorm:"type:timestamptz(3)" swaggertype:"primitive,number" hash:"ignore"`
 }
 
 func (h *Heartbeat) Valid() bool {
-	return h.User != nil && h.UserID != "" && h.User.ID == h.UserID && h.Time != CustomTime(time.Time{})
+	return h.User != nil && h.UserID != "" && h.User.ID == h.UserID && !h.Time.IsZero()
 }
 
 func (h *Heartbeat) Timely(maxAge time.Duration) bool {
 	now := time.Now()
-	return now.Sub(h.Time.T()) <= maxAge && h.Time.T().Sub(now) < 1*time.Hour
+	return now.Sub(h.Time) <= maxAge && h.Time.Sub(now) < 1*time.Hour
 }
 
 func (h *Heartbeat) Sanitize() *Heartbeat {
@@ -143,23 +143,20 @@ func (h *Heartbeat) String() string {
 		h.Editor,
 		h.OperatingSystem,
 		h.Machine,
-		(time.Time(h.Time)).UnixNano(),
+		h.Time.UnixNano(),
 	)
 }
 
-// Hash is used to prevent duplicate heartbeats
-// Using a UNIQUE INDEX over all relevant columns would be more straightforward,
-// whereas manually computing this kind of hash is quite cumbersome. However,
-// such a unique index would, according to https://stackoverflow.com/q/65980064/3112139,
-// essentially double the space required for heartbeats, so we decided to go this way.
-
+// Hashed normalizes all ingestion paths to the precision stored by timestamptz(3).
 func (h *Heartbeat) Hashed() *Heartbeat {
+	h.Time = h.Time.UTC().Truncate(time.Millisecond)
+	h.CreatedAt = h.CreatedAt.UTC().Truncate(time.Millisecond)
 	hash, err := hashstructure.Hash(h, hashstructure.FormatV2, nil)
 	if err != nil {
-		slog.Error("CRITICAL ERROR: failed to hash struct", "error", err)
-		slog.Error("CRITICAL ERROR: failed to hash struct", "error", err)
+		slog.Error("failed to hash heartbeat", "error", err)
 	}
-	h.Hash = fmt.Sprintf("%x", hash) // "uint64 values with high bit set are not supported"
+	// The prefix distinguishes new keys from legacy hexadecimal hashes.
+	h.Hash = fmt.Sprintf("h%x", hash)
 	return h
 }
 

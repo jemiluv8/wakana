@@ -34,7 +34,7 @@ type IAliasService interface {
 type IHeartbeatService interface {
 	Insert(*models.Heartbeat) error
 	InsertBatch([]*models.Heartbeat) error
-	Count(bool) (int64, error)
+	Count() (int64, error)
 	CountByUser(*models.User) (int64, error)
 	CountByUsers([]*models.User) ([]*models.CountByUser, error)
 	GetAllWithin(time.Time, time.Time, *models.User) ([]*models.Heartbeat, error)
@@ -81,8 +81,7 @@ type IProjectLabelService interface {
 }
 
 type IDurationService interface {
-	Get(time.Time, time.Time, *models.User, *models.Filters, string) (models.Durations, error)
-	MakeDurationsFromHeartbeats(models.ProcessHeartbeatsArgs, *models.Filters) (models.Durations, error)
+	Get(time.Time, time.Time, *models.User, *models.Filters, summarytypes.DurationOptions) (models.Durations, error)
 	GetIntervalTotal(time.Time, time.Time, *models.User) (time.Duration, error)
 }
 
@@ -151,7 +150,6 @@ type IServices interface {
 	Diagnostics() IDiagnosticsService
 	HouseKeeping() IHousekeepingService
 	Misc() IMiscService
-	Goal() IGoalService
 	OAuth() IUserOauthService
 	UserAgentPlugin() IPluginUserAgentService
 	Client() IClientService
@@ -175,7 +173,6 @@ type Services struct {
 	diagnostics     IDiagnosticsService
 	houseKeeping    IHousekeepingService
 	misc            IMiscService
-	goal            IGoalService
 	oauth           IUserOauthService
 	userAgentPlugin IPluginUserAgentService
 	client          IClientService
@@ -241,10 +238,6 @@ func (s *Services) Misc() IMiscService {
 	return s.misc
 }
 
-func (s *Services) Goal() IGoalService {
-	return s.goal
-}
-
 func (s *Services) OAuth() IUserOauthService {
 	return s.oauth
 }
@@ -284,7 +277,6 @@ func NewServices(db *gorm.DB) IServices {
 		diagnostics:     NewDiagnosticsService(db),
 		houseKeeping:    NewHousekeepingService(db),
 		misc:            NewMiscService(db),
-		goal:            NewGoalService(db),
 		oauth:           NewUserOauthService(db),
 		userAgentPlugin: NewPluginUserAgentService(db),
 		client:          NewClientService(db),

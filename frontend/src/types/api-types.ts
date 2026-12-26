@@ -90,8 +90,8 @@ export interface SummariesResponse {
   projects: Project[];
   grand_total: Time;
   range: Range;
-  entities: Entity[];
-  branches: Entity[];
+  entities?: Entity[];
+  branches?: Entity[];
 }
 
 export interface CumulativeTotal {

@@ -9,7 +9,6 @@ import (
 	"log/slog"
 
 	"github.com/becheran/wildmatch-go"
-	"github.com/duke-git/lancet/v2/datetime"
 	"github.com/duke-git/lancet/v2/slice"
 	"github.com/leandro-lugaresi/hub"
 	"github.com/muety/wakapi/config"
@@ -91,14 +90,19 @@ func (srv *SummaryService) Generate(request *summarytypes.SummaryRequest, option
 	}
 
 	// Step 2: Try to retrieve existing summaries
-	summary, err := srv.RetrieveFromStorage(request)
-	if err != nil || srv.needsComputation(summary, request) {
-		// Step 3: Compute missing parts
-		computed, err := srv.ComputeFromDurations(request)
+	var summary *models.Summary
+	var err error
+	customOptions := request.DurationOptions != (summarytypes.DurationOptions{})
+	if customOptions {
+		summary, err = srv.ComputeFromDurations(request)
+	} else {
+		summary, err = srv.RetrieveFromStorage(request)
 		if err != nil {
-			return nil, err
+			summary, err = srv.ComputeFromDurations(request)
 		}
-		summary = srv.mergeSummaryWithComputed(summary, computed)
+	}
+	if err != nil {
+		return nil, err
 	}
 
 	// Step 4: Apply enhancements based on options
@@ -107,7 +111,7 @@ func (srv *SummaryService) Generate(request *summarytypes.SummaryRequest, option
 	}
 
 	// Step 5: Cache if needed
-	if options.UseCache && !request.SkipCache {
+	if !customOptions && options.UseCache && !request.SkipCache {
 		srv.cacheResult(summary, request)
 	}
 
@@ -145,15 +149,9 @@ func (srv *SummaryService) RetrieveFromStorage(request *summarytypes.SummaryRequ
 	}
 
 	// Generate missing slots (especially before and after existing summaries) from durations (formerly raw heartbeats)
-	missingIntervals := srv.getMissingIntervals(request.From, request.To, summaries, false)
+	missingIntervals := srv.getMissingIntervals(request.From, request.To, summaries)
 	for _, interval := range missingIntervals {
 		if s, err := srv.ComputeFromDurations(summarytypes.NewSummaryRequest(interval.Start, interval.End, request.User).WithFilters(request.Filters)); err == nil {
-			if len(missingIntervals) > 2 && s.FromTime.T().Equal(s.ToTime.T()) {
-				// little hack here: GetAllWithin will query for >= from_date
-				// however, for "in-between" / intra-day missing intervals, we want strictly > from_date to prevent double-counting
-				// to not have to rewrite many interfaces, we skip these summaries here
-				continue
-			}
 			summaries = append(summaries, s)
 		} else {
 			return nil, err
@@ -178,7 +176,7 @@ func (srv *SummaryService) RetrieveFromStorage(request *summarytypes.SummaryRequ
 // ComputeFromDurations computes fresh summaries from duration data
 func (srv *SummaryService) ComputeFromDurations(request *summarytypes.SummaryRequest) (*models.Summary, error) {
 	// Initialize and fetch data
-	durations, err := srv.durationService.Get(request.From, request.To, request.User, request.Filters, "project")
+	durations, err := srv.durationService.Get(request.From, request.To, request.User, request.Filters, request.DurationOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +229,7 @@ func (srv *SummaryService) ComputeFromDurations(request *summarytypes.SummaryReq
 	to := request.To
 	if durations.Len() > 0 {
 		from = time.Time(durations.First().Time)
-		to = time.Time(durations.Last().Time)
+		to = durations.Last().Time.T().Add(durations.Last().Duration)
 	}
 
 	summary := &models.Summary{
@@ -253,33 +251,6 @@ func (srv *SummaryService) ComputeFromDurations(request *summarytypes.SummaryReq
 }
 
 // Helper methods for the Generate method
-
-func (srv *SummaryService) needsComputation(summary *models.Summary, request *summarytypes.SummaryRequest) bool {
-	// If we have no summary, we definitely need computation
-	if summary == nil {
-		return true
-	}
-
-	// If the summary doesn't cover the full requested range, we need computation
-	if summary.FromTime.T().After(request.From) || summary.ToTime.T().Before(request.To) {
-		return true
-	}
-
-	return false
-}
-
-func (srv *SummaryService) mergeSummaryWithComputed(existing, computed *models.Summary) *models.Summary {
-	if existing == nil {
-		return computed
-	}
-	if computed == nil {
-		return existing
-	}
-
-	// Use the existing merge logic
-	merged, _ := srv.mergeSummaries([]*models.Summary{existing, computed})
-	return merged
-}
 
 func (srv *SummaryService) applyEnhancements(summary *models.Summary, user *models.User, options *summarytypes.ProcessingOptions) *models.Summary {
 	if options.ApplyAliases {
@@ -499,54 +470,24 @@ func (srv *SummaryService) mergeSummaryItems(existing []*models.SummaryItem, new
 	return itemList
 }
 
-func (srv *SummaryService) getMissingIntervals(from, to time.Time, summaries []*models.Summary, precise bool) []*models.Interval {
-	if len(summaries) == 0 {
-		return []*models.Interval{{Start: from, End: to}}
-	}
-
-	intervals := make([]*models.Interval, 0)
-
-	// Pre
-	if from.Before(summaries[0].FromTime.T()) {
-		intervals = append(intervals, &models.Interval{Start: from, End: summaries[0].FromTime.T()})
-	}
-
-	// Between
-	for i := 0; i < len(summaries)-1; i++ {
-		t1, t2 := summaries[i].ToTime.T(), summaries[i+1].FromTime.T()
-		if t1.Equal(t2) || t1.Equal(to) || t1.After(to) {
-			continue
+func (srv *SummaryService) getMissingIntervals(from, to time.Time, summaries []*models.Summary) []*models.Interval {
+	var intervals []*models.Interval
+	next := from
+	for _, summary := range summaries {
+		start := summary.FromTime.T()
+		if !start.Before(to) {
+			break
 		}
-
-		td1 := t1
-		td2 := t2
-
-		// round to end of day / start of day, assuming that summaries are always generated on a per-day basis
-		// we assume that, if summary for any time range within a day is present, no further heartbeats exist on that day before 'from' and after 'to' time of that summary
-		// this requires that a summary exists for every single day in a year and none is skipped, which shouldn't ever happen
-		// non-precise mode is mainly for speed when fetching summaries over large intervals and trades speed for summary accuracy / comprehensiveness
-		if !precise {
-			td1 = datetime.BeginOfDay(t1).AddDate(0, 0, 1)
-			td2 = datetime.BeginOfDay(t2)
-
-			// we always want to jump to beginning of next day
-			// however, if left summary ends already at midnight, we would instead jump to beginning of second-next day -> go back again
-			if td1.AddDate(0, 0, 1).Equal(t1) {
-				td1 = td1.Add(-1 * time.Hour)
-			}
+		if next.Before(start) {
+			intervals = append(intervals, &models.Interval{Start: next, End: start})
 		}
-
-		// one or more day missing in between?
-		if td1.Before(td2) {
-			intervals = append(intervals, &models.Interval{Start: t1, End: t2})
+		if end := summary.ToTime.T(); next.Before(end) {
+			next = end
 		}
 	}
-
-	// Post
-	if to.After(summaries[len(summaries)-1].ToTime.T()) {
-		intervals = append(intervals, &models.Interval{Start: summaries[len(summaries)-1].ToTime.T(), End: to})
+	if next.Before(to) {
+		intervals = append(intervals, &models.Interval{Start: next, End: to})
 	}
-
 	return intervals
 }
 

@@ -63,12 +63,12 @@ func TestUsersHandler_Get(t *testing.T) {
 	mockServices.HeartbeatFunc = func() services.IHeartbeatService {
 		heartbeatServiceMock := new(mocks.HeartbeatServiceMock)
 		heartbeatServiceMock.On("GetLatestByUser", adminUser).Return(&models.Heartbeat{
-			CreatedAt: models.CustomTime(time.Date(2022, 2, 2, 22, 22, 22, 5, time.UTC)),
-			Time:      models.CustomTime(time.Date(2022, 2, 2, 22, 22, 22, 6, time.UTC)),
+			CreatedAt: time.Date(2022, 2, 2, 22, 22, 22, 5, time.UTC),
+			Time:      time.Date(2022, 2, 2, 22, 22, 22, 6, time.UTC),
 		}, nil)
 		heartbeatServiceMock.On("GetLatestByUser", basicUser).Return(&models.Heartbeat{
-			CreatedAt: models.CustomTime(time.Date(2022, 2, 2, 22, 22, 22, 5, time.UTC)),
-			Time:      models.CustomTime(time.Date(2022, 2, 2, 22, 22, 22, 6, time.UTC)),
+			CreatedAt: time.Date(2022, 2, 2, 22, 22, 22, 5, time.UTC),
+			Time:      time.Date(2022, 2, 2, 22, 22, 22, 6, time.UTC),
 		}, nil)
 		return heartbeatServiceMock
 	}

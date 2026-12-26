@@ -4,7 +4,6 @@ import (
 	"errors"
 
 	"github.com/muety/wakapi/models"
-	"github.com/muety/wakapi/utils"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -39,7 +38,7 @@ func (r *KeyValueRepository) GetString(key string) (*models.KeyStringValue, erro
 func (r *KeyValueRepository) Search(like string) ([]*models.KeyStringValue, error) {
 	var keyValues []*models.KeyStringValue
 	if err := r.db.Table("key_string_values").
-		Where(utils.QuoteSql(r.db, "%s like ?", "key"), like).
+		Where(`"key" like ?`, like).
 		Find(&keyValues).
 		Error; err != nil {
 		return nil, err

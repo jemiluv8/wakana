@@ -616,9 +616,9 @@ func NewTestConfig() *config.Config {
     return cfg
 }
 
-// NewTestDatabase provides in-memory test database
-func NewTestDatabase() (*gorm.DB, error) {
-    return gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+// NewTestDatabase connects to the disposable PostgreSQL database for this test.
+func NewTestDatabase(cfg *config.Config) (*gorm.DB, error) {
+    return gorm.Open(postgres.Open(cfg.GetPgConnectionString()), &gorm.Config{})
 }
 
 // NewMockServices provides mock implementations

@@ -2,7 +2,7 @@ import truncate from "lodash/truncate";
 import { LucideCopy } from "lucide-react";
 import { toast } from "sonner";
 
-import { SummariesResponse } from "~/types";
+import type { SummariesResponse } from "~/types";
 
 export interface iProps {
   data: SummariesResponse[];
@@ -57,28 +57,36 @@ function TableRow({
 }
 
 export function ProjectFiles({ data, title, field, showCopy = false }: iProps) {
-  const entities = data.reduce((prev: any[], curr) => {
-    const newEntities = curr[field].filter(
-      (entity: any) => !prev.some((existing) => existing.name === entity.name)
-    );
-    return [...prev, ...newEntities];
-  }, []);
+  const seen = new Set<string>();
+  const entities = data
+    .flatMap((day) => day[field] ?? [])
+    .filter((entity) => {
+      if (seen.has(entity.name)) return false;
+      seen.add(entity.name);
+      return true;
+    });
 
   return (
     <div>
       <h1 className="text-center">{title}</h1>
-      <table className="entities-table">
-        <tbody>
-          {entities.map((entity: any) => (
-            <TableRow
-              key={entity.name}
-              name={entity.name}
-              text={entity.text}
-              showCopy={showCopy}
-            />
-          ))}
-        </tbody>
-      </table>
+      {entities.length > 0 ? (
+        <table className="entities-table">
+          <tbody>
+            {entities.map((entity) => (
+              <TableRow
+                key={entity.name}
+                name={entity.name}
+                text={entity.text}
+                showCopy={showCopy}
+              />
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {field === "entities" ? "No file activity." : "No branch activity."}
+        </p>
+      )}
     </div>
   );
 }

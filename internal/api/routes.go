@@ -84,6 +84,7 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 		r.Use(middlewares.NewAuthenticateMiddleware(api.services.Users()).Handler)
 		r.Get("/all_time_since_today", api.GetAllTime)
 		r.Get("/heartbeats", api.GetHeartBeats)
+		r.Get("/durations", api.GetCompatDurations)
 		r.Get("/", api.GetUser)
 		r.Get("/stats", api.GetUserStats)
 		r.Get("/stats/{range}", api.GetUserStats)
@@ -148,14 +149,6 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 				r.Put("/{id}", api.UpdateClient)
 				r.Delete("/{id}", api.DeleteClient)
 				r.Get("/{id}/invoice/items", api.FetchInvoiceLineItemsForClient)
-			})
-
-			r.Route("/goals", func(r chi.Router) {
-				r.Post("/", api.CreateGoal)
-				r.Get("/", api.FetchUserGoals)
-				r.Get("/{id}", api.GetGoal)
-				r.Put("/{id}", api.UpdateGoal)
-				r.Delete("/{id}", api.DeleteGoal)
 			})
 
 			r.Route("/invoices", func(r chi.Router) {

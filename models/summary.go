@@ -28,19 +28,17 @@ const DefaultProjectLabel = "default"
 
 type Summaries []*Summary
 
+// SummaryCutoverKey stores the last summary ID written by the previous calculation.
+const SummaryCutoverKey = "summary_attributed_cutover_id"
+
 type Summary struct {
 	ID       uint       `json:"-" gorm:"primary_key; size:32"`
 	User     *User      `json:"-" gorm:"not null; constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
 	UserID   string     `json:"user_id" gorm:"not null; index:idx_time_summary_user"`
-	FromTime CustomTime `json:"from" gorm:"not null; default:CURRENT_TIMESTAMP; index:idx_time_summary_user" swaggertype:"string" format:"date" example:"2006-01-02 15:04:05.000"`
-	ToTime   CustomTime `json:"to" gorm:"not null; default:CURRENT_TIMESTAMP; index:idx_time_summary_user" swaggertype:"string" format:"date" example:"2006-01-02 15:04:05.000"`
+	FromTime CustomTime `json:"from" gorm:"type:timestamptz; not null; default:CURRENT_TIMESTAMP; index:idx_time_summary_user" swaggertype:"string" format:"date" example:"2006-01-02 15:04:05.000"`
+	ToTime   CustomTime `json:"to" gorm:"type:timestamptz; not null; default:CURRENT_TIMESTAMP; index:idx_time_summary_user" swaggertype:"string" format:"date" example:"2006-01-02 15:04:05.000"`
 
-	// Previously, all the following properties created a cascade foreign key constraint on the summary_items table
-	// back to this summary table resulting in 5 identical foreign key constraints on the summary_items table.
-	// This is not a problem for PostgreSQL, MySQL and SQLite, but for MSSQL, which complains about circular cascades on
-	// update/delete between these two tables. All of these created foreign key constraints are identical, so only one constraint is enough.
-	// MySQL will create a foreign key constraint for every property referencing other structs, even no constraint is specified in tags.
-	// So explicitly set gorm:"-" in all other properties to avoid creating duplicate foreign key constraints
+	// The summary repository persists the non-project buckets explicitly.
 	Projects         SummaryItems `json:"projects" gorm:"constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
 	Languages        SummaryItems `json:"languages" gorm:"-"`
 	Editors          SummaryItems `json:"editors" gorm:"-"`

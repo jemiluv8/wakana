@@ -11,13 +11,12 @@ COPY . .
 RUN CGO_ENABLED=0 go build -ldflags "-s -w" -v -o wakana main.go
 
 WORKDIR /staging
-RUN mkdir ./data ./app && \
+RUN mkdir ./app && \
     cp /src/wakana app/ && \
     cp /src/config.default.yml app/config.default.yml && \
     sed -i 's/listen_ipv6: ::1/listen_ipv6: "-"/g' app/config.default.yml && \
     cp /src/wait-for-it.sh app/ && \
-    cp /src/entrypoint.sh app/ && \
-    chown 1000:1000 ./data
+    cp /src/entrypoint.sh app/
 
 # Run Stage
 
@@ -34,11 +33,6 @@ RUN addgroup -g 1000 app && \
 
 # See README.md and config.default.yml for all config options
 ENV ENVIRONMENT=prod \
-    WAKAPI_DB_TYPE= \
-    WAKAPI_DB_USER='' \
-    WAKAPI_DB_PASSWORD='' \
-    WAKAPI_DB_HOST='' \
-    WAKAPI_DB_NAME=/data/wakapi.db \
     WAKAPI_PASSWORD_SALT='' \
     WAKAPI_LISTEN_IPV4='0.0.0.0' \
     WAKAPI_INSECURE_COOKIES='true' \
@@ -57,4 +51,4 @@ USER app
 
 EXPOSE 3000
 
-ENTRYPOINT /app/entrypoint.sh
+ENTRYPOINT ["/app/entrypoint.sh"]

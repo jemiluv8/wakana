@@ -3,9 +3,9 @@ Description=Wakapi
 StartLimitIntervalSec=400
 StartLimitBurst=3
 
-# Optional, in case you're running MySQL / Postgres with Systemd, too
-Requires=mysql.service
-After=mysql.service
+# Enable for a local PostgreSQL service managed by systemd.
+# Requires=postgresql.service
+# After=postgresql.service
 
 [Service]
 Type=simple
@@ -13,7 +13,7 @@ Type=simple
 # Assuming Wakapi executable is under /opt/wakapi and config file at /etc
 # Feel free to change this
 WorkingDirectory=/opt/wakapi
-ExecStart=/opt/wakapi/wakapi -config /etc/wakapi.yml
+ExecStart=/opt/wakapi/wakapi serve --config /etc/wakapi.yml
 
 # Environment variables, see README for more
 Environment=WAKAPI_DB_HOST=localhost

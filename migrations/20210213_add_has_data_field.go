@@ -9,18 +9,12 @@ func init() {
 	const name = "20210213-add_has_data_field"
 	f := migrationFunc{
 		name: name,
-		f: func(db *gorm.DB, cfg *config.Config) error {
+		f: func(db *gorm.DB, _ *config.Config) error {
 			if hasRun(name, db) {
 				return nil
 			}
 
-			statement := "UPDATE users SET has_data = TRUE"
-
-			if cfg.Db.IsMssql() {
-				statement = "UPDATE users SET has_data = 1"
-			}
-
-			if err := db.Exec(statement).Error; err != nil {
+			if err := db.Exec("UPDATE users SET has_data = TRUE").Error; err != nil {
 				return err
 			}
 

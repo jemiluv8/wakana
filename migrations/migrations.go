@@ -11,8 +11,6 @@ import (
 	"gorm.io/gorm"
 )
 
-type gormMigrationFunc func(db *gorm.DB) error
-
 type migrationFunc struct {
 	f    func(db *gorm.DB, cfg *config.Config) error
 	name string
@@ -25,64 +23,33 @@ var (
 	postMigrations migrationFuncs
 )
 
-func GetMigrationFunc(cfg *config.Config) gormMigrationFunc {
-	switch cfg.Db.Dialect {
-	default:
-		return func(db *gorm.DB) error {
-			if err := db.AutoMigrate(&models.User{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.KeyStringValue{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.Alias{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.Heartbeat{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.Summary{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.SummaryItem{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.LanguageMapping{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.ProjectLabel{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.Diagnostics{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.LeaderboardItem{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.Goal{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.UserOauth{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.PluginUserAgent{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.Client{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.Invoice{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.OTP{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			if err := db.AutoMigrate(&models.UserReportSent{}); err != nil && !cfg.Db.AutoMigrateFailSilently {
-				return err
-			}
-			return nil
+func migrateSchema(db *gorm.DB, cfg *config.Config) error {
+	if err := migrateActivityTimestamps(db); err != nil {
+		return err
+	}
+	for _, model := range []any{
+		&models.User{},
+		&models.KeyStringValue{},
+		&models.Alias{},
+		&models.Heartbeat{},
+		&models.Summary{},
+		&models.SummaryItem{},
+		&models.LanguageMapping{},
+		&models.ProjectLabel{},
+		&models.Diagnostics{},
+		&models.LeaderboardItem{},
+		&models.UserOauth{},
+		&models.PluginUserAgent{},
+		&models.Client{},
+		&models.Invoice{},
+		&models.OTP{},
+		&models.UserReportSent{},
+	} {
+		if err := db.AutoMigrate(model); err != nil && !cfg.Db.AutoMigrateFailSilently {
+			return err
 		}
 	}
+	return nil
 }
 
 func registerPreMigration(f migrationFunc) {
@@ -100,7 +67,7 @@ func Run(db *gorm.DB, cfg *config.Config) {
 }
 
 func RunSchemaMigrations(db *gorm.DB, cfg *config.Config) {
-	if err := GetMigrationFunc(cfg)(db); err != nil {
+	if err := migrateSchema(db, cfg); err != nil {
 		config.Log().Fatal("migration failed", "error", err)
 	}
 }

@@ -24,10 +24,13 @@ file_env "WAKAPI_MAIL_SMTP_PASS"
 file_env "WAKAPI_SUBSCRIPTIONS_STRIPE_SECRET_KEY"
 file_env "WAKAPI_SUBSCRIPTIONS_STRIPE_ENDPOINT_SECRET"
 
-if [ "$WAKAPI_DB_TYPE" == "sqlite3" ] || [ "$WAKAPI_DB_TYPE" == "" ]; then
-  echo "Using sqlite3"
-  exec ./wakana serve
-else
-  echo "Waiting for database to come up"
-  exec ./wait-for-it.sh "$WAKAPI_DB_HOST:$WAKAPI_DB_PORT" -s -t 60 -- ./wakana serve
+if [ "$#" -eq 0 ]; then
+  set -- serve
 fi
+
+if [ -z "${WAKAPI_DB_DSN:-}" ] && [ -n "${WAKAPI_DB_HOST:-}" ]; then
+  echo "Waiting for PostgreSQL"
+  exec ./wait-for-it.sh -h "$WAKAPI_DB_HOST" -p "${WAKAPI_DB_PORT:-5432}" -s -t 60 -- ./wakana "$@"
+fi
+
+exec ./wakana "$@"
