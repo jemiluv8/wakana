@@ -1,6 +1,6 @@
 # Organizations in Wakana
 
-Discussion draft for the [feature spec](../organization-feature-spec.md). Each increment ends with an API demonstration and a review before the next change. No frontend, plugin or compatibility API changes.
+Discussion draft for the [feature spec](../organization-feature-spec.md). Each increment ends with an API demonstration and a review before the next change. Settings now uses the organization API. Plugins and the compatibility API remain unchanged.
 
 ## What belongs to whom?
 
@@ -22,13 +22,13 @@ Add only organizations and memberships. Require a unique normalized slug and a u
 
 | Request | Contract |
 | --- | --- |
-| POST /organizations | Accept name, slug and optional description. Create organization and owner membership in one transaction. Return 201. |
+| POST /organizations | Accept name and optional description. Generate a unique URL slug from the name on the server, then create the organization and owner membership in one transaction. Return the generated slug with 201. |
 | GET /organizations | Return only active memberships for the caller, including their role. Return 200 with an empty list for a new user. |
 | GET /organizations/{slug} | Return 200 with ID, name, slug, description and caller role. Return the same 404 for missing and inaccessible organizations. |
 | PUT /organizations/{slug} | Owner replaces name and description. Omitting description clears it. Return 200. |
 | DELETE /organizations/{slug} | Owner permanently removes the organization and its memberships. Return 204. Slug becomes available again. |
 
-Any authenticated user can create an organization. Names must be 3–255 characters after trimming. Slugs are normalized to lowercase and must contain 3–255 ASCII letters or digits. Descriptions allow up to 1,000 characters. Responses use a `data` envelope except for 204. Members without ownership receive 403 on writes. Outsiders receive 404.
+Any authenticated user can create an organization. Names must be 3–255 characters after trimming. The server generates a lowercase URL slug from the name using letters and digits, adding a numeric suffix when the base slug is already in use. Descriptions allow up to 1,000 characters. Responses use a `data` envelope except for 204. Members without ownership receive 403 on writes. Outsiders receive 404.
 
 Reject unauthenticated requests with 401, invalid input with 400 and duplicate slugs with 409. Derive ownership from authentication. Never serialize a user model.
 
@@ -46,8 +46,17 @@ Every organization requires the authenticated creator’s ID in `created_by`. Th
 
 Organization owners and admins can use both endpoints. Regular members receive 403 and outsiders receive 404. Creating a new invitation remains owner-only.
 
-- `GET /api/v1/organizations/{slug}/invitations` returns outstanding invitations with `id`, `email`, `status` (pending or expired) and `expires_at`. Accepted invitations disappear.
+- `GET /api/v1/organizations/{slug}/invitations` returns invitation records with `id`, `email`, `status` (pending, expired or declined) and `expires_at`. Accepted invitations disappear.
 - `POST /api/v1/organizations/{slug}/invitations/{invitationID}/resend` takes no body. It sends a fresh seven-day token and invalidates the old one. If SMTP rejects the resend, the previous token and expiry are restored. New invitations and resends share the same rate limit.
+
+## Settings and invitation review
+
+Set `FRONTEND_URI` to the public frontend origin. The email links to `/invitations/{slug}?token=…`. The frontend server saves the invitation in a secure, HTTP-only cookie for one hour and redirects to `/invitation`. Only the latest opened invitation is remembered. Reopen the original email to resume another invitation or recover after the cookie expires.
+
+- The server calls `POST /api/v1/organizations/{slug}/invitations/preview` with the token for the signed-in recipient. A missing or expired session redirects to login. OTP and Google sign-in return to invitation review.
+- Acceptance shows a toast and navigates to login without clearing the session. Declining calls `POST /api/v1/organizations/{slug}/invitations/reject`, invalidates the invitation and returns to the dashboard. Declined invitations cannot be resent. The owner can issue a new invitation.
+- Settings lists the caller’s organizations. Owners and admins can read `GET /api/v1/organizations/{slug}/members` for member emails and roles. The detail page combines this roster with invitation statuses.
+- The workspace selector changes only its label. Dashboard data stays personal.
 
 ## Subsequent reviews
 

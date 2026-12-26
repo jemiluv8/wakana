@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as RedirectRouteImport } from './routes/redirect'
+import { Route as InvitationRouteImport } from './routes/invitation'
 import { Route as DeferredRouteImport } from './routes/deferred'
 import { Route as PathlessLayoutRouteImport } from './routes/_pathlessLayout'
 import { Route as UsersRouteRouteImport } from './routes/users.route'
@@ -27,6 +28,7 @@ import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsPreferencesRouteImport } from './routes/settings/preferences'
 import { Route as ProfileUserIdRouteImport } from './routes/profile.$userId'
 import { Route as PostsPostIdRouteImport } from './routes/posts.$postId'
+import { Route as InvitationsSlugRouteImport } from './routes/invitations/$slug'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as ApiUsersRouteImport } from './routes/api/users'
 import { Route as PublicTermsRouteImport } from './routes/_public/terms'
@@ -41,8 +43,10 @@ import { Route as PublicAboutRouteImport } from './routes/_public/about'
 import { Route as PathlessLayoutNestedLayoutRouteImport } from './routes/_pathlessLayout/_nested-layout'
 import { Route as DashboardInsightsRouteImport } from './routes/_dashboard/insights'
 import { Route as DashboardDashboardRouteImport } from './routes/_dashboard/dashboard'
+import { Route as SettingsOrganizationsIndexRouteImport } from './routes/settings/organizations/index'
 import { Route as DashboardProjectsIndexRouteImport } from './routes/_dashboard/projects/index'
 import { Route as DashboardDashboardIndexRouteImport } from './routes/_dashboard/dashboard/index'
+import { Route as SettingsOrganizationsSlugRouteImport } from './routes/settings/organizations/$slug'
 import { Route as PostsPostIdDeepRouteImport } from './routes/posts_.$postId.deep'
 import { Route as ApiUsersIdRouteImport } from './routes/api/users.$id'
 import { Route as PublicPluginsStatusRouteImport } from './routes/_public/plugins.status'
@@ -66,6 +70,11 @@ import { Route as DashboardDashboardDayFocusDateRouteImport } from './routes/_da
 const RedirectRoute = RedirectRouteImport.update({
   id: '/redirect',
   path: '/redirect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvitationRoute = InvitationRouteImport.update({
+  id: '/invitation',
+  path: '/invitation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeferredRoute = DeferredRouteImport.update({
@@ -150,6 +159,11 @@ const PostsPostIdRoute = PostsPostIdRouteImport.update({
   path: '/$postId',
   getParentRoute: () => PostsRouteRoute,
 } as any)
+const InvitationsSlugRoute = InvitationsSlugRouteImport.update({
+  id: '/invitations/$slug',
+  path: '/invitations/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -220,6 +234,12 @@ const DashboardDashboardRoute = DashboardDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const SettingsOrganizationsIndexRoute =
+  SettingsOrganizationsIndexRouteImport.update({
+    id: '/organizations/',
+    path: '/organizations/',
+    getParentRoute: () => SettingsRouteRoute,
+  } as any)
 const DashboardProjectsIndexRoute = DashboardProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
@@ -230,6 +250,12 @@ const DashboardDashboardIndexRoute = DashboardDashboardIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardDashboardRoute,
 } as any)
+const SettingsOrganizationsSlugRoute =
+  SettingsOrganizationsSlugRouteImport.update({
+    id: '/organizations/$slug',
+    path: '/organizations/$slug',
+    getParentRoute: () => SettingsRouteRoute,
+  } as any)
 const PostsPostIdDeepRoute = PostsPostIdDeepRouteImport.update({
   id: '/posts_/$postId/deep',
   path: '/posts/$postId/deep',
@@ -343,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteRouteWithChildren
   '/users': typeof UsersRouteRouteWithChildren
   '/deferred': typeof DeferredRoute
+  '/invitation': typeof InvitationRoute
   '/redirect': typeof RedirectRoute
   '/dashboard': typeof DashboardDashboardRouteWithChildren
   '/insights': typeof DashboardInsightsRoute
@@ -357,6 +384,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof PublicTermsRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
+  '/invitations/$slug': typeof InvitationsSlugRoute
   '/posts/$postId': typeof PostsPostIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
@@ -377,8 +405,10 @@ export interface FileRoutesByFullPath {
   '/plugins/status': typeof PublicPluginsStatusRoute
   '/api/users/$id': typeof ApiUsersIdRoute
   '/posts/$postId/deep': typeof PostsPostIdDeepRoute
+  '/settings/organizations/$slug': typeof SettingsOrganizationsSlugRoute
   '/dashboard/': typeof DashboardDashboardIndexRoute
   '/projects/': typeof DashboardProjectsIndexRoute
+  '/settings/organizations/': typeof SettingsOrganizationsIndexRoute
   '/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
   '/dashboard/plugins/status': typeof DashboardDashboardPluginsStatusRoute
@@ -391,6 +421,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
   '/deferred': typeof DeferredRoute
+  '/invitation': typeof InvitationRoute
   '/redirect': typeof RedirectRoute
   '/insights': typeof DashboardInsightsRoute
   '/about': typeof PublicAboutRoute
@@ -404,6 +435,7 @@ export interface FileRoutesByTo {
   '/terms': typeof PublicTermsRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
+  '/invitations/$slug': typeof InvitationsSlugRoute
   '/posts/$postId': typeof PostsPostIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
@@ -423,8 +455,10 @@ export interface FileRoutesByTo {
   '/plugins/status': typeof PublicPluginsStatusRoute
   '/api/users/$id': typeof ApiUsersIdRoute
   '/posts/$postId/deep': typeof PostsPostIdDeepRoute
+  '/settings/organizations/$slug': typeof SettingsOrganizationsSlugRoute
   '/dashboard': typeof DashboardDashboardIndexRoute
   '/projects': typeof DashboardProjectsIndexRoute
+  '/settings/organizations': typeof SettingsOrganizationsIndexRoute
   '/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
   '/dashboard/plugins/status': typeof DashboardDashboardPluginsStatusRoute
@@ -444,6 +478,7 @@ export interface FileRoutesById {
   '/users': typeof UsersRouteRouteWithChildren
   '/_pathlessLayout': typeof PathlessLayoutRouteWithChildren
   '/deferred': typeof DeferredRoute
+  '/invitation': typeof InvitationRoute
   '/redirect': typeof RedirectRoute
   '/_dashboard/dashboard': typeof DashboardDashboardRouteWithChildren
   '/_dashboard/insights': typeof DashboardInsightsRoute
@@ -459,6 +494,7 @@ export interface FileRoutesById {
   '/_public/terms': typeof PublicTermsRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
+  '/invitations/$slug': typeof InvitationsSlugRoute
   '/posts/$postId': typeof PostsPostIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
@@ -479,8 +515,10 @@ export interface FileRoutesById {
   '/_public/plugins/status': typeof PublicPluginsStatusRoute
   '/api/users/$id': typeof ApiUsersIdRoute
   '/posts_/$postId/deep': typeof PostsPostIdDeepRoute
+  '/settings/organizations/$slug': typeof SettingsOrganizationsSlugRoute
   '/_dashboard/dashboard/': typeof DashboardDashboardIndexRoute
   '/_dashboard/projects/': typeof DashboardProjectsIndexRoute
+  '/settings/organizations/': typeof SettingsOrganizationsIndexRoute
   '/_dashboard/dashboard/day/$date': typeof DashboardDashboardDayDateRoute
   '/_dashboard/dashboard/invoices/$id': typeof DashboardDashboardInvoicesIdRoute
   '/_dashboard/dashboard/plugins/status': typeof DashboardDashboardPluginsStatusRoute
@@ -498,6 +536,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/users'
     | '/deferred'
+    | '/invitation'
     | '/redirect'
     | '/dashboard'
     | '/insights'
@@ -512,6 +551,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/users'
     | '/auth/login'
+    | '/invitations/$slug'
     | '/posts/$postId'
     | '/profile/$userId'
     | '/settings/preferences'
@@ -532,8 +572,10 @@ export interface FileRouteTypes {
     | '/plugins/status'
     | '/api/users/$id'
     | '/posts/$postId/deep'
+    | '/settings/organizations/$slug'
     | '/dashboard/'
     | '/projects/'
+    | '/settings/organizations/'
     | '/dashboard/day/$date'
     | '/dashboard/invoices/$id'
     | '/dashboard/plugins/status'
@@ -546,6 +588,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/deferred'
+    | '/invitation'
     | '/redirect'
     | '/insights'
     | '/about'
@@ -559,6 +602,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/users'
     | '/auth/login'
+    | '/invitations/$slug'
     | '/posts/$postId'
     | '/profile/$userId'
     | '/settings/preferences'
@@ -578,8 +622,10 @@ export interface FileRouteTypes {
     | '/plugins/status'
     | '/api/users/$id'
     | '/posts/$postId/deep'
+    | '/settings/organizations/$slug'
     | '/dashboard'
     | '/projects'
+    | '/settings/organizations'
     | '/dashboard/day/$date'
     | '/dashboard/invoices/$id'
     | '/dashboard/plugins/status'
@@ -598,6 +644,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/_pathlessLayout'
     | '/deferred'
+    | '/invitation'
     | '/redirect'
     | '/_dashboard/dashboard'
     | '/_dashboard/insights'
@@ -613,6 +660,7 @@ export interface FileRouteTypes {
     | '/_public/terms'
     | '/api/users'
     | '/auth/login'
+    | '/invitations/$slug'
     | '/posts/$postId'
     | '/profile/$userId'
     | '/settings/preferences'
@@ -633,8 +681,10 @@ export interface FileRouteTypes {
     | '/_public/plugins/status'
     | '/api/users/$id'
     | '/posts_/$postId/deep'
+    | '/settings/organizations/$slug'
     | '/_dashboard/dashboard/'
     | '/_dashboard/projects/'
+    | '/settings/organizations/'
     | '/_dashboard/dashboard/day/$date'
     | '/_dashboard/dashboard/invoices/$id'
     | '/_dashboard/dashboard/plugins/status'
@@ -654,8 +704,10 @@ export interface RootRouteChildren {
   UsersRouteRoute: typeof UsersRouteRouteWithChildren
   PathlessLayoutRoute: typeof PathlessLayoutRouteWithChildren
   DeferredRoute: typeof DeferredRoute
+  InvitationRoute: typeof InvitationRoute
   RedirectRoute: typeof RedirectRoute
   ApiUsersRoute: typeof ApiUsersRouteWithChildren
+  InvitationsSlugRoute: typeof InvitationsSlugRoute
   ProfileUserIdRoute: typeof ProfileUserIdRoute
   PostsPostIdDeepRoute: typeof PostsPostIdDeepRoute
   ApiOauthCallbackGoogleRoute: typeof ApiOauthCallbackGoogleRoute
@@ -668,6 +720,13 @@ declare module '@tanstack/react-router' {
       path: '/redirect'
       fullPath: '/redirect'
       preLoaderRoute: typeof RedirectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invitation': {
+      id: '/invitation'
+      path: '/invitation'
+      fullPath: '/invitation'
+      preLoaderRoute: typeof InvitationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/deferred': {
@@ -789,6 +848,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PostsPostIdRouteImport
       parentRoute: typeof PostsRouteRoute
     }
+    '/invitations/$slug': {
+      id: '/invitations/$slug'
+      path: '/invitations/$slug'
+      fullPath: '/invitations/$slug'
+      preLoaderRoute: typeof InvitationsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/login': {
       id: '/auth/login'
       path: '/login'
@@ -887,6 +953,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDashboardRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/settings/organizations/': {
+      id: '/settings/organizations/'
+      path: '/organizations'
+      fullPath: '/settings/organizations/'
+      preLoaderRoute: typeof SettingsOrganizationsIndexRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
     '/_dashboard/projects/': {
       id: '/_dashboard/projects/'
       path: '/projects'
@@ -900,6 +973,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/'
       preLoaderRoute: typeof DashboardDashboardIndexRouteImport
       parentRoute: typeof DashboardDashboardRoute
+    }
+    '/settings/organizations/$slug': {
+      id: '/settings/organizations/$slug'
+      path: '/organizations/$slug'
+      fullPath: '/settings/organizations/$slug'
+      preLoaderRoute: typeof SettingsOrganizationsSlugRouteImport
+      parentRoute: typeof SettingsRouteRoute
     }
     '/posts_/$postId/deep': {
       id: '/posts_/$postId/deep'
@@ -1172,12 +1252,16 @@ interface SettingsRouteRouteChildren {
   SettingsPreferencesRoute: typeof SettingsPreferencesRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
+  SettingsOrganizationsSlugRoute: typeof SettingsOrganizationsSlugRoute
+  SettingsOrganizationsIndexRoute: typeof SettingsOrganizationsIndexRoute
 }
 
 const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
   SettingsPreferencesRoute: SettingsPreferencesRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsIndexRoute: SettingsIndexRoute,
+  SettingsOrganizationsSlugRoute: SettingsOrganizationsSlugRoute,
+  SettingsOrganizationsIndexRoute: SettingsOrganizationsIndexRoute,
 }
 
 const SettingsRouteRouteWithChildren = SettingsRouteRoute._addFileChildren(
@@ -1250,8 +1334,10 @@ const rootRouteChildren: RootRouteChildren = {
   UsersRouteRoute: UsersRouteRouteWithChildren,
   PathlessLayoutRoute: PathlessLayoutRouteWithChildren,
   DeferredRoute: DeferredRoute,
+  InvitationRoute: InvitationRoute,
   RedirectRoute: RedirectRoute,
   ApiUsersRoute: ApiUsersRouteWithChildren,
+  InvitationsSlugRoute: InvitationsSlugRoute,
   ProfileUserIdRoute: ProfileUserIdRoute,
   PostsPostIdDeepRoute: PostsPostIdDeepRoute,
   ApiOauthCallbackGoogleRoute: ApiOauthCallbackGoogleRoute,

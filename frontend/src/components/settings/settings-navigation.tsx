@@ -4,6 +4,7 @@ const items = [
   { title: "General", to: "/settings" },
   { title: "Profile", to: "/settings/profile" },
   { title: "Preferences", to: "/settings/preferences" },
+  { title: "Organizations", to: "/settings/organizations" },
 ];
 
 export function SettingsNavigation() {
@@ -13,7 +14,7 @@ export function SettingsNavigation() {
         <Link
           key={item.to}
           to={item.to}
-          activeOptions={{ exact: true }}
+          activeOptions={{ exact: item.title !== "Organizations" }}
           className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           activeProps={{
             className:

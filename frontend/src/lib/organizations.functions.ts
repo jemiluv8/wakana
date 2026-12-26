@@ -1,0 +1,131 @@
+import { redirect } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import {
+  authenticatedGet,
+  authenticatedRequest,
+} from "~/lib/auth/authenticated-api.server";
+import { clearInvite, readInvite } from "~/lib/auth/invitation.server";
+import { ApiError } from "~/types";
+
+type Organization = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  role: "member" | "owner" | "admin";
+};
+type Invitation = {
+  id: string;
+  email: string;
+  expires_at: string;
+  status: "pending" | "expired" | "declined";
+};
+type Member = { email: string; role: string };
+type Result<T> = { data: T };
+const root = "/v1/organizations";
+const slug = z.string().regex(/^[a-z0-9]{3,255}$/);
+
+export const listOrganizations = createServerFn({ method: "GET" }).handler(
+  async () => {
+    return (await authenticatedGet<Result<Organization[]>>(root)).data;
+  }
+);
+
+export const organizationDetail = createServerFn({ method: "GET" })
+  .validator(slug)
+  .handler(async ({ data }) => {
+    const path = root + "/" + data;
+    const { data: org } = await authenticatedGet<Result<Organization>>(path);
+    if (org.role === "member") return { org, members: [], invitations: [] };
+    const [members, invitations] = await Promise.all([
+      authenticatedGet<Result<Member[]>>(path + "/members"),
+      authenticatedGet<Result<Invitation[]>>(path + "/invitations"),
+    ]);
+    return { org, members: members.data, invitations: invitations.data };
+  });
+
+const mutation = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("create"),
+    name: z.string().trim().min(3).max(255),
+  }),
+  z.object({ action: z.literal("invite"), slug, email: z.email() }),
+  z.object({ action: z.literal("resend"), slug, id: z.uuid() }),
+]);
+
+export const changeOrganization = createServerFn({ method: "POST" })
+  .validator(mutation)
+  .handler(async ({ data }) => {
+    try {
+      if (data.action === "create")
+        await authenticatedRequest(root, { name: data.name });
+      else {
+        const path = root + "/" + data.slug + "/invitations";
+        if (data.action === "invite")
+          await authenticatedRequest(path, { email: data.email });
+        else await authenticatedRequest(path + "/" + data.id + "/resend", {});
+      }
+      return { error: null };
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e;
+      const messages: Record<number, string> = {
+        400: "Check the details and try again.",
+        403: "You don’t have permission for this action.",
+        404:
+          data.action === "invite"
+            ? "No Wakana account found for that email."
+            : "This invitation is no longer available.",
+        409:
+          data.action === "create"
+            ? "Could not create the organization. Try again."
+            : "This person is already a member or has a pending invitation.",
+        429: "Too many requests. Try again in a minute.",
+        502: "Email delivery failed. Please try again.",
+      };
+      return { error: messages[e.status] ?? "Could not save changes." };
+    }
+  });
+
+export const previewInvitation = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const invite = readInvite();
+    if (!invite) return null;
+    try {
+      const { data } = await authenticatedRequest<
+        Result<{ name: string; email: string; expires_at: string }>
+      >(root + "/" + invite.slug + "/invitations/preview", {
+        token: invite.token,
+      });
+      return { ...data, key: invite.key };
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  }
+);
+
+export const decideInvitation = createServerFn({ method: "POST" })
+  .validator(z.object({ key: z.uuid(), action: z.enum(["accept", "reject"]) }))
+  .handler(async ({ data }) => {
+    const invite = readInvite();
+    if (!invite || invite.key !== data.key) return false;
+    try {
+      await authenticatedRequest(
+        root + "/" + invite.slug + "/invitations/" + data.action,
+        { token: invite.token }
+      );
+      clearInvite();
+      return true;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return false;
+      throw e;
+    }
+  });
+export const dismissInvitation = createServerFn({ method: "POST" }).handler(
+  () => {
+    clearInvite();
+    throw redirect({ to: "/dashboard" });
+  }
+);

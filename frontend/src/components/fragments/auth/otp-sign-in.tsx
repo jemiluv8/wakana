@@ -63,8 +63,10 @@ export function OTPSignIn({ className }: Props) {
     mutationFn: verifyOtp,
     onSuccess: (session) => {
       queryClient.removeQueries({ queryKey: ["dashboard"] });
-      setSession(session);
-      void navigate({ to: "/dashboard" });
+      setSession({ token: session.token, user: session.user });
+      void navigate({
+        to: session.resumeInvite ? "/invitation" : "/dashboard",
+      });
     },
     onError: (error) => {
       toast.error(error.message, { description: "Failed to verify OTP" });

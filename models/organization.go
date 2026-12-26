@@ -26,10 +26,11 @@ type OrganizationMember struct {
 
 // OrganizationInvitation is consumed when the recipient accepts.
 type OrganizationInvitation struct {
-	ID             string        `gorm:"uniqueIndex;not null"`
-	OrganizationID string        `gorm:"primaryKey"`
-	UserID         string        `gorm:"primaryKey"`
-	TokenDigest    []byte        `gorm:"not null" json:"-"`
+	ID             string `gorm:"uniqueIndex;not null"`
+	OrganizationID string `gorm:"primaryKey"`
+	UserID         string `gorm:"primaryKey"`
+	TokenDigest    []byte `gorm:"not null" json:"-"`
+	DeclinedAt     *time.Time
 	ExpiresAt      time.Time     `gorm:"not null"`
 	Organization   *Organization `gorm:"constraint:OnDelete:CASCADE"`
 	User           *User         `gorm:"constraint:OnDelete:CASCADE"`

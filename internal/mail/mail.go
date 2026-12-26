@@ -203,7 +203,8 @@ func (m *MailService) SendOrganizationInvitation(recipient, name, slug, token st
 		return fmt.Errorf("SMTP delivery is disabled")
 	}
 	var body bytes.Buffer
-	data := struct{ Name, Slug, Token, Expires string }{name, slug, token, expires.UTC().Format(time.RFC1123)}
+	link := fmt.Sprintf("%s/invitations/%s?token=%s", m.config.Server.GetFrontendUri(), slug, token)
+	data := struct{ Name, Link, Expires string }{name, link, expires.UTC().Format(time.RFC1123)}
 	if err := m.templates[m.fmtName("organization_invitation")].Execute(&body, data); err != nil {
 		return err
 	}

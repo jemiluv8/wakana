@@ -2,6 +2,8 @@ package services
 
 import (
 	"errors"
+	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/muety/wakapi/models"
@@ -11,6 +13,7 @@ import (
 
 var (
 	ErrOrganizationSlugTaken     = errors.New("organization slug already exists")
+	ErrOrganizationSlugInvalid   = errors.New("organization name cannot produce a valid slug")
 	ErrOrganizationOwnerRequired = errors.New("organization owner required")
 )
 
@@ -33,18 +36,58 @@ func NewOrganizationService(db *gorm.DB, userID string) *OrganizationService {
 }
 
 func (s *OrganizationService) Create(name, slug, description string) (OrganizationView, error) {
+	autoSlug := slug == ""
+	if autoSlug {
+		slug = organizationSlugFromName(name)
+		if slug == "" {
+			return OrganizationView{}, ErrOrganizationSlugInvalid
+		}
+	}
 	org := models.Organization{ID: uuid.NewString(), CreatedBy: s.userID, Name: name, Slug: slug, Description: description}
 	err := s.db.Transaction(func(tx *gorm.DB) error {
-		result := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "slug"}}, DoNothing: true}).Create(&org)
-		if result.Error != nil {
-			return result.Error
+		for suffix := 1; suffix <= 1000; suffix++ {
+			candidate := slug
+			if autoSlug && suffix > 1 {
+				tail := strconv.Itoa(suffix)
+				candidate = strings.TrimRight(slug[:min(len(slug), 255-len(tail))], "-") + tail
+			}
+			org.Slug = candidate
+			result := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "slug"}}, DoNothing: true}).Create(&org)
+			if result.Error != nil {
+				return result.Error
+			}
+			if result.RowsAffected == 0 {
+				if autoSlug {
+					continue
+				}
+				return ErrOrganizationSlugTaken
+			}
+			if err := tx.Create(&models.OrganizationMember{OrganizationID: org.ID, UserID: s.userID, Role: models.OrganizationOwner}).Error; err != nil {
+				return err
+			}
+			return nil
 		}
-		if result.RowsAffected == 0 {
-			return ErrOrganizationSlugTaken
-		}
-		return tx.Create(&models.OrganizationMember{OrganizationID: org.ID, UserID: s.userID, Role: models.OrganizationOwner}).Error
+		return ErrOrganizationSlugTaken
 	})
-	return OrganizationView{ID: org.ID, Name: name, Slug: slug, Description: description, Role: models.OrganizationOwner}, err
+	return OrganizationView{ID: org.ID, Name: name, Slug: org.Slug, Description: description, Role: models.OrganizationOwner}, err
+}
+
+func organizationSlugFromName(name string) string {
+	var slug strings.Builder
+	slug.Grow(len(name))
+	for _, char := range strings.ToLower(name) {
+		if char >= 'a' && char <= 'z' || char >= '0' && char <= '9' {
+			slug.WriteRune(char)
+		}
+	}
+	value := slug.String()
+	if len(value) < 3 {
+		value += "org"
+	}
+	if len(value) > 255 {
+		value = value[:255]
+	}
+	return value
 }
 
 func (s *OrganizationService) visible(db *gorm.DB) *gorm.DB {

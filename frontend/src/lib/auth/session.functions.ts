@@ -4,6 +4,7 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import { apiFetch } from "~/lib/api";
+import { readInvite } from "~/lib/auth/invitation.server";
 
 import {
   clearSessionCookie,
@@ -48,7 +49,7 @@ export const verifyOtp = createServerFn({ method: "POST" })
 
     setSessionCookie(response.data.token);
     // Existing direct-to-Go requests still use the browser session.
-    return response.data;
+    return { ...response.data, resumeInvite: Boolean(readInvite()) };
   });
 
 export const logout = createServerFn({ method: "POST" }).handler(() => {

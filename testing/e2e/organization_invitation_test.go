@@ -13,7 +13,7 @@ import (
 
 func TestOrganizationInvitation(t *testing.T) {
 	smtp, inbox := startSMTPCapture(t)
-	client, db, _ := startAPI(t, smtp)
+	client, db, _ := startAPI(t, smtp, "FRONTEND_URI=https://app.example.test")
 	const email = "member@example.test"
 	_, owner := registerHeartbeatUser(t, client, "owner@example.test")
 	memberID, member := registerHeartbeatUser(t, client, email)
@@ -36,7 +36,7 @@ func TestOrganizationInvitation(t *testing.T) {
 	call("POST", invite, stranger, payload, 404)
 	call("POST", invite, owner, `{"email":"bad"}`, 400)
 	require.Empty(t, inbox)
-	pattern := regexp.MustCompile(`<code>([a-f0-9]{64})</code>`)
+	pattern := regexp.MustCompile(`href="https://app\.example\.test/invitations/acme\?token=([a-f0-9]{64})"`)
 	readToken := func(response string) string {
 		t.Helper()
 
@@ -44,7 +44,7 @@ func TestOrganizationInvitation(t *testing.T) {
 		case msg := <-inbox:
 			require.Equal(t, email, msg.recipient)
 			require.Contains(t, msg.data, "Acme Labs")
-			require.Contains(t, msg.data, accept)
+			require.NotContains(t, msg.data, "/api/v1/")
 			matches := pattern.FindStringSubmatch(msg.data)
 			require.Len(t, matches, 2)
 			require.NotContains(t, response, matches[1])
@@ -84,6 +84,8 @@ func TestOrganizationInvitation(t *testing.T) {
 	call("GET", org, member, "", 404)
 	call("POST", invite, owner, payload, 409)
 	require.Empty(t, inbox)
+	call("POST", invite+"/preview", stranger, token, 404)
+	require.Contains(t, call("POST", invite+"/preview", member, token, 200), "Acme Labs")
 	call("POST", accept, "", token, 401)
 	call("POST", accept, stranger, token, 404)
 	// Force the capture server to reject a resend, then use the last delivered token.
@@ -122,6 +124,8 @@ func TestOrganizationInvitation(t *testing.T) {
 	require.JSONEq(t, `{"data":[]}`, call("GET", invite, owner, "", 200))
 	call("POST", invite, owner, payload, 409)
 	require.Empty(t, inbox)
+	require.Contains(t, call("GET", org+"/members", owner, "", 200), email)
+	call("GET", org+"/members", member, "", 403)
 	var count int
 	require.NoError(t, db.QueryRow(context.Background(), "SELECT count(*) FROM organization_members WHERE organization_id=$1 AND user_id=$2 AND role='member'", result.Data["id"], memberID).Scan(&count))
 	require.Equal(t, 1, count)
@@ -145,8 +149,19 @@ func TestOrganizationInvitation(t *testing.T) {
 	fresh := pattern.FindStringSubmatch(renewed.data)
 	require.Len(t, fresh, 2)
 	call("POST", accept, stranger, authJSON(t, map[string]string{"token": fresh[1]}), 200)
+	_, decliner := registerHeartbeatUser(t, client, "decline@example.test")
+	call("POST", invite, owner, `{"email":"decline@example.test"}`, 201)
+	require.NotEmpty(t, inbox)
+	declined := pattern.FindStringSubmatch((<-inbox).data)
+	require.Len(t, declined, 2)
+	body := authJSON(t, map[string]string{"token": declined[1]})
+	call("POST", invite+"/reject", member, body, 404)
+	call("POST", invite+"/reject", decliner, body, 204)
+	call("POST", accept, decliner, body, 404)
+	call("GET", org, decliner, "", 404)
+	require.Contains(t, call("GET", invite, owner, "", 200), "declined")
 	registerHeartbeatUser(t, client, rejectedMailRecipient)
 	call("POST", invite, owner, authJSON(t, map[string]string{"email": rejectedMailRecipient}), 502)
-	require.NoError(t, db.QueryRow(context.Background(), "SELECT count(*) FROM organization_invitations WHERE expires_at>now()").Scan(&count))
+	require.NoError(t, db.QueryRow(context.Background(), "SELECT count(*) FROM organization_invitations WHERE expires_at>now() AND declined_at IS NULL").Scan(&count))
 	require.Zero(t, count)
 }

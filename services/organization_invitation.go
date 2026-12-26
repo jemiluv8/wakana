@@ -46,7 +46,7 @@ func (s *OrganizationService) Invitations(slug string) ([]InvitationView, error)
 	views := []InvitationView{}
 	err := s.manageInvitations(slug, func(tx *gorm.DB, org *OrganizationView) error {
 		return tx.Model(&models.OrganizationInvitation{}).
-			Select("organization_invitations.id, users.email, expires_at, CASE WHEN expires_at > ? THEN 'pending' ELSE 'expired' END AS status", time.Now().UTC()).
+			Select("organization_invitations.id, users.email, expires_at, CASE WHEN declined_at IS NOT NULL THEN 'declined' WHEN expires_at > ? THEN 'pending' ELSE 'expired' END AS status", time.Now().UTC()).
 			Joins("JOIN users ON users.id = organization_invitations.user_id").
 			Where("organization_id = ?", org.ID).Order("expires_at DESC").Scan(&views).Error
 	})
@@ -89,7 +89,7 @@ func (s *OrganizationService) Invite(slug, email string, mailer InvitationMailer
 		name = org.Name
 		now := time.Now().UTC()
 		invitation = models.OrganizationInvitation{ID: uuid.NewString(), OrganizationID: org.ID, UserID: recipient.ID, TokenDigest: digest, ExpiresAt: now.Add(7 * 24 * time.Hour)}
-		if err := tx.Where("organization_id = ? AND user_id = ? AND expires_at <= ?", org.ID, recipient.ID, now).Delete(&models.OrganizationInvitation{}).Error; err != nil {
+		if err := tx.Where("organization_id = ? AND user_id = ? AND (expires_at <= ? OR declined_at IS NOT NULL)", org.ID, recipient.ID, now).Delete(&models.OrganizationInvitation{}).Error; err != nil {
 			return err
 		}
 		result := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&invitation)
@@ -116,7 +116,7 @@ func (s *OrganizationService) ResendInvitation(slug, id string, mailer Invitatio
 	var previous, next models.OrganizationInvitation
 	var name, email string
 	err = s.manageInvitations(slug, func(tx *gorm.DB, org *OrganizationView) error {
-		if err := tx.Where("organization_id = ? AND id = ?", org.ID, id).Take(&previous).Error; err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("organization_id = ? AND id = ? AND declined_at IS NULL", org.ID, id).Take(&previous).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return ErrInvalidInvitation
 			}
@@ -171,7 +171,7 @@ func (s *OrganizationService) AcceptInvitation(slug, token string) (Organization
 			return err
 		}
 		// Consume the token and create membership in the same transaction.
-		result := tx.Where("organization_id = ? AND user_id = ? AND token_digest = ? AND expires_at > ?", org.ID, s.userID, digest[:], time.Now().UTC()).Delete(&models.OrganizationInvitation{})
+		result := tx.Where("organization_id = ? AND user_id = ? AND token_digest = ? AND declined_at IS NULL AND expires_at > ?", org.ID, s.userID, digest[:], time.Now().UTC()).Delete(&models.OrganizationInvitation{})
 		if result.Error != nil {
 			return result.Error
 		}
@@ -186,4 +186,49 @@ func (s *OrganizationService) AcceptInvitation(slug, token string) (Organization
 		return nil
 	})
 	return view, err
+}
+
+type MemberView struct {
+	Email string `json:"email"`
+	Role  string `json:"role"`
+}
+
+func (s *OrganizationService) Members(slug string) ([]MemberView, error) {
+	members := []MemberView{}
+	err := s.manageInvitations(slug, func(tx *gorm.DB, org *OrganizationView) error {
+		return tx.Model(&models.OrganizationMember{}).Select("users.email, organization_members.role").Joins("JOIN users ON users.id=organization_members.user_id").Where("organization_id = ?", org.ID).Order("users.email").Scan(&members).Error
+	})
+	return members, err
+}
+
+type InvitationPreview struct {
+	Name      string    `json:"name"`
+	Email     string    `json:"email"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+func (s *OrganizationService) pendingInvitation(slug, token string) *gorm.DB {
+	digest := sha256.Sum256([]byte(token))
+	org := s.db.Model(&models.Organization{}).Select("id").Where("slug = ?", slug)
+	return s.db.Model(&models.OrganizationInvitation{}).Where("organization_id IN (?) AND user_id = ? AND token_digest = ? AND declined_at IS NULL AND expires_at > ?", org, s.userID, digest[:], time.Now().UTC())
+}
+
+func (s *OrganizationService) PreviewInvitation(slug, token string) (InvitationPreview, error) {
+	var preview InvitationPreview
+	err := s.pendingInvitation(slug, token).Select("organizations.name, users.email, organization_invitations.expires_at").Joins("JOIN organizations ON organizations.id=organization_invitations.organization_id JOIN users ON users.id=organization_invitations.user_id").Take(&preview).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return preview, ErrInvalidInvitation
+	}
+	return preview, err
+}
+
+func (s *OrganizationService) RejectInvitation(slug, token string) error {
+	result := s.pendingInvitation(slug, token).Update("declined_at", time.Now().UTC())
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return ErrInvalidInvitation
+	}
+	return nil
 }

@@ -16,7 +16,7 @@ function RouteComponent() {
         </div>
         <div className="mx-auto grid w-full max-w-6xl items-start gap-6 md:grid-cols-[180px_1fr] lg:grid-cols-[250px_1fr]">
           <SettingsNavigation />
-          <div className="grid gap-6">
+          <div className="grid min-w-0 gap-6">
             <Outlet />
           </div>
         </div>

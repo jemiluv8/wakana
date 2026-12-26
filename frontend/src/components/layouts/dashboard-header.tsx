@@ -2,6 +2,7 @@ import { useLocation } from "@tanstack/react-router";
 import capitalize from "lodash/capitalize";
 
 import { CurrentWorkTime } from "../custom/current-work-time";
+import { OrganizationSwitcher } from "../custom/organization-switcher";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -55,7 +56,10 @@ export function DashboardHeader({ pageTitle }: { pageTitle?: string }) {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <CurrentWorkTime />
+      <div className="ml-auto flex min-w-0 items-center gap-2">
+        <OrganizationSwitcher />
+        <CurrentWorkTime />
+      </div>
     </header>
   );
 }

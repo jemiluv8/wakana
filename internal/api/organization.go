@@ -60,6 +60,8 @@ func organizationResponse(w http.ResponseWriter, r *http.Request, status int, da
 			status = 502
 		case errors.Is(err, services.ErrOrganizationSlugTaken), errors.Is(err, services.ErrInvitationConflict):
 			status = 409
+		case errors.Is(err, services.ErrOrganizationSlugInvalid):
+			status, message = 400, "organization name must contain letters or numbers"
 		case errors.Is(err, services.ErrOrganizationOwnerRequired), errors.Is(err, services.ErrInvitationManagerRequired):
 			status = 403
 		default:
@@ -85,7 +87,7 @@ func (a *APIv1) CreateOrganization(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slug := strings.ToLower(strings.TrimSpace(input.Slug))
-	if !organizationSlug.MatchString(slug) {
+	if slug != "" && !organizationSlug.MatchString(slug) {
 		helpers.RespondJSON(w, r, 400, StandardResponse{Error: "slug must contain 3 to 255 letters or digits"})
 		return
 	}
@@ -155,14 +157,37 @@ func (a *APIv1) InviteOrganizationMember(w http.ResponseWriter, r *http.Request)
 	organizationResponse(w, r, 201, map[string]string{"status": "pending"}, err)
 }
 
-func (a *APIv1) AcceptOrganizationInvitation(w http.ResponseWriter, r *http.Request) {
+func invitationInput(w http.ResponseWriter, r *http.Request) string {
 	var input struct {
 		Token string `json:"token"`
 	}
 	if !decodeOrganizationRequest(w, r, &input) || len(input.Token) != 64 {
 		helpers.RespondJSON(w, r, 400, StandardResponse{Error: "invalid invitation token"})
+		return ""
+	}
+	return input.Token
+}
+func (a *APIv1) OrganizationMembers(w http.ResponseWriter, r *http.Request) {
+	members, err := a.organizations(r).Members(chi.URLParam(r, "slug"))
+	organizationResponse(w, r, 200, members, err)
+}
+func (a *APIv1) PreviewOrganizationInvitation(w http.ResponseWriter, r *http.Request) {
+	if token := invitationInput(w, r); token != "" {
+		preview, err := a.organizations(r).PreviewInvitation(chi.URLParam(r, "slug"), token)
+		organizationResponse(w, r, 200, preview, err)
+	}
+}
+func (a *APIv1) RejectOrganizationInvitation(w http.ResponseWriter, r *http.Request) {
+	if token := invitationInput(w, r); token != "" {
+		err := a.organizations(r).RejectInvitation(chi.URLParam(r, "slug"), token)
+		organizationResponse(w, r, 204, nil, err)
+	}
+}
+func (a *APIv1) AcceptOrganizationInvitation(w http.ResponseWriter, r *http.Request) {
+	token := invitationInput(w, r)
+	if token == "" {
 		return
 	}
-	org, err := a.organizations(r).AcceptInvitation(chi.URLParam(r, "slug"), input.Token)
+	org, err := a.organizations(r).AcceptInvitation(chi.URLParam(r, "slug"), token)
 	organizationResponse(w, r, 200, org, err)
 }

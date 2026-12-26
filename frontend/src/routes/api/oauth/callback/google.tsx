@@ -39,8 +39,11 @@ function GoogleCallback() {
       try {
         const session = await verifyGoogleLogin({ data: { code, state } });
         queryClient.removeQueries({ queryKey: ["dashboard"] });
-        setSession(session);
-        await navigate({ to: "/dashboard", replace: true });
+        setSession({ token: session.token, user: session.user });
+        await navigate({
+          to: session.resumeInvite ? "/invitation" : "/dashboard",
+          replace: true,
+        });
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : "Google sign-in failed."

@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 
 import { apiFetch } from "~/lib/api";
+import { readInvite } from "~/lib/auth/invitation.server";
 import { setSessionCookie } from "~/lib/auth/session.server";
 import type { StoredAuthSession } from "~/lib/auth/storage";
 
@@ -75,5 +76,5 @@ export const verifyGoogleLogin = createServerFn({ method: "POST" })
     }
 
     setSessionCookie(response.data.token);
-    return response.data;
+    return { ...response.data, resumeInvite: Boolean(readInvite()) };
   });
