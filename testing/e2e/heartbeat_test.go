@@ -90,6 +90,40 @@ func TestHeartbeatAPI(t *testing.T) {
 		require.Equal(t, 22, total)
 	})
 
+	t.Run("raw AI metadata round trips", func(t *testing.T) {
+		_, key := registerHeartbeatUser(t, client, "heartbeat-ai-metadata@example.test")
+		stamp := day.Add(12 * time.Hour)
+		recorded := map[string]any{
+			"time": stamp.Unix(), "type": "file", "entity": "ai.go",
+			"ai_session": "session-example", "ai_subscription_plan": "plan-example",
+			"ai_input_tokens": int64(12000), "ai_cached_input_tokens": int64(0),
+			"ai_output_tokens": int64(670), "ai_prompt_length": int64(4200),
+		}
+		heartbeatRequest(t, client, http.MethodPost, singleHeartbeatPath, key, authJSON(t, recorded), http.StatusCreated)
+		retry := map[string]any{
+			"time": stamp.Unix(), "type": "file", "entity": "ai.go", "ai_input_tokens": 1,
+		}
+		omitted := map[string]any{
+			"time": stamp.Add(time.Minute).Unix(), "type": "file", "entity": "ai.go", "ai_input_tokens": nil,
+		}
+		heartbeatRequest(t, client, http.MethodPost, bulkHeartbeatPath, key,
+			authJSON(t, []map[string]any{retry, omitted}), http.StatusCreated)
+
+		query := url.Values{"date": {stamp.Format(time.DateOnly)}}
+		_, body := heartbeatRequest(t, client, http.MethodGet, readHeartbeatPath+"?"+query.Encode(), key, "", http.StatusOK)
+		var response struct {
+			Data []heartbeatInput `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(body, &response))
+		require.Len(t, response.Data, 2)
+		for field, value := range recorded {
+			if strings.HasPrefix(field, "ai_") {
+				require.JSONEq(t, authJSON(t, value), string(response.Data[0][field]), field)
+				require.NotContains(t, response.Data[1], field)
+			}
+		}
+	})
+
 	t.Run("insights aggregate recorded line changes", func(t *testing.T) {
 		id, key := registerHeartbeatUser(t, client, "heartbeat-insights@example.test")
 		heartbeatRequest(t, client, http.MethodGet, "/api/v1/insights", "", "", http.StatusUnauthorized)

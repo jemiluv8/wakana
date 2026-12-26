@@ -61,7 +61,7 @@ func TestBadgeHandler_Get(t *testing.T) {
 
 	mockServices.SummaryFunc = func() services.ISummaryService {
 		summaryServiceMock := new(mocks.SummaryServiceMock)
-		summaryServiceMock.On("Aliased", mock.AnythingOfType("time.Time"), mock.AnythingOfType("time.Time"), &user1, mock.Anything, mock.Anything).Return(&summary1, nil)
+		summaryServiceMock.On("Generate", mock.Anything, mock.Anything).Return(&summary1, nil)
 		return summaryServiceMock
 	}
 

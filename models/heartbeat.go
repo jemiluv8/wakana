@@ -12,27 +12,34 @@ import (
 )
 
 type Heartbeat struct {
-	ID               uint64    `json:"-" gorm:"primary_key" hash:"ignore"`
-	User             *User     `json:"-" gorm:"not null; constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" hash:"ignore"`
-	UserID           string    `json:"-" gorm:"not null; index:idx_time_user; index:idx_user_project"` // idx_user_project is for quickly fetching a user's project list (settings page)
-	Entity           string    `json:"entity" gorm:"not null"`
-	Type             string    `json:"type" gorm:"size:255"`
-	Category         string    `json:"category" gorm:"size:255"`
-	Project          string    `json:"project" gorm:"index:idx_project; index:idx_user_project"`
-	Branch           string    `json:"branch" gorm:"index:idx_branch"`
-	Language         string    `json:"language" gorm:"index:idx_language"`
-	IsWrite          bool      `json:"is_write"`
-	HumanLineChanges *int32    `json:"human_line_changes,omitempty" gorm:"comment:Signed human line changes including recorded counts from before AI attribution. NULL means no count was supplied." hash:"ignore"`
-	AILineChanges    *int32    `json:"ai_line_changes,omitempty" gorm:"comment:Signed AI line changes explicitly supplied by the source. NULL means no count was supplied." hash:"ignore"`
-	Editor           string    `json:"editor" gorm:"index:idx_editor" hash:"ignore"`                     // ignored because editor might be parsed differently by wakatime
-	OperatingSystem  string    `json:"operating_system" gorm:"index:idx_operating_system" hash:"ignore"` // ignored because os might be parsed differently by wakatime
-	Machine          string    `json:"machine" gorm:"index:idx_machine" hash:"ignore"`                   // ignored because wakatime api doesn't return machines currently
-	UserAgent        string    `json:"user_agent" hash:"ignore" gorm:"type:varchar(255)"`
-	Time             time.Time `json:"time" gorm:"type:timestamptz(3); index:idx_time; index:idx_time_user" swaggertype:"primitive,number"`
-	Hash             string    `json:"-" gorm:"type:varchar(17); uniqueIndex" hash:"ignore"`
-	Origin           string    `json:"-" hash:"ignore" gorm:"type:varchar(255)"`
-	OriginId         string    `json:"-" hash:"ignore" gorm:"type:varchar(255)"`
-	CreatedAt        time.Time `json:"created_at" gorm:"type:timestamptz(3)" swaggertype:"primitive,number" hash:"ignore"`
+	ID               uint64 `json:"-" gorm:"primary_key" hash:"ignore"`
+	User             *User  `json:"-" gorm:"not null; constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" hash:"ignore"`
+	UserID           string `json:"-" gorm:"not null; index:idx_time_user; index:idx_user_project"` // idx_user_project is for quickly fetching a user's project list (settings page)
+	Entity           string `json:"entity" gorm:"not null"`
+	Type             string `json:"type" gorm:"size:255"`
+	Category         string `json:"category" gorm:"size:255"`
+	Project          string `json:"project" gorm:"index:idx_project; index:idx_user_project"`
+	Branch           string `json:"branch" gorm:"index:idx_branch"`
+	Language         string `json:"language" gorm:"index:idx_language"`
+	IsWrite          bool   `json:"is_write"`
+	HumanLineChanges *int32 `json:"human_line_changes,omitempty" gorm:"comment:Signed human line changes including recorded counts from before AI attribution. NULL means no count was supplied." hash:"ignore"`
+	AILineChanges    *int32 `json:"ai_line_changes,omitempty" gorm:"comment:Signed AI line changes explicitly supplied by the source. NULL means no count was supplied." hash:"ignore"`
+	// Optional AI metadata is stored as supplied by the source.
+	AISession           *string   `json:"ai_session,omitempty" hash:"ignore"`
+	AISubscriptionPlan  *string   `json:"ai_subscription_plan,omitempty" hash:"ignore"`
+	AIInputTokens       *int64    `json:"ai_input_tokens,omitempty" hash:"ignore"`
+	AICachedInputTokens *int64    `json:"ai_cached_input_tokens,omitempty" hash:"ignore"`
+	AIOutputTokens      *int64    `json:"ai_output_tokens,omitempty" hash:"ignore"`
+	AIPromptLength      *int64    `json:"ai_prompt_length,omitempty" hash:"ignore"`
+	Editor              string    `json:"editor" gorm:"index:idx_editor" hash:"ignore"`                     // ignored because editor might be parsed differently by wakatime
+	OperatingSystem     string    `json:"operating_system" gorm:"index:idx_operating_system" hash:"ignore"` // ignored because os might be parsed differently by wakatime
+	Machine             string    `json:"machine" gorm:"index:idx_machine" hash:"ignore"`                   // ignored because wakatime api doesn't return machines currently
+	UserAgent           string    `json:"user_agent" hash:"ignore" gorm:"type:varchar(255)"`
+	Time                time.Time `json:"time" gorm:"type:timestamptz(3); index:idx_time; index:idx_time_user" swaggertype:"primitive,number"`
+	Hash                string    `json:"-" gorm:"type:varchar(17); uniqueIndex" hash:"ignore"`
+	Origin              string    `json:"-" hash:"ignore" gorm:"type:varchar(255)"`
+	OriginId            string    `json:"-" hash:"ignore" gorm:"type:varchar(255)"`
+	CreatedAt           time.Time `json:"created_at" gorm:"type:timestamptz(3)" swaggertype:"primitive,number" hash:"ignore"`
 }
 
 func (h *Heartbeat) Valid() bool {
