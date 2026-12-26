@@ -1,0 +1,38 @@
+frontend/src/components/charts/WBarChart.tsx
+  h_b5865fa38639b1 41,82,104,118,124,203,383
+frontend/src/components/custom/leaderboard.tsx
+  s_d6a6a66c6c060a::t_47a8d14dc0e336 18-69,113,136-140,200,244,247,250,253,256,267,281-285,287,292,297
+frontend/src/types/api-types.ts
+  s_d6a6a66c6c060a::t_8a4bb2663d3505 273
+internal/api/leaders.go
+  s_d6a6a66c6c060a::t_c9ef44685305cc 144-145
+models/compat/wakatime/v1/leaders.go
+  s_d6a6a66c6c060a::t_cdff1bff925ec5 21-24
+frontend/e2e/inspect-project-treemap.spec.ts
+  h_b5865fa38639b1 1-92
+frontend/src/components/custom/projects/file-activity-tree-map.tsx
+  h_b5865fa38639b1 8,20-23,41,44,48-54,57-63,135-143,151,161,167,204-207,210,214-222,227,255-256,258-259,318-321
+frontend/src/components/custom/projects/project-list-card.tsx
+  h_b5865fa38639b1 41,47,76,82,109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "23dd1be9704390f4d511479a8c9086c3e4b53eda",
+  "prompts": {},
+  "humans": {
+    "h_b5865fa38639b1": {
+      "author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d6a6a66c6c060a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b228-7019-7b43-8601-118f387a1488",
+        "model": "unknown"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
