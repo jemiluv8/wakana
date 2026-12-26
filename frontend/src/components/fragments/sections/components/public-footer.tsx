@@ -54,7 +54,7 @@ const footerSections: FooterSection[] = [
   {
     title: "Legal",
     links: [
-      { name: "Privacy Policy", href: "/policy", icon: null },
+      { name: "Privacy Policy", href: "/privacy", icon: null },
       { name: "Terms of Service", href: "/terms", icon: null },
       { name: "About", href: "/about", icon: null },
     ],
@@ -107,7 +107,7 @@ export default function PublicFooter() {
               {footerSections.map((section, index) => (
                 <div
                   key={index}
-                  className={index === 2 ? "hidden lg:block" : ""}
+                  className={index === 2 ? "col-span-2 lg:col-span-1" : ""}
                 >
                   <h3 className="text-xs lg:text-sm font-semibold mb-3 lg:mb-4 uppercase tracking-wider">
                     {section.title}

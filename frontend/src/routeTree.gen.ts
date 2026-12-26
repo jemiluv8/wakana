@@ -29,7 +29,10 @@ import { Route as ProfileUserIdRouteImport } from './routes/profile.$userId'
 import { Route as PostsPostIdRouteImport } from './routes/posts.$postId'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as ApiUsersRouteImport } from './routes/api/users'
+import { Route as PublicTermsRouteImport } from './routes/_public/terms'
 import { Route as PublicSetupRouteImport } from './routes/_public/setup'
+import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
+import { Route as PublicPolicyRouteImport } from './routes/_public/policy'
 import { Route as PublicPluginsRouteImport } from './routes/_public/plugins'
 import { Route as PublicLeaderboardsRouteImport } from './routes/_public/leaderboards'
 import { Route as PublicLeaderboardRouteImport } from './routes/_public/leaderboard'
@@ -155,9 +158,24 @@ const ApiUsersRoute = ApiUsersRouteImport.update({
   path: '/api/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PublicTermsRoute = PublicTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
 const PublicSetupRoute = PublicSetupRouteImport.update({
   id: '/setup',
   path: '/setup',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicPrivacyRoute = PublicPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicPolicyRoute = PublicPolicyRouteImport.update({
+  id: '/policy',
+  path: '/policy',
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicPluginsRoute = PublicPluginsRouteImport.update({
@@ -320,7 +338,10 @@ export interface FileRoutesByFullPath {
   '/leaderboard': typeof PublicLeaderboardRoute
   '/leaderboards': typeof PublicLeaderboardsRoute
   '/plugins': typeof PublicPluginsRouteWithChildren
+  '/policy': typeof PublicPolicyRoute
+  '/privacy': typeof PublicPrivacyRoute
   '/setup': typeof PublicSetupRoute
+  '/terms': typeof PublicTermsRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
   '/posts/$postId': typeof PostsPostIdRoute
@@ -362,7 +383,10 @@ export interface FileRoutesByTo {
   '/leaderboard': typeof PublicLeaderboardRoute
   '/leaderboards': typeof PublicLeaderboardsRoute
   '/plugins': typeof PublicPluginsRouteWithChildren
+  '/policy': typeof PublicPolicyRoute
+  '/privacy': typeof PublicPrivacyRoute
   '/setup': typeof PublicSetupRoute
+  '/terms': typeof PublicTermsRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
   '/posts/$postId': typeof PostsPostIdRoute
@@ -412,7 +436,10 @@ export interface FileRoutesById {
   '/_public/leaderboard': typeof PublicLeaderboardRoute
   '/_public/leaderboards': typeof PublicLeaderboardsRoute
   '/_public/plugins': typeof PublicPluginsRouteWithChildren
+  '/_public/policy': typeof PublicPolicyRoute
+  '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/setup': typeof PublicSetupRoute
+  '/_public/terms': typeof PublicTermsRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
   '/posts/$postId': typeof PostsPostIdRoute
@@ -460,7 +487,10 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/leaderboards'
     | '/plugins'
+    | '/policy'
+    | '/privacy'
     | '/setup'
+    | '/terms'
     | '/api/users'
     | '/auth/login'
     | '/posts/$postId'
@@ -502,7 +532,10 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/leaderboards'
     | '/plugins'
+    | '/policy'
+    | '/privacy'
     | '/setup'
+    | '/terms'
     | '/api/users'
     | '/auth/login'
     | '/posts/$postId'
@@ -551,7 +584,10 @@ export interface FileRouteTypes {
     | '/_public/leaderboard'
     | '/_public/leaderboards'
     | '/_public/plugins'
+    | '/_public/policy'
+    | '/_public/privacy'
     | '/_public/setup'
+    | '/_public/terms'
     | '/api/users'
     | '/auth/login'
     | '/posts/$postId'
@@ -742,11 +778,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_public/terms': {
+      id: '/_public/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof PublicTermsRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
     '/_public/setup': {
       id: '/_public/setup'
       path: '/setup'
       fullPath: '/setup'
       preLoaderRoute: typeof PublicSetupRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/privacy': {
+      id: '/_public/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PublicPrivacyRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/policy': {
+      id: '/_public/policy'
+      path: '/policy'
+      fullPath: '/policy'
+      preLoaderRoute: typeof PublicPolicyRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/_public/plugins': {
@@ -1022,7 +1079,10 @@ interface PublicRouteRouteChildren {
   PublicLeaderboardRoute: typeof PublicLeaderboardRoute
   PublicLeaderboardsRoute: typeof PublicLeaderboardsRoute
   PublicPluginsRoute: typeof PublicPluginsRouteWithChildren
+  PublicPolicyRoute: typeof PublicPolicyRoute
+  PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicSetupRoute: typeof PublicSetupRoute
+  PublicTermsRoute: typeof PublicTermsRoute
 }
 
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
@@ -1031,7 +1091,10 @@ const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicLeaderboardRoute: PublicLeaderboardRoute,
   PublicLeaderboardsRoute: PublicLeaderboardsRoute,
   PublicPluginsRoute: PublicPluginsRouteWithChildren,
+  PublicPolicyRoute: PublicPolicyRoute,
+  PublicPrivacyRoute: PublicPrivacyRoute,
   PublicSetupRoute: PublicSetupRoute,
+  PublicTermsRoute: PublicTermsRoute,
 }
 
 const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(

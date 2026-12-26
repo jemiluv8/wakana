@@ -29,16 +29,16 @@ function RouteComponent() {
       {/* Legal Text - Only show on mobile in main content, hidden on desktop (shown in footer) */}
       <div className="mt-6 text-center sm:hidden">
         <p className="text-xs text-muted-foreground leading-relaxed px-2">
-          By continuing, you acknowledge that you have read and agree to our{" "}
+          By continuing, you agree to our{" "}
           <a
-            href="https://wakana.io/terms"
+            href="/terms"
             className="text-primary hover:text-primary/80 transition-colors underline underline-offset-2"
           >
             Terms of Service
-          </a>{" "}
-          and{" "}
+          </a>
+          . See our{" "}
           <a
-            href="https://wakana.io/policy"
+            href="/privacy"
             className="text-primary hover:text-primary/80 transition-colors underline underline-offset-2"
           >
             Privacy Policy
@@ -50,16 +50,16 @@ function RouteComponent() {
       {/* Desktop Legal Text */}
       <div className="hidden sm:block mt-8 text-center">
         <p className="text-xs text-muted-foreground leading-relaxed">
-          By continuing, you acknowledge that you have read and agree to our{" "}
+          By continuing, you agree to our{" "}
           <a
-            href="https://wakana.io/terms"
+            href="/terms"
             className="text-primary hover:text-primary/80 transition-colors underline underline-offset-2"
           >
             Terms of Service
-          </a>{" "}
-          and{" "}
+          </a>
+          . See our{" "}
           <a
-            href="https://wakana.io/policy"
+            href="/privacy"
             className="text-primary hover:text-primary/80 transition-colors underline underline-offset-2"
           >
             Privacy Policy
