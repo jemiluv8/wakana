@@ -467,6 +467,12 @@ export function OrganizationDashboard({
       detail: "Not included in sample data",
       average: "—",
     },
+    {
+      label: "Lines written by AI",
+      value: "35%",
+      detail:
+        "350 AI · 650 human · 200 unattributed lines. 83% attribution coverage.",
+    },
   ];
 
   return (
