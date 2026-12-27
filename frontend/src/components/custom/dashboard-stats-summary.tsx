@@ -11,6 +11,7 @@ export type DashboardStatsMetric = {
   value: string;
   detail: string;
   average?: string;
+  footer?: string;
 };
 
 export default function DashboardStatsSummary({
@@ -57,7 +58,7 @@ export default function DashboardStatsSummary({
     nonZeroAiDays > 0 ? totalAiCodingTime / nonZeroAiDays : 0
   );
 
-  const metrics = [
+  const metrics: DashboardStatsMetric[] = [
     {
       label: "Code Time",
       value: convertSecondsToHoursAndMinutes(data.cumulative_total.seconds),
@@ -81,6 +82,23 @@ export default function DashboardStatsSummary({
       average: formattedAverageAiTime,
     },
   ];
+
+  if (data.line_additions) {
+    const { ai_additions, human_additions, ai_percentage } =
+      data.line_additions;
+    metrics.push({
+      label: "Lines written by AI",
+      value: ai_percentage === null ? "—" : `${ai_percentage.toFixed(1)}%`,
+      detail:
+        ai_percentage === null
+          ? "No recorded additions"
+          : `${ai_additions.toLocaleString()} AI lines added`,
+      footer:
+        ai_percentage === null
+          ? undefined
+          : `${human_additions.toLocaleString()} human lines added`,
+    });
+  }
 
   return (
     <DashboardStatsCards
@@ -115,7 +133,7 @@ export function DashboardStatsCards({
           metrics.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"
         )}
       >
-        {metrics.map(({ label, value, detail, average }, index) => (
+        {metrics.map(({ label, value, detail, average, footer }, index) => (
           <article
             key={label}
             className={cn(
@@ -146,9 +164,9 @@ export function DashboardStatsCards({
               {value}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
-            {average !== undefined && (
+            {(footer ?? average) !== undefined && (
               <p className="mt-2 text-xs tabular-nums text-muted-foreground">
-                {average.trim()} / day avg.
+                {footer ?? `${average?.trim()} / day avg.`}
               </p>
             )}
           </article>

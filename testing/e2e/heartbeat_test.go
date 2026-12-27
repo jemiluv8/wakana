@@ -263,6 +263,53 @@ func TestHeartbeatAPI(t *testing.T) {
 		require.Equal(t, map[string]map[string]int{}, load())
 	})
 
+	t.Run("summaries line additions use normalized activity categories", func(t *testing.T) {
+		id, key := registerHeartbeatUser(t, client, "summary-line-categories@example.test")
+		stamp := day.Add(12 * time.Hour)
+		events := []map[string]any{
+			{"time": stamp.Unix(), "type": "file", "entity": "default.go", "project": "repo", "ai_line_changes": 3},
+			{"time": stamp.Add(time.Minute).Unix(), "type": "file", "entity": "normalized.go", "project": "repo", "human_line_changes": 9},
+			{"time": stamp.Add(2 * time.Minute).Unix(), "type": "file", "entity": "deleted.go", "project": "repo", "ai_line_changes": -8, "human_line_changes": -5},
+			{"time": stamp.Add(3 * time.Minute).Unix(), "type": "file", "entity": "debug.go", "project": "repo", "category": "debugging", "ai_line_changes": 20},
+			{"time": stamp.Add(4 * time.Minute).Unix(), "type": "file", "entity": "other.go", "project": "other", "human_line_changes": 50},
+		}
+		_, body := heartbeatRequest(t, client, http.MethodPost, bulkHeartbeatPath, key, authJSON(t, events), http.StatusCreated)
+		requireHeartbeatResponses(t, body, len(events))
+
+		// Exercise stored defaults and mixed case even if ingestion normalizes new events.
+		for entity, category := range map[string]string{"default.go": "", "normalized.go": " 	CoDiNg  ", "deleted.go": ""} {
+			result, err := db.Exec(context.Background(), `UPDATE heartbeats SET category = $1 WHERE user_id = $2 AND entity = $3`, category, id, entity)
+			require.NoError(t, err)
+			require.EqualValues(t, 1, result.RowsAffected())
+		}
+
+		date := stamp.Format(time.DateOnly)
+		for _, tc := range []struct {
+			category   string
+			ai, human  int64
+			percentage float64
+		}{
+			{category: "coding", ai: 3, human: 9, percentage: 25},
+			{category: "debugging", ai: 20, percentage: 100},
+			{category: "browsing"},
+		} {
+			t.Run(tc.category, func(t *testing.T) {
+				query := url.Values{"start": {date}, "end": {date}, "timezone": {"UTC"}, "category": {tc.category}, "project": {"repo"}}
+				_, body := heartbeatRequest(t, client, http.MethodGet, "/api/v1/users/current/summaries?"+query.Encode(), key, "", http.StatusOK)
+				var summary compat.SummariesViewModel
+				require.NoError(t, json.Unmarshal(body, &summary))
+				require.Equal(t, tc.ai, summary.LineAdditions.AIAdditions)
+				require.Equal(t, tc.human, summary.LineAdditions.HumanAdditions)
+				if tc.ai+tc.human == 0 {
+					require.Nil(t, summary.LineAdditions.AIPercentage)
+				} else {
+					require.NotNil(t, summary.LineAdditions.AIPercentage)
+					require.Equal(t, tc.percentage, *summary.LineAdditions.AIPercentage)
+				}
+			})
+		}
+	})
+
 	t.Run("millisecond precision and equivalent retries", func(t *testing.T) {
 		id, key := registerHeartbeatUser(t, client, "heartbeat-precision@example.test")
 		stamp := day.Add(30*time.Minute + 125*time.Millisecond)

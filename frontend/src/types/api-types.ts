@@ -118,6 +118,11 @@ export interface SummariesApiResponse {
   cumulative_total: CumulativeTotal;
   daily_average: DailyAverage;
   write_percentage: number;
+  line_additions?: {
+    ai_additions: number;
+    human_additions: number;
+    ai_percentage: number | null;
+  };
   latest_machine?: { name: string; operating_system: string };
 }
 
