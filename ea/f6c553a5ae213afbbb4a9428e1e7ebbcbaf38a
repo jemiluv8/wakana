@@ -1,0 +1,22 @@
+frontend/src/components/NotFound.tsx
+  s_6a307aa446f971::t_05356d649c9260 19-21
+  s_6a307aa446f971::t_b90759c32cef2b 2-3,5-7,9-18,22-40
+frontend/src/routes/_dashboard/dashboard/organization/$organizationId/$memberId.tsx
+  s_6a307aa446f971::t_bad6daf392982d 29-32,35-39,49-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eaf6c553a5ae213afbbb4a9428e1e7ebbcbaf38a",
+  "prompts": {},
+  "sessions": {
+    "s_6a307aa446f971": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b451-5234-7912-b8ef-bfc1f9278b9f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
