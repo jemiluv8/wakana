@@ -1,0 +1,22 @@
+frontend/src/components/dashboard/organization-dashboard.tsx
+  s_6a307aa446f971::t_a2406e66f84904 26-30,97-104,119-127,159,166,181,351-355,401-440
+  s_6a307aa446f971::t_3ba0c89078df7c 200-278,442-443
+  s_6a307aa446f971::t_3a50f448468958 1,25,31,395-400
+  s_6a307aa446f971::t_822ddbb007c925 441
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e89d458f1c8f81604f5a9f6f9ed78e5a9a46f7cd",
+  "prompts": {},
+  "sessions": {
+    "s_6a307aa446f971": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b451-5234-7912-b8ef-bfc1f9278b9f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
