@@ -1,5 +1,5 @@
-import { BarChart3, Boxes } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -120,13 +120,17 @@ function ActivityChart({
   dailyBars,
   chartData,
   series,
+  compact = false,
 }: {
+  compact?: boolean;
   dailyBars: boolean;
   chartData: { date: string }[];
   series: readonly { dataKey: string; name: string; color: string }[];
 }) {
   return (
-    <div className="h-80 min-w-0 w-full px-2 pb-3 sm:px-4">
+    <div
+      className={`min-w-0 w-full px-2 pb-3 sm:px-4 ${compact ? "h-48" : "h-80"}`}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart
           data={chartData}
@@ -197,17 +201,157 @@ function ActivityChart({
   );
 }
 
-function MemberContributionsByProject() {
-  const [projectKey, setProjectKey] = useState<string>(
-    sampleProjects[0].dataKey
+function DashboardSection({
+  title,
+  actions,
+  children,
+}: {
+  title: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(true);
+  return (
+    <section className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
+      <header className="flex flex-wrap items-center gap-3 bg-muted/40 px-4 py-3 sm:px-5">
+        <h2 className="mr-auto text-lg font-medium">{title}</h2>
+        {open && actions}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-expanded={open}
+          aria-label={open ? `Collapse ${title}` : `Expand ${title}`}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <ChevronDown
+            className={open ? "" : "-rotate-90"}
+            aria-hidden="true"
+          />
+        </Button>
+      </header>
+      {open && <div className="border-t">{children}</div>}
+    </section>
   );
-  const project =
-    sampleProjects.find(({ dataKey }) => dataKey === projectKey) ??
-    sampleProjects[0];
+}
 
-  const activity = dailyActivity.map((day, index) => {
+const categories = [
+  { dataKey: "ai", name: "AI Coding", color: "#818cf8", share: 0.45 },
+  { dataKey: "coding", name: "Coding", color: "#38bdf8", share: 0.35 },
+  { dataKey: "debugging", name: "Debugging", color: "#f59e0b", share: 0.12 },
+  { dataKey: "review", name: "Code Review", color: "#f472b6", share: 0.08 },
+] as const;
+
+const categoryActivity = categories.map((category) => ({
+  ...category,
+  days: dailyActivity.map(({ date, jemilu, johnny, jane }, index) => {
+    // Shift time between AI Coding and Coding so the sample mix varies by day.
+    const shift = index % 2 === 0 ? 0.1 : -0.1;
+    const share =
+      category.share +
+      (category.dataKey === "ai"
+        ? shift
+        : category.dataKey === "coding"
+          ? -shift
+          : 0);
+    return {
+      date,
+      jemilu: jemilu * share,
+      johnny: johnny * share,
+      jane: jane * share,
+      total: (jemilu + johnny + jane) * share,
+    };
+  }),
+}));
+
+const categoryOverview = dailyActivityWithTotal.map(
+  ({ date, total }, index) => ({
+    date,
+    total,
+    ...Object.fromEntries(
+      categoryActivity.map(({ dataKey, days }) => [dataKey, days[index].total])
+    ),
+  })
+);
+
+function ActivityBreakdownCard({
+  title,
+  overview,
+  breakdowns,
+}: {
+  title: string;
+  overview: { date: string }[];
+  breakdowns: {
+    dataKey: string;
+    name: string;
+    color: string;
+    days: ({ date: string; total: number } & Record<ContributorKey, number>)[];
+  }[];
+}) {
+  return (
+    <DashboardSection title={title}>
+      <div className="min-w-0 p-3 sm:p-5">
+        <ActivityChart dailyBars chartData={overview} series={breakdowns} />
+      </div>
+      <div className="divide-y border-t">
+        {breakdowns.map((entry) => (
+          <details key={entry.dataKey} className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+              <span
+                className="size-2.5 rounded-full"
+                style={{ backgroundColor: entry.color }}
+                aria-hidden="true"
+              />
+              <span className="mr-auto text-sm font-medium">{entry.name}</span>
+              <span className="text-sm tabular-nums text-muted-foreground">
+                {formatDuration(
+                  entry.days.reduce((sum, day) => sum + day.total, 0)
+                )}
+              </span>
+              <ChevronDown
+                className="size-4 -rotate-90 text-muted-foreground group-open:rotate-0"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="grid min-w-0 gap-4 px-4 pb-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <ul aria-label="Contributor hours" className="divide-y text-sm">
+                {contributors.map((member) => (
+                  <li
+                    key={member.dataKey}
+                    className="flex justify-between gap-3 py-2"
+                  >
+                    <span style={{ color: member.color }}>{member.name}</span>
+                    <span className="shrink-0 tabular-nums">
+                      {formatDuration(
+                        entry.days.reduce(
+                          (sum, day) => sum + day[member.dataKey],
+                          0
+                        )
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <ActivityChart
+                dailyBars
+                chartData={entry.days}
+                series={contributors}
+                compact
+              />
+            </div>
+          </details>
+        ))}
+      </div>
+    </DashboardSection>
+  );
+}
+
+function projectContributorDays(
+  projectKey: (typeof sampleProjects)[number]["dataKey"]
+) {
+  return dailyActivity.map((day, index) => {
     const projectDay = projectActivity[index];
-    const total = projectDay[project.dataKey];
+    const total = projectDay[projectKey];
     // Allocate sample project time in proportion to each member's daily activity.
     const share = projectDay.total ? total / projectDay.total : 0;
     return {
@@ -218,11 +362,27 @@ function MemberContributionsByProject() {
       total,
     };
   });
+}
+
+const projectBreakdowns = sampleProjects.map((project) => ({
+  ...project,
+  days: projectContributorDays(project.dataKey),
+}));
+
+function MemberContributionsByProject() {
+  const [projectKey, setProjectKey] = useState<string>(
+    sampleProjects[0].dataKey
+  );
+  const project =
+    sampleProjects.find(({ dataKey }) => dataKey === projectKey) ??
+    sampleProjects[0];
+
+  const activity = projectContributorDays(project.dataKey);
 
   return (
-    <section className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/40 px-4 py-3 sm:px-5">
-        <h2 className="text-lg font-medium">Member contributions by project</h2>
+    <DashboardSection
+      title="Member contributions by project"
+      actions={
         <select
           aria-label="Project"
           className="h-8 rounded-lg border bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
@@ -235,7 +395,8 @@ function MemberContributionsByProject() {
             </option>
           ))}
         </select>
-      </header>
+      }
+    >
       <div className="min-w-0 p-3 sm:p-5">
         <ActivityChart dailyBars chartData={activity} series={contributors} />
       </div>
@@ -272,7 +433,7 @@ function MemberContributionsByProject() {
           </tbody>
         </table>
       </div>
-    </section>
+    </DashboardSection>
   );
 }
 
@@ -310,18 +471,18 @@ export function OrganizationDashboard({
 
   return (
     <div className="main-dashboard min-w-0 space-y-4 px-3 py-4 sm:px-5 md:px-0 md:py-6">
-      <section className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
-        <header className="flex items-center gap-2 border-b bg-muted/40 px-4 py-3 sm:px-5">
-          <BarChart3 className="size-5 text-muted-foreground" />
-          <h1 className="text-lg font-medium">Your team dashboard</h1>
-          <span className="ml-auto rounded-full border bg-background px-2 py-0.5 text-xs text-muted-foreground">
+      <DashboardSection
+        title="Your team dashboard"
+        actions={
+          <span className="rounded-full border bg-background px-2 py-0.5 text-xs text-muted-foreground">
             Sample data
           </span>
-        </header>
-        <div className="px-4 py-4 sm:px-5">
-          <p className="text-sm text-muted-foreground">{organization.name}</p>
-        </div>
-      </section>
+        }
+      >
+        <p className="px-4 py-4 text-sm text-muted-foreground sm:px-5">
+          {organization.name}
+        </p>
+      </DashboardSection>
 
       <DashboardStatsCards
         metrics={metrics}
@@ -330,9 +491,9 @@ export function OrganizationDashboard({
         showToday={false}
       />
 
-      <section className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
-        <header className="flex items-center justify-between gap-3 border-b bg-muted/40 px-4 py-2 sm:px-5">
-          <h2 className="text-lg font-medium">Contributors</h2>
+      <DashboardSection
+        title="Contributors"
+        actions={
           <Button
             type="button"
             size="sm"
@@ -346,7 +507,8 @@ export function OrganizationDashboard({
           >
             {dailyBars ? "Cumulative lines" : "Daily activity"}
           </Button>
-        </header>
+        }
+      >
         <div className="min-w-0 p-3 sm:p-5">
           <ActivityChart
             dailyBars={dailyBars}
@@ -391,56 +553,20 @@ export function OrganizationDashboard({
             </tbody>
           </table>
         </div>
-      </section>
+      </DashboardSection>
 
-      <section className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
-        <header className="flex items-center gap-2 border-b bg-muted/40 px-4 py-3 sm:px-5">
-          <Boxes className="size-5 text-muted-foreground" aria-hidden="true" />
-          <h2 className="text-lg font-medium">Organization projects</h2>
-        </header>
-        <div className="min-w-0 p-3 sm:p-5">
-          <ActivityChart
-            dailyBars
-            chartData={projectActivity}
-            series={sampleProjects}
-          />
-        </div>
-        <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
-          <table className="w-full min-w-[520px] text-left text-sm">
-            <thead className="border-b text-muted-foreground">
-              <tr>
-                <th className="px-2 py-3 font-normal">Project</th>
-                <th className="px-2 py-3 font-normal">Hours Coded</th>
-                <th className="px-2 py-3 font-normal">Daily Average</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {sampleProjects.map((project) => {
-                const seconds = projectActivity.reduce(
-                  (sum, day) => sum + day[project.dataKey],
-                  0
-                );
-                return (
-                  <tr key={project.dataKey}>
-                    <td
-                      className="px-2 py-3 font-medium"
-                      style={{ color: project.color }}
-                    >
-                      {project.name}
-                    </td>
-                    <td className="px-2 py-3">{formatDuration(seconds)}</td>
-                    <td className="px-2 py-3">
-                      {formatDuration(seconds / projectActivity.length)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <ActivityBreakdownCard
+        title="Organization projects"
+        overview={projectActivity}
+        breakdowns={projectBreakdowns}
+      />
 
       <MemberContributionsByProject />
+      <ActivityBreakdownCard
+        title="Categories"
+        overview={categoryOverview}
+        breakdowns={categoryActivity}
+      />
     </div>
   );
 }
