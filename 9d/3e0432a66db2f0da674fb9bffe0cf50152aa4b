@@ -1,0 +1,21 @@
+internal/api/compat_summaries.go
+  s_6a307aa446f971::t_7dd0e6bb1d023a 16,121,124-147
+testing/e2e/heartbeat_test.go
+  s_6a307aa446f971::t_2070d9017a6e1c 266-312
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9d3e0432a66db2f0da674fb9bffe0cf50152aa4b",
+  "prompts": {},
+  "sessions": {
+    "s_6a307aa446f971": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b451-5234-7912-b8ef-bfc1f9278b9f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
