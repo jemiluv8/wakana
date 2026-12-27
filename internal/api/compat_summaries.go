@@ -13,6 +13,7 @@ import (
 	"github.com/muety/wakapi/internal/utilities"
 	"github.com/muety/wakapi/models"
 	v1 "github.com/muety/wakapi/models/compat/wakatime/v1"
+	"github.com/muety/wakapi/services"
 	summarytypes "github.com/muety/wakapi/types"
 	"github.com/muety/wakapi/utils"
 )
@@ -105,7 +106,6 @@ func (a *APIv1) summaryLineAdditions(ctx context.Context, userID string, start, 
 		{"machine", filters.Machine},
 		{"branch", filters.Branch},
 		{"entity", filters.Entity},
-		{"category", filters.Category},
 	} {
 		if filter.keys.Exists() {
 			query = query.Where(filter.column+" IN ?", filter.keys)
@@ -118,11 +118,33 @@ func (a *APIv1) summaryLineAdditions(ctx context.Context, userID string, start, 
 	}
 
 	var additions v1.SummariesLineAdditions
-	err := query.Select(`
+	const totals = `
 		COALESCE(SUM(CASE WHEN ai_line_changes > 0 THEN ai_line_changes ELSE 0 END), 0) AS ai_additions,
 		COALESCE(SUM(CASE WHEN human_line_changes > 0 THEN human_line_changes ELSE 0 END), 0) AS human_additions
-	`).Scan(&additions).Error
-	if err != nil {
+	`
+	if filters.Category.Exists() {
+		// Group in SQL, then resolve each category using the same rules as durations.
+		var groups []struct {
+			Category       string
+			Type           string
+			AIAdditions    int64
+			HumanAdditions int64
+		}
+		if err := query.Select("COALESCE(category, '') AS category, COALESCE(type, '') AS type, " + totals).Group("category, type").Scan(&groups).Error; err != nil {
+			return additions, err
+		}
+		for _, group := range groups {
+			heartbeat := models.Heartbeat{Category: group.Category, Type: group.Type}
+			category := heartbeat.ActivityCategory()
+			if category == "" {
+				category = services.UnknownValue
+			}
+			if filters.Category.MatchAny(category) {
+				additions.AIAdditions += group.AIAdditions
+				additions.HumanAdditions += group.HumanAdditions
+			}
+		}
+	} else if err := query.Select(totals).Scan(&additions).Error; err != nil {
 		return additions, err
 	}
 	if total := additions.AIAdditions + additions.HumanAdditions; total > 0 {
