@@ -26,10 +26,17 @@ export const Route = createFileRoute(
     );
     if (!organization) throw notFound();
     if (!["owner", "admin"].includes(organization.role)) {
-      return { authorized: false as const, organizationName: organization.name };
+      return {
+        authorized: false as const,
+        organizationName: organization.name,
+      };
     }
     if (!isOrganizationSampleMember(params.memberId)) throw notFound();
-    return { authorized: true as const, organization, memberId: params.memberId };
+    return {
+      authorized: true as const,
+      organization,
+      memberId: params.memberId,
+    };
   },
   pendingComponent: Spinner,
   component: OrganizationMemberDashboard,
@@ -39,7 +46,11 @@ function OrganizationMemberDashboard() {
   const page = Route.useLoaderData();
   const searchParams = Route.useSearch();
   if (!page.authorized) {
-    return <OrganizationMemberAccessDenied organizationName={page.organizationName} />;
+    return (
+      <OrganizationMemberAccessDenied
+        organizationName={page.organizationName}
+      />
+    );
   }
   const { organization, memberId } = page;
   const range = {
