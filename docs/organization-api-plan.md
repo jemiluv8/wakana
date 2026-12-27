@@ -8,7 +8,7 @@ Members typically accept invitations with a work account or a dedicated account.
 
 - An organization owns its name and membership. A membership gives one user a role in one organization. The creator starts as owner. Check current membership on every request.
 - An invitation is a pending offer. Only acceptance creates membership. Keep invitation tokens out of membership records.
-- Membership grants no access to coding activity. Organization statistics are outside this iteration.
+- Membership still does not grant access to coding activity. The current dashboard page is a static sample based on the supplied reference image; live organization reporting is not defined yet.
 
 ## How it fits the Go API
 
@@ -56,7 +56,7 @@ Set `FRONTEND_URI` to the public frontend origin. The email links to `/invitatio
 - The server calls `POST /api/v1/organizations/{slug}/invitations/preview` with the token for the signed-in recipient. A missing or expired session redirects to login. OTP and Google sign-in return to invitation review.
 - Acceptance shows a toast and navigates to login without clearing the session. Declining calls `POST /api/v1/organizations/{slug}/invitations/reject`, invalidates the invitation and returns to the dashboard. Declined invitations cannot be resent. The owner can issue a new invitation.
 - Settings lists the caller’s organizations. Owners and admins can read `GET /api/v1/organizations/{slug}/members` for member emails and roles. The detail page combines this roster with invitation statuses.
-- The workspace selector changes only its label. Dashboard data stays personal.
+- The workspace selector switches between the personal dashboard and an organization dashboard mockup. It currently displays sample data from the reference image; the data model and presentation need review before live reporting is added.
 
 ## Subsequent reviews
 

@@ -65,12 +65,18 @@ const axisLine = { stroke: "var(--muted-foreground)" };
 
 export function DailyLineChangesChart({
   range,
+  sampleData,
 }: {
   range: DailyLineChangesRange;
+  sampleData?: Record<string, LineChanges>;
 }) {
-  const { data, isPending, isError } = useQuery(
-    dailyLineChangesQueryOptions(range)
-  );
+  const query = useQuery({
+    ...dailyLineChangesQueryOptions(range),
+    enabled: sampleData === undefined,
+  });
+  const data = sampleData ?? query.data;
+  const isPending = sampleData === undefined && query.isPending;
+  const isError = sampleData === undefined && query.isError;
   const days = data
     ? eachDayOfInterval({
         start: parseISO(range.start),

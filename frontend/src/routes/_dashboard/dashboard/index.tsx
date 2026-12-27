@@ -1,37 +1,44 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { format, subDays } from "date-fns";
-import { Suspense } from "react";
 import { z } from "zod";
 
-import { DailyLineChangesChart } from "~/components/charts/DailyLineChangesChart";
-import {
-  ChartsSkeleton,
-  ProjectsSkeleton,
-  StatsSkeleton,
-  TopChartsSkeleton,
-} from "~/components/custom/section-skeleton/section-skeleton";
 import { Spinner } from "~/components/custom/spinner/spinner";
-import { DashboardTopCharts } from "~/components/dashboard/dashboard-top-charts";
-import { DashboardCharts } from "~/components/dashboard/DashboardCharts";
-import { DashboardProjects } from "~/components/dashboard/DashboardProjects";
-import { DashboardStats } from "~/components/dashboard/DashboardStats";
+import { DashboardOverview } from "~/components/dashboard/dashboard-overview";
+import { OrganizationDashboard } from "~/components/dashboard/organization-dashboard";
 import { summariesQueryOptions } from "~/lib/dashboard/workspace-queries";
+import { listOrganizations } from "~/lib/organizations.functions";
 
 export const Route = createFileRoute("/_dashboard/dashboard/")({
   validateSearch: z.object({
     start: z.iso.date().optional().catch(undefined),
     end: z.iso.date().optional().catch(undefined),
+    organization: z
+      .string()
+      .regex(/^[a-z0-9]{3,255}$/)
+      .optional()
+      .catch(undefined),
   }),
-  loaderDeps: ({ search: { start, end } }) => ({ start, end }),
+  loaderDeps: ({ search: { start, end, organization } }) => ({
+    start,
+    end,
+    organization,
+  }),
   loader: async ({ context: { queryClient }, deps }) => {
     const today = new Date();
     const range = {
       start: deps.start ?? format(subDays(today, 6), "yyyy-MM-dd"),
       end: deps.end ?? format(today, "yyyy-MM-dd"),
     };
+    if (deps.organization) {
+      const organizations = await listOrganizations();
+      const organization = organizations.find(
+        (org) => org.slug === deps.organization
+      );
+      if (organization) return { range, organization };
+    }
     await queryClient.ensureQueryData(summariesQueryOptions(range));
-    return range;
+    return { range, organization: null };
   },
   pendingComponent: Spinner,
   component: DashboardHome,
@@ -39,28 +46,28 @@ export const Route = createFileRoute("/_dashboard/dashboard/")({
 
 function DashboardHome() {
   const searchParams = Route.useSearch();
-  const range = Route.useLoaderData();
+  const { range, organization } = Route.useLoaderData();
+  if (organization) {
+    return (
+      <OrganizationDashboard
+        organization={organization}
+        searchParams={searchParams}
+      />
+    );
+  }
+  return <PersonalDashboard range={range} searchParams={searchParams} />;
+}
+
+function PersonalDashboard({
+  range,
+  searchParams,
+}: {
+  range: { start: string; end: string };
+  searchParams: Record<string, unknown>;
+}) {
   const { data } = useSuspenseQuery(summariesQueryOptions(range));
 
   return (
-    <div className="main-dashboard min-w-0 space-y-4 px-3 py-4 sm:px-5 md:px-0 md:py-6">
-      <Suspense fallback={<StatsSkeleton />}>
-        <DashboardStats searchParams={searchParams} data={data} />
-      </Suspense>
-
-      <Suspense fallback={<TopChartsSkeleton />}>
-        <DashboardTopCharts searchParams={searchParams} data={data} />
-      </Suspense>
-
-      <DailyLineChangesChart range={range} />
-
-      <Suspense fallback={<ChartsSkeleton />}>
-        <DashboardCharts searchParams={searchParams} data={data} />
-      </Suspense>
-
-      <Suspense fallback={<ProjectsSkeleton />}>
-        <DashboardProjects searchParams={searchParams} data={data} />
-      </Suspense>
-    </div>
+    <DashboardOverview data={data} range={range} searchParams={searchParams} />
   );
 }

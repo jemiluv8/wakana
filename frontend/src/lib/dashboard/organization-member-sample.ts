@@ -1,0 +1,181 @@
+import type { LineChanges } from "~/lib/dashboard/insights.functions";
+import type { SummariesApiResponse } from "~/types";
+
+export const organizationMemberDashboardSample = {
+  data: [
+    {
+      categories: [
+        {
+          digital: "0:31:45",
+          hours: 0,
+          minutes: 31,
+          name: "ai coding",
+          percent: 73.44,
+          seconds: 45,
+          text: "0 hrs 32 mins",
+          total_seconds: 1905,
+        },
+        {
+          digital: "0:11:29",
+          hours: 0,
+          minutes: 11,
+          name: "coding",
+          percent: 26.56,
+          seconds: 29,
+          text: "0 hrs 11 mins",
+          total_seconds: 689,
+        },
+      ],
+      dependencies: [],
+      editors: [
+        {
+          digital: "0:43:15",
+          hours: 0,
+          minutes: 43,
+          name: "Vscode",
+          percent: 100,
+          seconds: 15,
+          text: "0 hrs 43 mins",
+          total_seconds: 2595,
+        },
+      ],
+      languages: [
+        {
+          digital: "0:29:37",
+          hours: 0,
+          minutes: 29,
+          name: "TSX",
+          percent: 68.56,
+          seconds: 37,
+          text: "0 hrs 30 mins",
+          total_seconds: 1777,
+        },
+        {
+          digital: "0:9:50",
+          hours: 0,
+          minutes: 9,
+          name: "Unknown",
+          percent: 22.76,
+          seconds: 50,
+          text: "0 hrs 10 mins",
+          total_seconds: 590,
+        },
+        {
+          digital: "0:1:58",
+          hours: 0,
+          minutes: 1,
+          name: "Go",
+          percent: 4.55,
+          seconds: 58,
+          text: "0 hrs 2 mins",
+          total_seconds: 118,
+        },
+        {
+          digital: "0:1:30",
+          hours: 0,
+          minutes: 1,
+          name: "Markdown",
+          percent: 3.47,
+          seconds: 30,
+          text: "0 hrs 2 mins",
+          total_seconds: 90,
+        },
+        {
+          digital: "0:0:17",
+          hours: 0,
+          minutes: 0,
+          name: "TypeScript",
+          percent: 0.66,
+          seconds: 17,
+          text: "0 hrs 0 mins",
+          total_seconds: 17,
+        },
+      ],
+      machines: [
+        {
+          digital: "0:43:15",
+          hours: 0,
+          minutes: 43,
+          name: "bb8.local",
+          percent: 100,
+          seconds: 15,
+          text: "0 hrs 43 mins",
+          total_seconds: 2595,
+        },
+      ],
+      operating_systems: [
+        {
+          digital: "0:43:15",
+          hours: 0,
+          minutes: 43,
+          name: "Darwin",
+          percent: 100,
+          seconds: 15,
+          text: "0 hrs 43 mins",
+          total_seconds: 2595,
+        },
+      ],
+      projects: [
+        {
+          digital: "0:43:15",
+          hours: 0,
+          minutes: 43,
+          name: "wakana",
+          percent: 100,
+          seconds: 15,
+          text: "0 hrs 43 mins",
+          total_seconds: 2595,
+        },
+      ],
+      branches: [],
+      entities: [],
+      grand_total: {
+        digital: "0:43",
+        hours: 0,
+        minutes: 43,
+        text: "0 hrs 43 mins",
+        total_seconds: 2595,
+      },
+      range: {
+        date: "2026-12-27T14:24:22Z",
+        end: "2026-12-27T23:59:58.999999999Z",
+        start: "2026-12-27T00:00:00Z",
+        text: "",
+        timezone: "UTC",
+      },
+    },
+  ],
+  end: "2026-12-27T23:59:58.999999999Z",
+  start: "2026-12-27T00:00:00Z",
+  cumulative_total: {
+    decimal: "0.72",
+    digital: "0:43",
+    seconds: 2595,
+    text: "0 hrs 43 mins",
+  },
+  daily_average: {
+    days_including_holidays: 1,
+    days_minus_holidays: 1,
+    holidays: 0,
+    seconds: 2595,
+    seconds_including_other_language: 2595,
+    text: "0 hrs 43 mins",
+    text_including_other_language: "0 hrs 43 mins",
+  },
+  write_percentage: 37.64705882352941,
+  latest_machine: {
+    name: "bb8.local",
+    operating_system: "Darwin",
+  },
+} as unknown as SummariesApiResponse;
+
+// Illustrative line-change counts for the AI vs Human chart.
+export const organizationMemberLineChangesSample: Record<string, LineChanges> =
+  {
+    "2026-12-27": {
+      ai_additions: 64,
+      ai_deletions: 5,
+      human_additions: 37,
+      human_deletions: 4,
+    },
+  };

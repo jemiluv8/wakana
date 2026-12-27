@@ -32,6 +32,14 @@ const Calendar = React.lazy(() =>
   import("../ui/calendar").then(({ Calendar }) => ({ default: Calendar }))
 );
 
+function preserveOrganization(url: string, organization: unknown) {
+  if (typeof organization !== "string") return url;
+  const [path, query = ""] = url.split("?");
+  const params = new URLSearchParams(query);
+  params.set("organization", organization);
+  return `${path}?${params.toString()}`;
+}
+
 export function DashboardPeriodSelector({
   searchParams,
   baseUrl = "/dashboard",
@@ -86,17 +94,24 @@ export function DashboardPeriodSelector({
 export function DashboardPeriodSelectorV2({
   searchParams,
   baseUrl = "/dashboard",
+  showToday = true,
 }: {
   searchParams: Record<string, any>;
   baseUrl?: string;
+  showToday?: boolean;
 }) {
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 639px)");
   const now = new Date();
-  const singleDayUrl = (date: string) =>
-    baseUrl === "/dashboard"
-      ? `${baseUrl}/day/${date}`
-      : `${baseUrl}?start=${date}&end=${date}`;
+  const singleDayUrl = (date: string) => {
+    if (baseUrl === "/dashboard" && !searchParams.organization) {
+      return `${baseUrl}/day/${date}`;
+    }
+    return preserveOrganization(
+      `${baseUrl}?start=${date}&end=${date}`,
+      searchParams.organization
+    );
+  };
   const linkToToday = singleDayUrl(format(now, "yyyy-MM-dd"));
   const linkToYesterday = singleDayUrl(format(subDays(now, 1), "yyyy-MM-dd"));
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
@@ -108,20 +123,25 @@ export function DashboardPeriodSelectorV2({
     if (dateRange && dateRange.to && dateRange.from) {
       const start = format(dateRange.from, "yyyy-MM-dd");
       const end = format(dateRange.to, "yyyy-MM-dd");
-      const route = `${baseUrl}?start=${start}&end=${end}`;
+      const route = preserveOrganization(
+        `${baseUrl}?start=${start}&end=${end}`,
+        searchParams.organization
+      );
       setCalendarOpen(false);
       navigate({ to: route });
     }
-  }, [dateRange, navigate, baseUrl]);
+  }, [dateRange, navigate, baseUrl, searchParams.organization]);
 
   return (
     <div className="flex items-center justify-end gap-2">
-      <Button asChild variant="outline" className="h-11 gap-2 px-3 sm:h-9">
-        <Link to={linkToToday}>
-          <Zap aria-hidden="true" />
-          Today
-        </Link>
-      </Button>
+      {showToday && (
+        <Button asChild variant="outline" className="h-11 gap-2 px-3 sm:h-9">
+          <Link to={linkToToday}>
+            <Zap aria-hidden="true" />
+            Today
+          </Link>
+        </Button>
+      )}
       <Select
         onValueChange={(value: string) => {
           window.location.href = value;
@@ -139,26 +159,33 @@ export function DashboardPeriodSelectorV2({
           {Object.values(DashboardRangeQuery).map((query, index) => (
             <SelectItem
               key={index}
-              value={baseUrl + buildQueryForRangeQuery(query)}
+              value={preserveOrganization(
+                baseUrl + buildQueryForRangeQuery(query),
+                searchParams.organization
+              )}
               className="cursor-pointer"
             >
               {startCase(query)}
             </SelectItem>
           ))}
-          <SelectItem
-            className="cursor-pointer"
-            key="today"
-            value={linkToToday}
-          >
-            Today
-          </SelectItem>
-          <SelectItem
-            className="cursor-pointer"
-            key="yesterday"
-            value={linkToYesterday}
-          >
-            Yesterday
-          </SelectItem>
+          {showToday && (
+            <>
+              <SelectItem
+                className="cursor-pointer"
+                key="today"
+                value={linkToToday}
+              >
+                Today
+              </SelectItem>
+              <SelectItem
+                className="cursor-pointer"
+                key="yesterday"
+                value={linkToYesterday}
+              >
+                Yesterday
+              </SelectItem>
+            </>
+          )}
         </SelectContent>
       </Select>
       <Popover modal open={calendarOpen} onOpenChange={setCalendarOpen}>

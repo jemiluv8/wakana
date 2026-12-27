@@ -11,9 +11,9 @@
 
 ## Overview
 
-The first iteration is API-only. Users create organizations, invite people and manage membership. Invitees typically join with a work account or a dedicated account.
+The initial organization work added API CRUD, invitations and acceptance. The current prototype also lets a member switch from the personal dashboard to a static organization dashboard mockup. Invitees typically join with a work account or a dedicated account.
 
-Joining grants no access to coding activity. All statistics, activity-sharing settings, reporting permissions and UI examples below are future proposals. The [incremental API plan](docs/organization-api-plan.md) defines the review order.
+The dashboard mockup uses sample content from the supplied reference image. It does not expose live coding activity. Project-level reporting, activity-sharing settings and reporting permissions remain future proposals. The [incremental API plan](docs/organization-api-plan.md) defines the current review order.
 
 ## Database Schema
 
@@ -229,8 +229,8 @@ type UpdateMemberRequest struct {
 
 // DELETE /api/organizations/:slug/members/:userId
 
-// Future work only — organization statistics
-// GET /api/organizations/:slug/stats
+// Future work — organization statistics
+// GET /api/v1/organizations/{slug}/stats
 // GET /api/organizations/:slug/stats/summary
 // GET /api/organizations/:slug/stats/contributors
 ```

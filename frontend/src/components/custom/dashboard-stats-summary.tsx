@@ -6,6 +6,13 @@ import { SummariesApiResponse } from "~/types";
 import { Card, CardContent } from "../ui/card";
 import { DashboardPeriodSelectorV2 } from "./dashboard-period-selector";
 
+export type DashboardStatsMetric = {
+  label: string;
+  value: string;
+  detail: string;
+  average: string;
+};
+
 export default function DashboardStatsSummary({
   data,
   searchParams,
@@ -76,10 +83,31 @@ export default function DashboardStatsSummary({
   ];
 
   return (
+    <DashboardStatsCards
+      metrics={metrics}
+      searchParams={searchParams}
+      baseUrl={baseUrl}
+    />
+  );
+}
+
+export function DashboardStatsCards({
+  metrics,
+  searchParams,
+  baseUrl,
+  showToday,
+}: {
+  metrics: DashboardStatsMetric[];
+  searchParams: Record<string, any>;
+  baseUrl?: string;
+  showToday?: boolean;
+}) {
+  return (
     <section aria-label="Coding summary" className="space-y-3">
       <DashboardPeriodSelectorV2
         searchParams={searchParams}
         baseUrl={baseUrl}
+        showToday={showToday}
       />
       <div className="grid grid-cols-2 divide-border overflow-hidden rounded-xl border bg-card text-card-foreground sm:grid-cols-3 sm:divide-x">
         {metrics.map(({ label, value, detail, average }, index) => (
