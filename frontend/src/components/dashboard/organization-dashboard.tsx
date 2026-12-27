@@ -1,4 +1,4 @@
-import { BarChart3 } from "lucide-react";
+import { BarChart3, Boxes } from "lucide-react";
 import { useState } from "react";
 import {
   Bar,
@@ -21,6 +21,13 @@ import { transparentize } from "~/lib/utils";
 import { StackedTooltipContent } from "../charts/StackedTooltipContent";
 
 const hour = (value: number) => value * 3600;
+
+const sampleProjects = [
+  { dataKey: "orbital", name: "Orbital Flow", color: "#3182bd" },
+  { dataKey: "nova", name: "Nova Ledger", color: "#8b5cf6" },
+  { dataKey: "relay", name: "Relay Station", color: "#14b8a6" },
+  { dataKey: "frontier", name: "Freelance Frontier", color: "#f59e0b" },
+] as const;
 
 type ContributorKey = "jemilu" | "johnny" | "jane";
 type Contributor = {
@@ -87,6 +94,14 @@ const dailyActivityWithTotal = dailyActivity.map((day) => ({
   total: day.jemilu + day.johnny + day.jane,
 }));
 
+const projectActivity = dailyActivityWithTotal.map(({ date, total }, index) => {
+  const orbital = Math.round(total * (index % 2 === 0 ? 0.45 : 0.2));
+  const nova = Math.round(total * (index % 2 === 0 ? 0.15 : 0.4));
+  const relay = Math.round(total * 0.25);
+  const frontier = total - orbital - nova - relay;
+  return { date, orbital, nova, relay, frontier, total };
+});
+
 const totalSeconds = contributors.reduce(
   (total, member) => total + member.hours,
   0
@@ -101,8 +116,15 @@ function formatDuration(seconds: number) {
   return `${hours} hrs ${remainingMinutes} mins`;
 }
 
-function ContributorsChart({ dailyBars }: { dailyBars: boolean }) {
-  const chartData = dailyBars ? dailyActivityWithTotal : days;
+function ActivityChart({
+  dailyBars,
+  chartData,
+  series,
+}: {
+  dailyBars: boolean;
+  chartData: { date: string }[];
+  series: readonly { dataKey: string; name: string; color: string }[];
+}) {
   return (
     <div className="h-80 min-w-0 w-full px-2 pb-3 sm:px-4">
       <ResponsiveContainer width="100%" height="100%">
@@ -134,14 +156,14 @@ function ContributorsChart({ dailyBars }: { dailyBars: boolean }) {
           />
           {dailyBars ? (
             <>
-              {contributors.map((member) => (
+              {series.map((member) => (
                 <Bar
                   key={member.dataKey}
                   dataKey={member.dataKey}
                   name={member.name}
                   fill={transparentize(member.color, 0.83)}
                   stroke={member.color}
-                  stackId="contributors"
+                  stackId="activity"
                   strokeWidth={1.8}
                 />
               ))}
@@ -156,7 +178,7 @@ function ContributorsChart({ dailyBars }: { dailyBars: boolean }) {
               />
             </>
           ) : (
-            contributors.map((member) => (
+            series.map((member) => (
               <Line
                 key={member.dataKey}
                 type="monotone"
@@ -172,6 +194,85 @@ function ContributorsChart({ dailyBars }: { dailyBars: boolean }) {
         </ComposedChart>
       </ResponsiveContainer>
     </div>
+  );
+}
+
+function MemberContributionsByProject() {
+  const [projectKey, setProjectKey] = useState<string>(
+    sampleProjects[0].dataKey
+  );
+  const project =
+    sampleProjects.find(({ dataKey }) => dataKey === projectKey) ??
+    sampleProjects[0];
+
+  const activity = dailyActivity.map((day, index) => {
+    const projectDay = projectActivity[index];
+    const total = projectDay[project.dataKey];
+    // Allocate sample project time in proportion to each member's daily activity.
+    const share = projectDay.total ? total / projectDay.total : 0;
+    return {
+      date: day.date,
+      jemilu: day.jemilu * share,
+      johnny: day.johnny * share,
+      jane: day.jane * share,
+      total,
+    };
+  });
+
+  return (
+    <section className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/40 px-4 py-3 sm:px-5">
+        <h2 className="text-lg font-medium">Member contributions by project</h2>
+        <select
+          aria-label="Project"
+          className="h-8 rounded-lg border bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+          value={project.dataKey}
+          onChange={(event) => setProjectKey(event.target.value)}
+        >
+          {sampleProjects.map(({ dataKey, name }) => (
+            <option key={dataKey} value={dataKey}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </header>
+      <div className="min-w-0 p-3 sm:p-5">
+        <ActivityChart dailyBars chartData={activity} series={contributors} />
+      </div>
+      <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
+        <table className="w-full min-w-[520px] text-left text-sm">
+          <thead className="border-b text-muted-foreground">
+            <tr>
+              <th className="px-2 py-3 font-normal">Member</th>
+              <th className="px-2 py-3 font-normal">Hours Coded</th>
+              <th className="px-2 py-3 font-normal">Daily Average</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {contributors.map((member) => {
+              const seconds = activity.reduce(
+                (sum, day) => sum + day[member.dataKey],
+                0
+              );
+              return (
+                <tr key={member.dataKey}>
+                  <td
+                    className="px-2 py-3 font-medium"
+                    style={{ color: member.color }}
+                  >
+                    {member.name}
+                  </td>
+                  <td className="px-2 py-3">{formatDuration(seconds)}</td>
+                  <td className="px-2 py-3">
+                    {formatDuration(seconds / activity.length)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
@@ -247,7 +348,11 @@ export function OrganizationDashboard({
           </Button>
         </header>
         <div className="min-w-0 p-3 sm:p-5">
-          <ContributorsChart dailyBars={dailyBars} />
+          <ActivityChart
+            dailyBars={dailyBars}
+            chartData={dailyBars ? dailyActivityWithTotal : days}
+            series={contributors}
+          />
         </div>
         <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
           <table className="w-full min-w-[520px] text-left text-sm">
@@ -287,6 +392,55 @@ export function OrganizationDashboard({
           </table>
         </div>
       </section>
+
+      <section className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
+        <header className="flex items-center gap-2 border-b bg-muted/40 px-4 py-3 sm:px-5">
+          <Boxes className="size-5 text-muted-foreground" aria-hidden="true" />
+          <h2 className="text-lg font-medium">Organization projects</h2>
+        </header>
+        <div className="min-w-0 p-3 sm:p-5">
+          <ActivityChart
+            dailyBars
+            chartData={projectActivity}
+            series={sampleProjects}
+          />
+        </div>
+        <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
+          <table className="w-full min-w-[520px] text-left text-sm">
+            <thead className="border-b text-muted-foreground">
+              <tr>
+                <th className="px-2 py-3 font-normal">Project</th>
+                <th className="px-2 py-3 font-normal">Hours Coded</th>
+                <th className="px-2 py-3 font-normal">Daily Average</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {sampleProjects.map((project) => {
+                const seconds = projectActivity.reduce(
+                  (sum, day) => sum + day[project.dataKey],
+                  0
+                );
+                return (
+                  <tr key={project.dataKey}>
+                    <td
+                      className="px-2 py-3 font-medium"
+                      style={{ color: project.color }}
+                    >
+                      {project.name}
+                    </td>
+                    <td className="px-2 py-3">{formatDuration(seconds)}</td>
+                    <td className="px-2 py-3">
+                      {formatDuration(seconds / projectActivity.length)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <MemberContributionsByProject />
     </div>
   );
 }
