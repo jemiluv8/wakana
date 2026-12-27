@@ -51,7 +51,7 @@ func TestOrganizationCRUD(t *testing.T) {
 		require.ErrorAs(t, err, &violation)
 		require.Equal(t, "23502", violation.Code)
 	})
-	require.Equal(t, map[string]string{"id": org["id"], "slug": "acme", "name": "Acme", "description": "Team", "role": "owner"}, org)
+	require.Equal(t, map[string]string{"id": org["id"], "slug": "acme", "name": "Acme", "description": "Team", "timezone": "UTC", "role": "owner"}, org)
 	call("POST", path, other, `{"name":"Duplicate","slug":"acme"}`, 409)
 	require.JSONEq(t, created, call("GET", item, owner, "", 200))
 	require.JSONEq(t, "["+created+"]", call("GET", path, owner, "", 200))

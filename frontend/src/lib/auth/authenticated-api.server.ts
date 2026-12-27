@@ -10,7 +10,11 @@ export function authenticatedGet<T>(path: string) {
   return authenticatedRequest<T>(path);
 }
 
-export async function authenticatedRequest<T>(path: string, body?: unknown) {
+export async function authenticatedRequest<T>(
+  path: string,
+  body?: unknown,
+  method = "POST"
+) {
   setResponseHeader("Cache-Control", "no-store");
   const token = readSessionToken();
   if (!token) {
@@ -21,9 +25,7 @@ export async function authenticatedRequest<T>(path: string, body?: unknown) {
     return await apiFetch<T>(path, {
       headers: { token },
       redirect: "error",
-      ...(body !== undefined
-        ? { method: "POST", body: JSON.stringify(body) }
-        : {}),
+      ...(body !== undefined ? { method, body: JSON.stringify(body) } : {}),
     });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {

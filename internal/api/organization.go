@@ -62,6 +62,8 @@ func organizationResponse(w http.ResponseWriter, r *http.Request, status int, da
 			status = 409
 		case errors.Is(err, services.ErrOrganizationSlugInvalid):
 			status, message = 400, "organization name must contain letters or numbers"
+		case errors.Is(err, services.ErrOrganizationTimezoneInvalid), errors.Is(err, services.ErrOrganizationSummaryDates), errors.Is(err, services.ErrOrganizationSummaryRange):
+			status = 400
 		case errors.Is(err, services.ErrOrganizationOwnerRequired), errors.Is(err, services.ErrInvitationManagerRequired):
 			status = 403
 		default:
@@ -190,4 +192,23 @@ func (a *APIv1) AcceptOrganizationInvitation(w http.ResponseWriter, r *http.Requ
 	}
 	org, err := a.organizations(r).AcceptInvitation(chi.URLParam(r, "slug"), token)
 	organizationResponse(w, r, 200, org, err)
+}
+
+func (a *APIv1) UpdateOrganizationTimezone(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Timezone string `json:"timezone"`
+	}
+	if !decodeOrganizationRequest(w, r, &input) {
+		helpers.RespondJSON(w, r, 400, StandardResponse{Error: "invalid time zone request"})
+		return
+	}
+	err := a.organizations(r).UpdateTimezone(chi.URLParam(r, "slug"), strings.TrimSpace(input.Timezone))
+	organizationResponse(w, r, 204, nil, err)
+}
+
+func (a *APIv1) GetOrganizationSummary(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	query := r.URL.Query()
+	result, err := a.organizations(r).Summary(chi.URLParam(r, "slug"), query.Get("start"), query.Get("end"), time.Now())
+	organizationResponse(w, r, 200, result, err)
 }

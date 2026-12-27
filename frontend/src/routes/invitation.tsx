@@ -68,6 +68,10 @@ function Invitation() {
               </strong>
               .
             </p>
+            <p className="my-4 text-sm text-muted-foreground">
+              By accepting, you share your recorded activity, including past
+              project names and line counts, with organization members.
+            </p>
             <div className="flex flex-wrap justify-center gap-3 py-3">
               <Button
                 variant="outline"

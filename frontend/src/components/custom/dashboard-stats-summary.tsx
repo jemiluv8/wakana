@@ -114,11 +114,13 @@ export function DashboardStatsCards({
   searchParams,
   baseUrl,
   showToday,
+  timeZone,
 }: {
   metrics: DashboardStatsMetric[];
   searchParams: Record<string, any>;
   baseUrl?: string;
   showToday?: boolean;
+  timeZone?: string;
 }) {
   return (
     <section aria-label="Coding summary" className="space-y-3">
@@ -126,6 +128,7 @@ export function DashboardStatsCards({
         searchParams={searchParams}
         baseUrl={baseUrl}
         showToday={showToday}
+        timeZone={timeZone}
       />
       <div
         className={cn(

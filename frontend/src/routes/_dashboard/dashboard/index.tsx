@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { format, subDays } from "date-fns";
 import { z } from "zod";
 
@@ -7,7 +7,8 @@ import { Spinner } from "~/components/custom/spinner/spinner";
 import { DashboardOverview } from "~/components/dashboard/dashboard-overview";
 import { OrganizationDashboard } from "~/components/dashboard/organization-dashboard";
 import { summariesQueryOptions } from "~/lib/dashboard/workspace-queries";
-import { listOrganizations } from "~/lib/organizations.functions";
+import { getOrganizationSummary } from "~/lib/organizations.functions";
+import { ApiError } from "~/types";
 
 export const Route = createFileRoute("/_dashboard/dashboard/")({
   validateSearch: z.object({
@@ -31,14 +32,18 @@ export const Route = createFileRoute("/_dashboard/dashboard/")({
       end: deps.end ?? format(today, "yyyy-MM-dd"),
     };
     if (deps.organization) {
-      const organizations = await listOrganizations();
-      const organization = organizations.find(
-        (org) => org.slug === deps.organization
-      );
-      if (organization) return { range, organization };
+      try {
+        const summary = await getOrganizationSummary({
+          data: { slug: deps.organization, start: deps.start, end: deps.end },
+        });
+        return { range: { start: summary.start, end: summary.end }, summary };
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) throw notFound();
+        throw error;
+      }
     }
     await queryClient.ensureQueryData(summariesQueryOptions(range));
-    return { range, organization: null };
+    return { range, summary: null };
   },
   pendingComponent: Spinner,
   component: DashboardHome,
@@ -46,11 +51,12 @@ export const Route = createFileRoute("/_dashboard/dashboard/")({
 
 function DashboardHome() {
   const searchParams = Route.useSearch();
-  const { range, organization } = Route.useLoaderData();
-  if (organization) {
+  const { range, summary } = Route.useLoaderData();
+  if (summary) {
     return (
       <OrganizationDashboard
-        organization={organization}
+        summary={summary}
+        range={range}
         searchParams={searchParams}
       />
     );

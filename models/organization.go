@@ -7,11 +7,14 @@ type Organization struct {
 	Slug        string `gorm:"uniqueIndex;not null"`
 	Name        string `gorm:"not null"`
 	Description string `gorm:"not null"`
+	Timezone    string `gorm:"not null;default:UTC"`
 	CreatedBy   string `gorm:"not null;index"`
 	Creator     *User  `gorm:"foreignKey:CreatedBy;constraint:OnDelete:RESTRICT" json:"-"`
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
+
+const OrganizationDefaultTimezone = "UTC"
 
 const OrganizationOwner = "owner"
 const OrganizationAdmin = "admin"

@@ -14,6 +14,7 @@ type Organization = {
   slug: string;
   name: string;
   description: string;
+  timezone: string;
   role: "member" | "owner" | "admin";
 };
 type Invitation = {
@@ -33,6 +34,42 @@ export const listOrganizations = createServerFn({ method: "GET" }).handler(
   }
 );
 
+export type OrganizationSummary = {
+  organization: Organization;
+  start: string;
+  end: string;
+  contributors: { id: string; name: string }[];
+  activity: {
+    date: string;
+    member_id: string;
+    project: string;
+    category: string;
+    seconds: number;
+  }[];
+  active_seconds: number;
+  ai_additions: number;
+  human_additions: number;
+};
+
+export const getOrganizationSummary = createServerFn({ method: "GET" })
+  .validator(
+    z.object({
+      slug,
+      start: z.iso.date().optional(),
+      end: z.iso.date().optional(),
+    })
+  )
+  .handler(async ({ data: { slug, start, end } }) => {
+    const query = new URLSearchParams();
+    if (start) query.set("start", start);
+    if (end) query.set("end", end);
+    return (
+      await authenticatedGet<Result<OrganizationSummary>>(
+        `${root}/${slug}/summary?${query}`
+      )
+    ).data;
+  });
+
 export const organizationDetail = createServerFn({ method: "GET" })
   .validator(slug)
   .handler(async ({ data }) => {
@@ -51,6 +88,11 @@ const mutation = z.discriminatedUnion("action", [
     action: z.literal("create"),
     name: z.string().trim().min(3).max(255),
   }),
+  z.object({
+    action: z.literal("timezone"),
+    slug,
+    timezone: z.string().trim().min(1).max(255),
+  }),
   z.object({ action: z.literal("invite"), slug, email: z.email() }),
   z.object({ action: z.literal("resend"), slug, id: z.uuid() }),
 ]);
@@ -61,6 +103,12 @@ export const changeOrganization = createServerFn({ method: "POST" })
     try {
       if (data.action === "create")
         await authenticatedRequest(root, { name: data.name });
+      else if (data.action === "timezone")
+        await authenticatedRequest(
+          root + "/" + data.slug + "/timezone",
+          { timezone: data.timezone },
+          "PUT"
+        );
       else {
         const path = root + "/" + data.slug + "/invitations";
         if (data.action === "invite")
@@ -71,7 +119,10 @@ export const changeOrganization = createServerFn({ method: "POST" })
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
       const messages: Record<number, string> = {
-        400: "Check the details and try again.",
+        400:
+          data.action === "timezone"
+            ? "Enter a valid time zone, such as UTC or Africa/Accra."
+            : "Check the details and try again.",
         403: "You don’t have permission for this action.",
         404:
           data.action === "invite"

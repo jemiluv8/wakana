@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { format, subDays } from "date-fns";
+import { format, parseISO, subDays } from "date-fns";
 import startCase from "lodash/startCase";
 import { CalendarIcon, Zap } from "lucide-react";
 import React from "react";
@@ -95,14 +95,31 @@ export function DashboardPeriodSelectorV2({
   searchParams,
   baseUrl = "/dashboard",
   showToday = true,
+  timeZone,
 }: {
   searchParams: Record<string, any>;
   baseUrl?: string;
   showToday?: boolean;
+  timeZone?: string;
 }) {
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 639px)");
-  const now = new Date();
+  const today = new Date();
+  const parts = timeZone
+    ? new Intl.DateTimeFormat("en", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(today)
+    : [];
+  const now = timeZone
+    ? parseISO(
+        ["year", "month", "day"]
+          .map((type) => parts.find((part) => part.type === type)?.value)
+          .join("-")
+      )
+    : today;
   const singleDayUrl = (date: string) => {
     if (baseUrl === "/dashboard" && !searchParams.organization) {
       return `${baseUrl}/day/${date}`;
@@ -160,7 +177,7 @@ export function DashboardPeriodSelectorV2({
             <SelectItem
               key={index}
               value={preserveOrganization(
-                baseUrl + buildQueryForRangeQuery(query),
+                baseUrl + buildQueryForRangeQuery(query, now),
                 searchParams.organization
               )}
               className="cursor-pointer"

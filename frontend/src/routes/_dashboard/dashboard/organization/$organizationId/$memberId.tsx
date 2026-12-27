@@ -4,7 +4,6 @@ import { z } from "zod";
 
 import { Spinner } from "~/components/custom/spinner/spinner";
 import { DashboardOverview } from "~/components/dashboard/dashboard-overview";
-import { isOrganizationSampleMember } from "~/components/dashboard/organization-dashboard";
 import { Button } from "~/components/ui/button";
 import {
   organizationMemberDashboardSample,
@@ -31,7 +30,12 @@ export const Route = createFileRoute(
         organizationName: organization.name,
       };
     }
-    if (!isOrganizationSampleMember(params.memberId)) throw notFound();
+    if (
+      !["jemilu-mohammed", "johnny-doe", "jane-gemini"].includes(
+        params.memberId
+      )
+    )
+      throw notFound();
     return {
       authorized: true as const,
       organization,

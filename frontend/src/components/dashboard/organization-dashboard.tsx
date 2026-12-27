@@ -1,5 +1,7 @@
+import { eachDayOfInterval, format, parseISO } from "date-fns";
+import startCase from "lodash/startCase";
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -16,96 +18,143 @@ import {
   type DashboardStatsMetric,
 } from "~/components/custom/dashboard-stats-summary";
 import { Button } from "~/components/ui/button";
+import type { OrganizationSummary } from "~/lib/organizations.functions";
 import { transparentize } from "~/lib/utils";
 
 import { StackedTooltipContent } from "../charts/StackedTooltipContent";
 
-const hour = (value: number) => value * 3600;
+type Series = { dataKey: string; name: string; color: string };
+type ActivityDay = { date: string; total: number } & Record<
+  string,
+  number | string
+>;
+type Breakdown = Series & { days: ActivityDay[] };
+type Range = { start: string; end: string };
 
-const sampleProjects = [
-  { dataKey: "orbital", name: "Orbital Flow", color: "#3182bd" },
-  { dataKey: "nova", name: "Nova Ledger", color: "#8b5cf6" },
-  { dataKey: "relay", name: "Relay Station", color: "#14b8a6" },
-  { dataKey: "frontier", name: "Freelance Frontier", color: "#f59e0b" },
-] as const;
-
-type ContributorKey = "jemilu" | "johnny" | "jane";
-type Contributor = {
-  name: string;
-  slug: string;
-  hours: number;
-  average: number;
-  color: string;
-  dataKey: ContributorKey;
-};
-
-const contributors: Contributor[] = [
-  {
-    name: "Jemilu Mohammed",
-    slug: "jemilu-mohammed",
-    hours: 9 * 3600 + 32 * 60,
-    average: 2 * 3600 + 23 * 60,
-    color: "#3182bd",
-    dataKey: "jemilu",
-  },
-  {
-    name: "Johnny Doe",
-    slug: "johnny-doe",
-    hours: 5 * 3600 + 4 * 60,
-    average: 1 * 3600 + 41 * 60,
-    color: "#2ca02c",
-    dataKey: "johnny",
-  },
-  {
-    name: "Jane Gemini",
-    slug: "jane-gemini",
-    hours: 0,
-    average: 0,
-    color: "#ed7d31",
-    dataKey: "jane",
-  },
+const colors = [
+  "#3182bd",
+  "#8b5cf6",
+  "#14b8a6",
+  "#ed7d31",
+  "#be5291",
+  "#2ca02c",
 ];
 
-const dailyActivity = [
-  { date: "Apr 8th", jemilu: hour(0.8), johnny: hour(0.3), jane: 0 },
-  { date: "Apr 9th", jemilu: hour(3.7), johnny: hour(1.8), jane: 0 },
-  { date: "Apr 10th", jemilu: hour(3.2), johnny: hour(1.9), jane: 0 },
-  { date: "Apr 11th", jemilu: 0, johnny: hour(0.9), jane: 0 },
-  { date: "Apr 12th", jemilu: hour(1.83), johnny: hour(0.17), jane: 0 },
-  { date: "Apr 13th", jemilu: 0, johnny: 0, jane: 0 },
-  { date: "Apr 14th", jemilu: 0, johnny: 0, jane: 0 },
-];
+function seriesEntry(name: string, index: number, prefix: string): Series {
+  return {
+    name,
+    dataKey: `${prefix}${index}`,
+    color: colors[index % colors.length],
+  };
+}
 
-const days = dailyActivity.reduce<
-  Array<{ date: string; jemilu: number; johnny: number; jane: number }>
->((totals, day) => {
-  const previous = totals.at(-1);
-  totals.push({
-    date: day.date,
-    jemilu: (previous?.jemilu ?? 0) + day.jemilu,
-    johnny: (previous?.johnny ?? 0) + day.johnny,
-    jane: (previous?.jane ?? 0) + day.jane,
+function buildActivity(summary: OrganizationSummary, range: Range) {
+  const members = new Map(
+    summary.contributors.map(({ id, name }, index) => [
+      id,
+      seriesEntry(name, index, "member"),
+    ])
+  );
+  const dates = eachDayOfInterval({
+    start: parseISO(range.start),
+    end: parseISO(range.end),
   });
-  return totals;
-}, []);
+  const dateIndices = new Map(
+    dates.map((date, index) => [format(date, "yyyy-MM-dd"), index])
+  );
+  const makeDays = (): ActivityDay[] =>
+    dates.map((date) => ({
+      date: format(date, "MMM d"),
+      total: 0,
+    }));
 
-const dailyActivityWithTotal = dailyActivity.map((day) => ({
-  ...day,
-  total: day.jemilu + day.johnny + day.jane,
-}));
+  const daily = makeDays();
+  const projectOverview = makeDays();
+  const categoryOverview = makeDays();
+  const projects = new Map<string, Breakdown>();
+  const categories = new Map<string, Breakdown>();
+  let aiSeconds = 0;
+  let totalSeconds = 0;
 
-const projectActivity = dailyActivityWithTotal.map(({ date, total }, index) => {
-  const orbital = Math.round(total * (index % 2 === 0 ? 0.45 : 0.2));
-  const nova = Math.round(total * (index % 2 === 0 ? 0.15 : 0.4));
-  const relay = Math.round(total * 0.25);
-  const frontier = total - orbital - nova - relay;
-  return { date, orbital, nova, relay, frontier, total };
-});
+  function add(day: ActivityDay, key: string, seconds: number) {
+    day[key] = secondsFor(day, key) + seconds;
+    day.total += seconds;
+  }
 
-const totalSeconds = contributors.reduce(
-  (total, member) => total + member.hours,
-  0
-);
+  function addBreakdown(
+    entries: Map<string, Breakdown>,
+    overview: ActivityDay[],
+    name: string,
+    index: number,
+    member: Series,
+    seconds: number
+  ) {
+    let entry = entries.get(name);
+    if (!entry) {
+      entry = { ...seriesEntry(name, entries.size, "group"), days: makeDays() };
+      entries.set(name, entry);
+    }
+    add(entry.days[index], member.dataKey, seconds);
+    add(overview[index], entry.dataKey, seconds);
+  }
+
+  for (const row of summary.activity) {
+    const index = dateIndices.get(row.date);
+    const member = members.get(row.member_id);
+    if (index === undefined || !member) continue;
+    add(daily[index], member.dataKey, row.seconds);
+    addBreakdown(
+      projects,
+      projectOverview,
+      row.project,
+      index,
+      member,
+      row.seconds
+    );
+    const category = startCase(row.category);
+    addBreakdown(
+      categories,
+      categoryOverview,
+      category,
+      index,
+      member,
+      row.seconds
+    );
+    totalSeconds += row.seconds;
+    if (category.toLowerCase() === "ai coding") aiSeconds += row.seconds;
+  }
+
+  const contributors = Array.from(members.values());
+  const cumulative = daily.map((day) => ({ ...day }));
+  for (const { dataKey } of contributors) {
+    let running = 0;
+    for (const [index, day] of daily.entries()) {
+      running += secondsFor(day, dataKey);
+      cumulative[index][dataKey] = running;
+    }
+  }
+
+  return {
+    contributors,
+    daily,
+    cumulative,
+    projectOverview,
+    categoryOverview,
+    projects: Array.from(projects.values()),
+    categories: Array.from(categories.values()),
+    totalSeconds,
+    aiSeconds,
+  };
+}
+
+function secondsFor(day: ActivityDay, key: string) {
+  const seconds = day[key];
+  return typeof seconds === "number" ? seconds : 0;
+}
+
+function memberTotal(days: ActivityDay[], key: string) {
+  return days.reduce((sum, day) => sum + secondsFor(day, key), 0);
+}
 
 function formatDuration(seconds: number) {
   const minutes = Math.floor(seconds / 60);
@@ -125,7 +174,7 @@ function ActivityChart({
   compact?: boolean;
   dailyBars: boolean;
   chartData: { date: string }[];
-  series: readonly { dataKey: string; name: string; color: string }[];
+  series: Series[];
 }) {
   return (
     <div
@@ -174,7 +223,7 @@ function ActivityChart({
               <Line
                 type="monotone"
                 dataKey="total"
-                name="Total"
+                name="total"
                 stroke="#ffffff"
                 dot={false}
                 strokeWidth={1.5}
@@ -235,58 +284,16 @@ function DashboardSection({
   );
 }
 
-const categories = [
-  { dataKey: "ai", name: "AI Coding", color: "#818cf8", share: 0.45 },
-  { dataKey: "coding", name: "Coding", color: "#38bdf8", share: 0.35 },
-  { dataKey: "debugging", name: "Debugging", color: "#f59e0b", share: 0.12 },
-  { dataKey: "review", name: "Code Review", color: "#f472b6", share: 0.08 },
-] as const;
-
-const categoryActivity = categories.map((category) => ({
-  ...category,
-  days: dailyActivity.map(({ date, jemilu, johnny, jane }, index) => {
-    // Shift time between AI Coding and Coding so the sample mix varies by day.
-    const shift = index % 2 === 0 ? 0.1 : -0.1;
-    const share =
-      category.share +
-      (category.dataKey === "ai"
-        ? shift
-        : category.dataKey === "coding"
-          ? -shift
-          : 0);
-    return {
-      date,
-      jemilu: jemilu * share,
-      johnny: johnny * share,
-      jane: jane * share,
-      total: (jemilu + johnny + jane) * share,
-    };
-  }),
-}));
-
-const categoryOverview = dailyActivityWithTotal.map(
-  ({ date, total }, index) => ({
-    date,
-    total,
-    ...Object.fromEntries(
-      categoryActivity.map(({ dataKey, days }) => [dataKey, days[index].total])
-    ),
-  })
-);
-
 function ActivityBreakdownCard({
   title,
   overview,
   breakdowns,
+  contributors,
 }: {
   title: string;
   overview: { date: string }[];
-  breakdowns: {
-    dataKey: string;
-    name: string;
-    color: string;
-    days: ({ date: string; total: number } & Record<ContributorKey, number>)[];
-  }[];
+  breakdowns: Breakdown[];
+  contributors: Series[];
 }) {
   return (
     <DashboardSection title={title}>
@@ -322,12 +329,7 @@ function ActivityBreakdownCard({
                   >
                     <span style={{ color: member.color }}>{member.name}</span>
                     <span className="shrink-0 tabular-nums">
-                      {formatDuration(
-                        entry.days.reduce(
-                          (sum, day) => sum + day[member.dataKey],
-                          0
-                        )
-                      )}
+                      {formatDuration(memberTotal(entry.days, member.dataKey))}
                     </span>
                   </li>
                 ))}
@@ -346,38 +348,18 @@ function ActivityBreakdownCard({
   );
 }
 
-function projectContributorDays(
-  projectKey: (typeof sampleProjects)[number]["dataKey"]
-) {
-  return dailyActivity.map((day, index) => {
-    const projectDay = projectActivity[index];
-    const total = projectDay[projectKey];
-    // Allocate sample project time in proportion to each member's daily activity.
-    const share = projectDay.total ? total / projectDay.total : 0;
-    return {
-      date: day.date,
-      jemilu: day.jemilu * share,
-      johnny: day.johnny * share,
-      jane: day.jane * share,
-      total,
-    };
-  });
-}
-
-const projectBreakdowns = sampleProjects.map((project) => ({
-  ...project,
-  days: projectContributorDays(project.dataKey),
-}));
-
-function MemberContributionsByProject() {
-  const [projectKey, setProjectKey] = useState<string>(
-    sampleProjects[0].dataKey
-  );
+function MemberContributionsByProject({
+  projects,
+  contributors,
+}: {
+  projects: Breakdown[];
+  contributors: Series[];
+}) {
+  const [projectKey, setProjectKey] = useState("");
   const project =
-    sampleProjects.find(({ dataKey }) => dataKey === projectKey) ??
-    sampleProjects[0];
-
-  const activity = projectContributorDays(project.dataKey);
+    projects.find(({ name }) => name === projectKey) ?? projects[0];
+  if (!project) return null;
+  const activity = project.days;
 
   return (
     <DashboardSection
@@ -386,11 +368,11 @@ function MemberContributionsByProject() {
         <select
           aria-label="Project"
           className="h-8 rounded-lg border bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
-          value={project.dataKey}
+          value={project.name}
           onChange={(event) => setProjectKey(event.target.value)}
         >
-          {sampleProjects.map(({ dataKey, name }) => (
-            <option key={dataKey} value={dataKey}>
+          {projects.map(({ dataKey, name }) => (
+            <option key={dataKey} value={name}>
               {name}
             </option>
           ))}
@@ -411,10 +393,7 @@ function MemberContributionsByProject() {
           </thead>
           <tbody className="divide-y">
             {contributors.map((member) => {
-              const seconds = activity.reduce(
-                (sum, day) => sum + day[member.dataKey],
-                0
-              );
+              const seconds = memberTotal(activity, member.dataKey);
               return (
                 <tr key={member.dataKey}>
                   <td
@@ -438,145 +417,149 @@ function MemberContributionsByProject() {
 }
 
 export function OrganizationDashboard({
-  organization,
+  summary,
+  range,
   searchParams,
 }: {
-  organization: { id: string; slug: string; name: string; role: string };
-  searchParams: Record<string, any>;
+  summary: OrganizationSummary;
+  range: Range;
+  searchParams: Record<string, unknown>;
 }) {
   const [dailyBars, setDailyBars] = useState(true);
-  const activeDays = dailyActivity.filter(
-    (day) => day.jemilu + day.johnny + day.jane > 0
-  ).length;
+  const { organization, active_seconds, ai_additions, human_additions } =
+    summary;
+  const {
+    contributors,
+    daily,
+    cumulative,
+    projectOverview,
+    categoryOverview,
+    projects,
+    categories,
+    totalSeconds,
+    aiSeconds,
+  } = useMemo(() => buildActivity(summary, range), [summary, range]);
+  const activeDays = Math.max(1, daily.filter((day) => day.total > 0).length);
+  const totalAdditions = ai_additions + human_additions;
   const metrics: DashboardStatsMetric[] = [
     {
       label: "Code Time",
       value: formatDuration(totalSeconds),
       detail: `Across ${contributors.length} members`,
-      average: formatDuration(totalSeconds / Math.max(activeDays, 1)),
+      average: formatDuration(totalSeconds / activeDays),
     },
     {
       label: "Active Code Time",
-      value: "—",
-      detail: "Not included in sample data",
-      average: "—",
+      value: formatDuration(active_seconds),
+      detail: "Estimated from writing activity",
+      average: formatDuration(active_seconds / activeDays),
     },
     {
       label: "AI Usage",
-      value: "—",
-      detail: "Not included in sample data",
-      average: "—",
+      value: formatDuration(aiSeconds),
+      detail: `${(totalSeconds ? (aiSeconds / totalSeconds) * 100 : 0).toFixed(1)}% of total`,
     },
     {
       label: "Lines written by AI",
-      value: "35%",
-      detail:
-        "350 AI · 650 human · 200 unattributed lines. 83% attribution coverage.",
+      value: totalAdditions
+        ? `${((ai_additions / totalAdditions) * 100).toFixed(1)}%`
+        : "—",
+      detail: totalAdditions
+        ? `${ai_additions.toLocaleString()} AI lines added`
+        : "No recorded additions",
+      footer: totalAdditions
+        ? `${human_additions.toLocaleString()} human lines added`
+        : undefined,
     },
   ];
 
   return (
     <div className="main-dashboard min-w-0 space-y-4 px-3 py-4 sm:px-5 md:px-0 md:py-6">
-      <DashboardSection
-        title="Your team dashboard"
-        actions={
-          <span className="rounded-full border bg-background px-2 py-0.5 text-xs text-muted-foreground">
-            Sample data
-          </span>
-        }
-      >
-        <p className="px-4 py-4 text-sm text-muted-foreground sm:px-5">
-          {organization.name}
-        </p>
-      </DashboardSection>
+      <h1 className="text-xl font-semibold">{organization.name}</h1>
 
       <DashboardStatsCards
         metrics={metrics}
         searchParams={searchParams}
         baseUrl="/dashboard"
         showToday={false}
+        timeZone={summary.organization.timezone}
       />
 
-      <DashboardSection
-        title="Contributors"
-        actions={
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-label={
-              dailyBars
-                ? "Show cumulative contributor lines"
-                : "Show daily activity bars"
+      {totalSeconds > 0 ? (
+        <>
+          <DashboardSection
+            title="Contributors"
+            actions={
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setDailyBars((current) => !current)}
+              >
+                {dailyBars ? "Cumulative lines" : "Daily activity"}
+              </Button>
             }
-            onClick={() => setDailyBars((current) => !current)}
           >
-            {dailyBars ? "Cumulative lines" : "Daily activity"}
-          </Button>
-        }
-      >
-        <div className="min-w-0 p-3 sm:p-5">
-          <ActivityChart
-            dailyBars={dailyBars}
-            chartData={dailyBars ? dailyActivityWithTotal : days}
-            series={contributors}
+            <div className="min-w-0 p-3 sm:p-5">
+              <ActivityChart
+                dailyBars={dailyBars}
+                chartData={dailyBars ? daily : cumulative}
+                series={contributors}
+              />
+            </div>
+            <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
+              <table className="w-full min-w-[520px] text-left text-sm">
+                <thead className="border-b text-muted-foreground">
+                  <tr>
+                    <th className="px-2 py-3 font-normal">Member</th>
+                    <th className="px-2 py-3 font-normal">Hours Coded</th>
+                    <th className="px-2 py-3 font-normal">Daily Average</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {contributors.map(({ dataKey, name, color }) => {
+                    const seconds = memberTotal(daily, dataKey);
+                    const days = daily.filter(
+                      (day) => secondsFor(day, dataKey) > 0
+                    ).length;
+                    return (
+                      <tr key={dataKey}>
+                        <td className="px-2 py-3 font-medium" style={{ color }}>
+                          {name}
+                        </td>
+                        <td className="px-2 py-3">{formatDuration(seconds)}</td>
+                        <td className="px-2 py-3">
+                          {formatDuration(seconds / Math.max(1, days))}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </DashboardSection>
+          <ActivityBreakdownCard
+            title="Organization projects"
+            overview={projectOverview}
+            breakdowns={projects}
+            contributors={contributors}
           />
-        </div>
-        <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
-          <table className="w-full min-w-[520px] text-left text-sm">
-            <thead className="border-b text-muted-foreground">
-              <tr>
-                <th className="px-2 py-3 font-normal">Member</th>
-                <th className="px-2 py-3 font-normal">Hours Coded</th>
-                <th className="px-2 py-3 font-normal">Daily Average</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {contributors.map((member) => (
-                <tr key={member.name}>
-                  <td
-                    className="px-2 py-3 font-medium"
-                    style={{ color: member.color }}
-                  >
-                    {organization.role === "owner" ||
-                    organization.role === "admin" ? (
-                      <a
-                        className="hover:underline"
-                        href={`/dashboard/organization/${organization.id}/${member.slug}`}
-                      >
-                        {member.name}
-                      </a>
-                    ) : (
-                      member.name
-                    )}
-                  </td>
-                  <td className="px-2 py-3">{formatDuration(member.hours)}</td>
-                  <td className="px-2 py-3">
-                    {formatDuration(member.average)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </DashboardSection>
-
-      <ActivityBreakdownCard
-        title="Organization projects"
-        overview={projectActivity}
-        breakdowns={projectBreakdowns}
-      />
-
-      <MemberContributionsByProject />
-      <ActivityBreakdownCard
-        title="Categories"
-        overview={categoryOverview}
-        breakdowns={categoryActivity}
-      />
+          <MemberContributionsByProject
+            projects={projects}
+            contributors={contributors}
+          />
+          <ActivityBreakdownCard
+            title="Categories"
+            overview={categoryOverview}
+            breakdowns={categories}
+            contributors={contributors}
+          />
+        </>
+      ) : (
+        <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+          No coding time recorded for the selected dates.
+        </p>
+      )}
     </div>
   );
-}
-
-export function isOrganizationSampleMember(memberSlug: string) {
-  return contributors.some((member) => member.slug === memberSlug);
 }

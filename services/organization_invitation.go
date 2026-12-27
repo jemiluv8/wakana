@@ -182,7 +182,7 @@ func (s *OrganizationService) AcceptInvitation(slug, token string) (Organization
 		if err := tx.Create(&member).Error; err != nil {
 			return err
 		}
-		view = OrganizationView{ID: org.ID, Slug: slug, Name: org.Name, Description: org.Description, Role: member.Role}
+		view = OrganizationView{ID: org.ID, Slug: slug, Name: org.Name, Description: org.Description, Timezone: org.Timezone, Role: member.Role}
 		return nil
 	})
 	return view, err

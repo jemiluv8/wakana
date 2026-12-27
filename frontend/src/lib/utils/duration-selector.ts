@@ -29,35 +29,38 @@ function formatDashboardDuration(start: Date, end: Date) {
   return `?start=${formatDate(start)}&end=${formatDate(end)}`;
 }
 
-export function buildQueryForRangeQuery(query: DashboardRangeQuery): string {
+export function buildQueryForRangeQuery(
+  query: DashboardRangeQuery,
+  today = new Date()
+): string {
   let yesterday: Date;
   let lastMonth: Date;
   let lastWeek: Date;
 
   switch (query) {
     case DashboardRangeQuery.Last7Days:
-      return formatDashboardDuration(subDays(new Date(), 7), new Date());
+      return formatDashboardDuration(subDays(today, 7), today);
     case DashboardRangeQuery.Last7DaysFromYesterday:
-      yesterday = subDays(new Date(), 1);
+      yesterday = subDays(today, 1);
       return formatDashboardDuration(subDays(yesterday, 7), yesterday);
     case DashboardRangeQuery.Last14Days:
-      return formatDashboardDuration(subDays(new Date(), 14), new Date());
+      return formatDashboardDuration(subDays(today, 14), today);
     case DashboardRangeQuery.Last30Days:
-      return formatDashboardDuration(subDays(new Date(), 30), new Date());
+      return formatDashboardDuration(subDays(today, 30), today);
     case DashboardRangeQuery.LastMonth:
-      lastMonth = subMonths(new Date(), 1);
+      lastMonth = subMonths(today, 1);
       return formatDashboardDuration(
         startOfMonth(lastMonth),
         endOfMonth(lastMonth)
       );
     case DashboardRangeQuery.LastWeek:
-      lastWeek = subWeeks(startOfWeek(new Date()), 1);
+      lastWeek = subWeeks(startOfWeek(today), 1);
       return formatDashboardDuration(
         startOfWeek(lastWeek),
         endOfWeek(lastWeek)
       );
     case DashboardRangeQuery.ThisWeek:
-      return formatDashboardDuration(startOfWeek(new Date()), new Date());
+      return formatDashboardDuration(startOfWeek(today), today);
   }
 }
 export function parseDate(dateString: string): Date {

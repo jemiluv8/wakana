@@ -52,13 +52,17 @@ func (srv *DurationService) Get(from, to time.Time, user *models.User, filters *
 	if options.WritesOnly {
 		heartbeats = slices.DeleteFunc(heartbeats, func(h *models.Heartbeat) bool { return !h.IsWrite })
 	}
+	sortDurationHeartbeats(heartbeats)
+	return attributedIntervals(heartbeats, from, to, timeout, user.ExcludeUnknownProjects, filters), nil
+}
+
+func sortDurationHeartbeats(heartbeats []*models.Heartbeat) {
 	slices.SortFunc(heartbeats, func(a, b *models.Heartbeat) int {
 		if order := a.Time.Compare(b.Time); order != 0 {
 			return order
 		}
 		return cmp.Compare(a.ID, b.ID)
 	})
-	return attributedIntervals(heartbeats, from, to, timeout, user.ExcludeUnknownProjects, filters), nil
 }
 
 func attributedIntervals(heartbeats []*models.Heartbeat, from, to time.Time, timeout time.Duration, excludeUnknownProjects bool, filters *models.Filters) models.Durations {
