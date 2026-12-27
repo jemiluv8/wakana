@@ -1,0 +1,85 @@
+frontend/src/routes/_dashboard/dashboard/index.tsx
+  s_6a307aa446f971::t_a0a661edfe38bc 71
+  s_6a307aa446f971::t_268c2bf79790ac 8,33,39,57-67
+  s_6a307aa446f971::t_df288bc1bb25f7 38,41,49-56
+  s_6a307aa446f971::t_f360ed6f707c59 10,34-37
+  s_6a307aa446f971::t_1be9207ff5e4db 7
+  s_6a307aa446f971::t_cf42e140700059 16-25
+frontend/src/components/dashboard/dashboard-overview.tsx
+  s_6a307aa446f971::t_344391a1fd785e 1-55
+frontend/src/components/custom/dashboard-stats-summary.tsx
+  s_6a307aa446f971::t_c581dbc2dfead9 9-15,85-97,99-102,104
+  s_6a307aa446f971::t_a5a4aff8a4b02f 98,103,110
+organization-feature-spec.md
+  s_6a307aa446f971::t_1976f3a38d441e 14,16,232-233
+frontend/src/routes/_dashboard/dashboard/organization/$organizationId/$memberId.tsx
+  s_6a307aa446f971::t_1cf56f2578fab6 3-5,9,13-26,33,40-45,47,62-63,67,70
+  s_6a307aa446f971::t_843f79cbece85b 7,10-12,56-57,60-61,64-66,68-69
+  s_6a307aa446f971::t_b67e4cd016678e 1-2,8,27-28,34,46,48,54-55,71-99
+  s_6a307aa446f971::t_05356d649c9260 29-32,35-39,49-53
+  s_6a307aa446f971::t_a0a661edfe38bc 6,58-59
+frontend/src/components/dashboard/organization-dashboard.tsx
+  s_6a307aa446f971::t_437eb97ff4baa3 62,71-83
+  s_6a307aa446f971::t_b0764b124888f1 92,111-112
+  s_6a307aa446f971::t_c677bb62bb7410 152
+  s_6a307aa446f971::t_98cd012ad5e27f 122-124
+  s_6a307aa446f971::t_a1d68caae87c11 36,39-40,43,90-91,93
+  s_6a307aa446f971::t_f8c6abf17a04fd 18
+  s_6a307aa446f971::t_9a92485f540977 14-17,179-180,182-183,185-186,188-191,195-208,221,224-227,230
+  s_6a307aa446f971::t_67c9bee77ed126 110
+  s_6a307aa446f971::t_a8134224212dad 21-24,63-67,131-133
+  s_6a307aa446f971::t_6189830eac5267 25-35
+  s_6a307aa446f971::t_69f221342dd055 41,44-45,47-49,59
+  s_6a307aa446f971::t_d2c00b05dd8f9f 104-105,137,159,187,192-194,228,234,250,252,288
+  s_6a307aa446f971::t_c5dd92ef91185c 240-242
+  s_6a307aa446f971::t_a5a4aff8a4b02f 229
+  s_6a307aa446f971::t_a0a661edfe38bc 280
+  s_6a307aa446f971::t_f9389143b51ce5 1,3,5,8-13,60-61,70,89,94,106,108,113-121,125-130,173-178,181,184,210-214,216-220,222-223,231-232,251,284,289-291,296
+  s_6a307aa446f971::t_2ff296b6ab5a98 7,107,134,249
+  s_6a307aa446f971::t_ef7d0bd199d686 215,253-279,281-283,285-287
+  s_6a307aa446f971::t_e4f90b12dcabf5 38,46,54,292-295
+  s_6a307aa446f971::t_520aba4cd934ab 68-69
+  s_6a307aa446f971::t_1a9d3daa1c5f0f 2,4,6,19-20,42,50-53,55-58,84-88,109,135-136,138-151,153-158,160-172,209,233,235-239,243-248
+  h_b5865fa38639b1 37
+  s_6a307aa446f971::t_6f5e9dbf5dc63f 95-103
+frontend/src/components/custom/dashboard-period-selector.tsx
+  s_6a307aa446f971::t_a5a4aff8a4b02f 97,101,137-144,171-188
+  s_6a307aa446f971::t_d20b4d68017124 35-42,110-113,127-128,163-164
+  s_6a307aa446f971::t_71f37d4d433987 106-109,114,126,129,133,162,165
+frontend/src/components/charts/DailyLineChangesChart.tsx
+  s_6a307aa446f971::t_4a28d6b42950b3 68,71,73-79
+frontend/src/lib/dashboard/organization-member-sample.ts
+  s_6a307aa446f971::t_d144ad97d12d05 1-171
+  s_6a307aa446f971::t_261e845b906a94 172
+  s_6a307aa446f971::t_a0a661edfe38bc 173-181
+docs/today-organization-feature.md
+  s_6a307aa446f971::t_22bc519a71b2a8 1-21
+frontend/src/components/custom/organization-switcher.tsx
+  s_6a307aa446f971::t_63bbfe68e4ae2c 29,51
+  s_6a307aa446f971::t_32ea910285a8c6 2,10-12,20-23,36-47
+docs/organization-api-plan.md
+  s_6a307aa446f971::t_1976f3a38d441e 11,59
+frontend/src/routeTree.gen.ts
+  s_6a307aa446f971::t_8e559ee634270a 68,359-364,426,477,538,596,647,707,1123-1129,1167,1181-1182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9beeb4ccb14c43f5f39490094642d361074e6f51",
+  "prompts": {},
+  "humans": {
+    "h_b5865fa38639b1": {
+      "author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_6a307aa446f971": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b451-5234-7912-b8ef-bfc1f9278b9f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
