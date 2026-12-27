@@ -23,7 +23,15 @@ type SummariesViewModel struct {
 	CumulativeTotal *SummariesCumulativeTotal `json:"cumulative_total"`
 	DailyAverage    *SummariesDailyAverage    `json:"daily_average"`
 	WritePercentage float64                   `json:"write_percentage"`
+	LineAdditions   SummariesLineAdditions    `json:"line_additions"`
 	LatestMachine   *SummariesLatestMachine   `json:"latest_machine,omitempty"`
+}
+
+// SummariesLineAdditions counts positive recorded line deltas, excluding deletions.
+type SummariesLineAdditions struct {
+	AIAdditions    int64    `json:"ai_additions"`
+	HumanAdditions int64    `json:"human_additions"`
+	AIPercentage   *float64 `json:"ai_percentage"`
 }
 
 type SummariesLatestMachine struct {

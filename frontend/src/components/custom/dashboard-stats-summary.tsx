@@ -6,6 +6,14 @@ import { SummariesApiResponse } from "~/types";
 import { Card, CardContent } from "../ui/card";
 import { DashboardPeriodSelectorV2 } from "./dashboard-period-selector";
 
+export type DashboardStatsMetric = {
+  label: string;
+  value: string;
+  detail: string;
+  average?: string;
+  footer?: string;
+};
+
 export default function DashboardStatsSummary({
   data,
   searchParams,
@@ -50,7 +58,7 @@ export default function DashboardStatsSummary({
     nonZeroAiDays > 0 ? totalAiCodingTime / nonZeroAiDays : 0
   );
 
-  const metrics = [
+  const metrics: DashboardStatsMetric[] = [
     {
       label: "Code Time",
       value: convertSecondsToHoursAndMinutes(data.cumulative_total.seconds),
@@ -75,20 +83,68 @@ export default function DashboardStatsSummary({
     },
   ];
 
+  if (data.line_additions) {
+    const { ai_additions, human_additions, ai_percentage } =
+      data.line_additions;
+    metrics.push({
+      label: "Lines written by AI",
+      value: ai_percentage === null ? "—" : `${ai_percentage.toFixed(1)}%`,
+      detail:
+        ai_percentage === null
+          ? "No recorded additions"
+          : `${ai_additions.toLocaleString()} AI lines added`,
+      footer:
+        ai_percentage === null
+          ? undefined
+          : `${human_additions.toLocaleString()} human lines added`,
+    });
+  }
+
+  return (
+    <DashboardStatsCards
+      metrics={metrics}
+      searchParams={searchParams}
+      baseUrl={baseUrl}
+    />
+  );
+}
+
+export function DashboardStatsCards({
+  metrics,
+  searchParams,
+  baseUrl,
+}: {
+  metrics: DashboardStatsMetric[];
+  searchParams: Record<string, any>;
+  baseUrl?: string;
+}) {
   return (
     <section aria-label="Coding summary" className="space-y-3">
       <DashboardPeriodSelectorV2
         searchParams={searchParams}
         baseUrl={baseUrl}
       />
-      <div className="grid grid-cols-2 divide-border overflow-hidden rounded-xl border bg-card text-card-foreground sm:grid-cols-3 sm:divide-x">
-        {metrics.map(({ label, value, detail, average }, index) => (
+      <div
+        className={cn(
+          "grid grid-cols-2 divide-border overflow-hidden rounded-xl border bg-card text-card-foreground sm:divide-x",
+          metrics.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"
+        )}
+      >
+        {metrics.map(({ label, value, detail, average, footer }, index) => (
           <article
             key={label}
             className={cn(
               "min-w-0 px-3 py-3 sm:p-4",
-              index === 0 && "col-span-2 border-b sm:col-span-1 sm:border-b-0",
-              index === 2 && "border-l sm:border-l-0"
+              metrics.length === 4
+                ? cn(
+                    index < 2 && "border-b sm:border-b-0",
+                    index % 2 === 1 && "border-l sm:border-l-0"
+                  )
+                : cn(
+                    index === 0 &&
+                      "col-span-2 border-b sm:col-span-1 sm:border-b-0",
+                    index === 2 && "border-l sm:border-l-0"
+                  )
             )}
           >
             <h2 className="text-xs font-medium leading-tight text-muted-foreground sm:text-sm">
@@ -105,9 +161,11 @@ export default function DashboardStatsSummary({
               {value}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
-            <p className="mt-2 text-xs tabular-nums text-muted-foreground">
-              {average.trim()} / day avg.
-            </p>
+            {(footer ?? average) !== undefined && (
+              <p className="mt-2 text-xs tabular-nums text-muted-foreground">
+                {footer ?? `${average?.trim()} / day avg.`}
+              </p>
+            )}
           </article>
         ))}
       </div>
