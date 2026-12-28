@@ -1,0 +1,148 @@
+frontend/src/components/dashboard/DashboardStats.tsx
+  s_59cb2330b7ff37::t_b3e6aa78d22327 12,20,28
+  s_59cb2330b7ff37::t_a85b021b6a25a6 13,21,29
+frontend/src/components/day-dashboard/focus-dashboard.tsx
+  s_59cb2330b7ff37::t_a85b021b6a25a6 232
+  s_59cb2330b7ff37::t_8ea2189e6dc39c 15,23,150,154,223,226-231
+frontend/src/components/day-dashboard/day.tsx
+  s_59cb2330b7ff37::t_a74f3cf24561ca 56,62,70-72,74,109,113,121,123,172,261-264,266-268,270,272-273,288,424-425,449
+  s_59cb2330b7ff37::t_8b353cf0ee0ab2 8,73,265,269
+frontend/src/components/custom/organization-switcher.tsx
+  s_59cb2330b7ff37::t_cbf58ed7a4127f 4-5,7-8,10,15-16,18-22,26-28,36,39-82,95-96,108-115
+  s_59cb2330b7ff37::t_1bdbc172dfa37a 2,23-25
+  s_59cb2330b7ff37::t_516b313e23bac5 9,37-38,116
+frontend/src/routes/_dashboard/dashboard/organization/$organizationId/$memberId.tsx
+  s_59cb2330b7ff37::t_b3e6aa78d22327 8-11,20-21,33-42,44-47,55,63-64,68,70,73-80,82-86
+  s_59cb2330b7ff37::t_1bdbc172dfa37a 6
+  s_59cb2330b7ff37::t_a85b021b6a25a6 72
+  s_59cb2330b7ff37::t_a1e4cd4cfaad96 43,87
+internal/api/durations.go
+  s_59cb2330b7ff37::t_a85b021b6a25a6 32-35,39-42
+services/organization_summary.go
+  s_59cb2330b7ff37::t_70ce066f705843 55,59-60,86,89,92,106,121,124,127,130,133,150,153,160,162,164,167,171-193,200
+  s_59cb2330b7ff37::t_99c3876e92e57f 20-24,33-41,44,46-48,145-147
+  s_dd8b8abc4f8db6::t_ae8e9b0ff3b05f 4,10,14-16,73-79,81-85,87-88,90-91,94-104,107-108,110-115,117-120,122-123,125-126,128-129,132,134,136-140,142-144,148-149,151-152,154-157,159,161,163,165-166,194-199,201-203
+frontend/src/components/custom/dashboard-stats-summary.tsx
+  s_59cb2330b7ff37::t_b3e6aa78d22327 21,27,112
+  s_59cb2330b7ff37::t_a85b021b6a25a6 22,28,113,124,131,140
+frontend/src/routes/_dashboard/dashboard/organization/$organizationId/$memberId_/day/$date.tsx
+  s_59cb2330b7ff37::t_1bdbc172dfa37a 1-18,20-25,27-53,55,57-58,60-78,80-81,83-86
+  s_59cb2330b7ff37::t_6b010d7bfe89fc 19,26,54,56,59,79,82
+internal/api/organization.go
+  s_59cb2330b7ff37::t_4b9c081bdbcce0 18,68,213,216-254
+  s_59cb2330b7ff37::t_a85b021b6a25a6 255-265
+services/reporting_summary.go
+  s_59cb2330b7ff37::t_9cad6aba79816b 60
+  s_dd8b8abc4f8db6::t_62720e01815406 1-59,61-150
+frontend/src/components/day-dashboard/day-switcher.tsx
+  s_59cb2330b7ff37::t_a85b021b6a25a6 31-32,43,53,110
+  s_59cb2330b7ff37::t_82b626e1f36b49 37-39
+  s_59cb2330b7ff37::t_5c028336812200 33-36,40-42
+  s_59cb2330b7ff37::t_c70acd291ece40 13-14,21,28
+frontend/src/components/dashboard/dashboard-overview.tsx
+  s_59cb2330b7ff37::t_a85b021b6a25a6 24,33,45
+  s_59cb2330b7ff37::t_b3e6aa78d22327 1,22-23,25,31-32,34,38,44,53,60-64
+frontend/src/components/dashboard/organization-member-access-denied.tsx
+  s_59cb2330b7ff37::t_1bdbc172dfa37a 1-42
+frontend/src/routes/settings/organizations/$slug.tsx
+  s_59cb2330b7ff37::t_a2b3f31515cb50 18,63,67,70-71,83
+  s_59cb2330b7ff37::t_9cad6aba79816b 72-82
+frontend/src/components/custom/developer-activity-chart-v2.tsx
+  s_dd8b8abc4f8db6::t_97c95aee4a4735 25-26
+frontend/src/components/custom/dashboard-period-selector.tsx
+  s_59cb2330b7ff37::t_a85b021b6a25a6 99,105,126
+internal/api/routes.go
+  s_59cb2330b7ff37::t_a85b021b6a25a6 136
+  s_59cb2330b7ff37::t_4b9c081bdbcce0 135
+internal/api/insights.go
+  s_59cb2330b7ff37::t_99c3876e92e57f 17,26-27
+  s_59cb2330b7ff37::t_a80708f045b936 69,105
+frontend/src/components/dashboard/organization-dashboard.tsx
+  s_dd8b8abc4f8db6::t_2bb9c41d444604 26,111-120,123-125,691-693
+  s_dd8b8abc4f8db6::t_97db09923bf951 429,634
+  s_59cb2330b7ff37::t_b3e6aa78d22327 1,597,612-620,647-666
+  s_59cb2330b7ff37::t_de4cb4c8d57d26 58,599-610,630-631
+  s_59cb2330b7ff37::t_e52f79fea0d7c2 22,93-94,99,121-122,289-405,424-428,430-431,453,598,611,621-629,632-633,635-646,694-696
+internal/api/compat_summaries.go
+  s_59cb2330b7ff37::t_4b9c081bdbcce0 73,78,82,86
+  s_59cb2330b7ff37::t_70ce066f705843 54,56-57,74-75,77,80-81,84-85,88-91
+  s_dd8b8abc4f8db6::t_928d7211b1439a 76
+testing/e2e/organization_summary_test.go
+  s_59cb2330b7ff37::t_a98b05b2cd1870 168-171
+  s_59cb2330b7ff37::t_de4cb4c8d57d26 24,97-118,125-127
+  s_dd8b8abc4f8db6::t_4885c24777d9f7 13-14,65-72,83-86,91-96,119-124,128-140,179,181-183
+  s_59cb2330b7ff37::t_a74f3cf24561ca 75-82,150-162,167,172-175
+frontend/src/components/charts/DailyLineChangesChart.tsx
+  s_dd8b8abc4f8db6::t_2bb9c41d444604 69,73,78,80-82
+  s_dd8b8abc4f8db6::t_a74ffff89152bd 4,70,74,212
+frontend/src/components/dashboard/DashboardProjects.tsx
+  s_59cb2330b7ff37::t_b3e6aa78d22327 14,17,33,43-54
+  s_59cb2330b7ff37::t_13f92f700fd25f 42,55
+services/organization.go
+  s_59cb2330b7ff37::t_4b9c081bdbcce0 17-21,165-180
+  s_59cb2330b7ff37::t_ba9d36072c3c96 181
+frontend/src/lib/organizations.functions.ts
+  s_dd8b8abc4f8db6::t_2bb9c41d444604 14,61-62,65
+  s_59cb2330b7ff37::t_1bdbc172dfa37a 15-17,19,116-124,126-130,132-133
+  s_59cb2330b7ff37::t_9f429ea70d9f3a 10-11,13,40-45
+  s_59cb2330b7ff37::t_b3e6aa78d22327 90-96,98-112,114-115
+  s_dd8b8abc4f8db6::t_97db09923bf951 97,113
+  s_59cb2330b7ff37::t_c8dbf1e42301e9 12,18,46,57,125,131,134
+frontend/src/lib/auth/session.functions.ts
+  s_59cb2330b7ff37::t_198e4f1d7b6f70 11,28-31
+  s_59cb2330b7ff37::t_b5e0f59bebe346 32-34
+frontend/src/lib/auth/session.server.ts
+  s_59cb2330b7ff37::t_e5ad4acd176cb7 8,21,31-35,37-40
+  s_59cb2330b7ff37::t_d8204988071105 36
+frontend/src/components/dashboard/ProjectCard.tsx
+  s_59cb2330b7ff37::t_b3e6aa78d22327 4,8,10-26,30
+frontend/src/routes/_dashboard/dashboard/index.tsx
+  s_59cb2330b7ff37::t_3bab3875712287 9,35-39,42,44-46,48,50-51,55,69-70,72
+  s_59cb2330b7ff37::t_2c8e37f81a3676 47,71
+frontend/src/components/day-dashboard/day-dashboard.tsx
+  s_59cb2330b7ff37::t_a85b021b6a25a6 1-7,9-12,14-16,18-34,36-37,44-55
+  s_59cb2330b7ff37::t_49bb756ca6687e 8,13,17,35,38-43
+frontend/src/routes/_dashboard/dashboard/day/$date.tsx
+  s_59cb2330b7ff37::t_a85b021b6a25a6 2,5,39
+frontend/src/lib/constants/colors.ts
+  s_59cb2330b7ff37::t_ae0497df7a2371 743-752
+  s_59cb2330b7ff37::t_0ff8dadf2bb567 714-715,721,728,732,737,753-754
+frontend/src/styles/charts.css
+  s_dd8b8abc4f8db6::t_adf50e5ba79b6d 155,157,184-185,298
+frontend/src/components/charts/ActivityCategoriesChart.tsx
+  s_59cb2330b7ff37::t_a72783a03c996a 9,30,49
+frontend/src/components/charts/ActivityCategoriesSummaryChart.tsx
+  s_59cb2330b7ff37::t_d44f46fdda5009 4-5,45-46
+frontend/src/components/charts/WeekdaysBarChart.tsx
+  s_59cb2330b7ff37::t_06f4f6240be971 9,48
+frontend/src/components/dashboard/insights.tsx
+  s_59cb2330b7ff37::t_62f1c00cbf9275 17,139
+frontend/src/routeTree.gen.ts
+  s_59cb2330b7ff37::t_9ccb3046dc8bcb 70,372-379,436,488,550,609,661,722,1152-1158,1190,1206-1207
+go.mod
+  s_dd8b8abc4f8db6::t_a0c8dcdda0802b 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "926cba6d5b80ede867b215c354931779377895ca",
+  "prompts": {},
+  "sessions": {
+    "s_59cb2330b7ff37": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8dc-cf59-7633-88c0-226fb8bcf69b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    },
+    "s_dd8b8abc4f8db6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b82f-6a39-7ce1-bb6f-90b8a694e330",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
