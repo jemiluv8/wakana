@@ -1,0 +1,25 @@
+internal/api/organization.go
+  s_59cb2330b7ff37::t_50faa51f48e35b 247
+services/organization_summary.go
+  s_59cb2330b7ff37::t_c6570b34dba42d 64,118-119,124-125,127-130
+  s_59cb2330b7ff37::t_50faa51f48e35b 117,121-122,132
+testing/e2e/organization_summary_test.go
+  s_59cb2330b7ff37::t_c6570b34dba42d 31-35,80,83,86,114,123
+  s_59cb2330b7ff37::t_50faa51f48e35b 154-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fce80531dbc70a4cfbb4d64de2b14cf129d9b41a",
+  "prompts": {},
+  "sessions": {
+    "s_59cb2330b7ff37": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b8dc-cf59-7633-88c0-226fb8bcf69b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
