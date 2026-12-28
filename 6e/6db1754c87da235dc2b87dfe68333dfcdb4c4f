@@ -1,0 +1,14 @@
+frontend/src/content/blog/organizations.md
+  h_b5865fa38639b1 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6e6db1754c87da235dc2b87dfe68333dfcdb4c4f",
+  "prompts": {},
+  "humans": {
+    "h_b5865fa38639b1": {
+      "author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
