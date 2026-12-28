@@ -1,0 +1,27 @@
+internal/api/river_workers_test.go
+  s_285a0a0918d1da::t_664944d149fd2a 83-90
+testing/e2e/commands_jobs_test.go
+  s_285a0a0918d1da::t_664944d149fd2a 63-64
+testing/e2e/heartbeat_test.go
+  s_285a0a0918d1da::t_664944d149fd2a 468
+migrations/20210213_add_has_data_field.go
+  s_285a0a0918d1da::t_6dabda352e7c0b 17-21
+models/user.go
+  s_285a0a0918d1da::t_664944d149fd2a 55-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e1aec70db41eef34e18717941ce65d09164f3e0",
+  "prompts": {},
+  "sessions": {
+    "s_285a0a0918d1da": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9f4-1730-7083-8bc0-1365d997f605",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
