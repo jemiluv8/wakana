@@ -115,10 +115,6 @@ func NewAPIv1(globalConfig *conf.Config, db *gorm.DB) *APIv1 {
 		fmt.Println(fmt.Errorf("failed to add aggregation worker: %w", err))
 	}
 
-	if err := river.AddWorkerSafely(api.workers, river.WorkFunc(api.housekeepingInactiveUsersWorker)); err != nil {
-		fmt.Println(fmt.Errorf("failed to add housekeeping inactive users worker: %w", err))
-	}
-
 	river.AddWorker(api.workers, river.WorkFunc(serializeAggregation(api, api.regenerateSummaryWorker)))
 	river.AddWorker(api.workers, river.WorkFunc(api.countTotalTimeWorker))
 	river.AddWorker(api.workers, river.WorkFunc(api.computeOldestHeartbeatsWorker))
@@ -177,15 +173,6 @@ func (a *APIv1) RegisterPeriodicJobs() error {
 		&river.PeriodicJobOpts{RunOnStart: false},
 	)
 	periodicJobs = append(periodicJobs, aggregationJob)
-
-	housekeepingUsersJob := river.NewPeriodicJob(
-		jobs.WEEKLY_HOUSEKEEPING,
-		func() (river.JobArgs, *river.InsertOpts) {
-			return HousekeepingInactiveUsersArgs{}, jobs.UniqueActive(false)
-		},
-		&river.PeriodicJobOpts{RunOnStart: false},
-	)
-	periodicJobs = append(periodicJobs, housekeepingUsersJob)
 
 	a.river.PeriodicJobs().AddMany(append(periodicJobs, a.miscPeriodicJobs()...))
 	return nil

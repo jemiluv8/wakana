@@ -198,7 +198,6 @@ var ServiceSet = wire.NewSet(
     ProvideReportService,
     ProvideAuthService,
     ProvideLeaderboardService,
-    ProvideHousekeepingService,
 )
 
 // InfrastructureSet provides external service integrations

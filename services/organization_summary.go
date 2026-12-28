@@ -61,7 +61,7 @@ func (s *OrganizationService) Summary(slug, start, end string, now time.Time, su
 
 	var members []models.User
 	err = s.db.Model(&models.User{}).
-		Select("users.id, users.name, users.username, users.heartbeats_timeout_sec, users.exclude_unknown_projects").
+		Select("users.id, users.name, users.email, users.heartbeats_timeout_sec, users.exclude_unknown_projects").
 		Joins("JOIN organization_members AS m ON m.user_id = users.id").
 		Where("m.organization_id = ?", org.ID).
 		Where("EXISTS (SELECT 1 FROM organization_members AS viewer WHERE viewer.organization_id = m.organization_id AND viewer.user_id = ?)", s.userID).
@@ -114,19 +114,22 @@ type organizationMemberSummary struct {
 	dailyLineChanges map[string]LineChanges
 }
 
+func OrganizationMemberName(member *models.User, isViewer bool) string {
+	if name := strings.TrimSpace(member.Name); name != "" {
+		return name
+	}
+	if isViewer {
+		return "You"
+	}
+	if email := strings.TrimSpace(member.Email); email != "" {
+		return email
+	}
+	return "Member"
+}
+
 func (s *OrganizationService) summarizeMember(ctx context.Context, member *models.User, from, to, now time.Time, summaryService ISummaryService) (organizationMemberSummary, error) {
-	name := strings.TrimSpace(member.Name)
-	if name == "" {
-		name = strings.TrimSpace(member.Username)
-	}
-	if name == "" && member.ID == s.userID {
-		name = "You"
-	}
-	if name == "" {
-		name = "Member"
-	}
 	result := organizationMemberSummary{
-		contributor: OrganizationContributor{ID: member.ID, Name: name},
+		contributor: OrganizationContributor{ID: member.ID, Name: OrganizationMemberName(member, member.ID == s.userID)},
 	}
 
 	summaries, err := DailySummaries(ctx, summaryService, member, from, to, nil, now)

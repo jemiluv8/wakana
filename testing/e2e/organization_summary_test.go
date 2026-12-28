@@ -28,6 +28,11 @@ func TestOrganizationSummary(t *testing.T) {
 	_, err := db.Exec(context.Background(), "UPDATE users SET location='UTC' WHERE id IN ($1, $2)", ownerID, memberID)
 	require.NoError(t, err)
 
+	_, err = db.Exec(context.Background(), "UPDATE users SET name = 'Organization Owner' WHERE id = $1", ownerID)
+	require.NoError(t, err)
+	_, err = db.Exec(context.Background(), "UPDATE users SET name = ' ', username = 'summary-member' WHERE id = $1", memberID)
+	require.NoError(t, err)
+
 	day := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -1)
 	next := day.AddDate(0, 0, 1)
 	query := item + "/summary?start=" + day.Format(time.DateOnly) + "&end=" + next.Format(time.DateOnly)
@@ -72,10 +77,13 @@ func TestOrganizationSummary(t *testing.T) {
 
 	shared := read(owner)
 	require.Len(t, shared.Contributors, 2)
+	contributorNames := make(map[string]string)
 	contributorLines := make(map[string]services.LineChanges)
 	for _, contributor := range shared.Contributors {
+		contributorNames[contributor.ID] = contributor.Name
 		contributorLines[contributor.ID] = contributor.LineChanges
 	}
+	require.Equal(t, map[string]string{ownerID: "Organization Owner", memberID: "summary-member@example.test"}, contributorNames)
 	require.Equal(t, map[string]services.LineChanges{
 		ownerID:  {},
 		memberID: {AIAdditions: 3, AIDeletions: 1, HumanAdditions: 2},
@@ -103,6 +111,7 @@ func TestOrganizationSummary(t *testing.T) {
 	require.Equal(t, "no-store", res.Header.Get("Cache-Control"))
 	var memberReport struct {
 		Data struct {
+			Name             string
 			Start            string
 			End              string
 			Timezone         string
@@ -111,6 +120,7 @@ func TestOrganizationSummary(t *testing.T) {
 		}
 	}
 	require.NoError(t, json.Unmarshal(body, &memberReport))
+	require.Equal(t, "summary-member@example.test", memberReport.Data.Name)
 	require.Equal(t, day.Format(time.DateOnly), memberReport.Data.Start)
 	require.Equal(t, next.Format(time.DateOnly), memberReport.Data.End)
 	require.Equal(t, "UTC", memberReport.Data.Timezone)
@@ -141,6 +151,9 @@ func TestOrganizationSummary(t *testing.T) {
 
 	memberSummary := read(member)
 	require.Len(t, memberSummary.Contributors, 2)
+	require.Contains(t, memberSummary.Contributors, services.OrganizationContributor{
+		ID: memberID, Name: "You", LineChanges: contributorLines[memberID],
+	})
 	for i, contributor := range shared.Contributors {
 		require.Equal(t, contributor.ID, memberSummary.Contributors[i].ID)
 	}
