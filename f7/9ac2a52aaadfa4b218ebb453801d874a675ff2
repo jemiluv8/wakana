@@ -1,0 +1,58 @@
+testing/e2e/README.md
+  s_4733178e70ad88::t_f6487c73ba7799 32
+README.md
+  s_4733178e70ad88::t_f6487c73ba7799 72,174,398
+  s_4733178e70ad88::t_95a50ff25cbaa7 2-5,34,272
+.github/workflows/ci.yml
+  s_4733178e70ad88::t_2b10162a28dc9c 5
+internal/api/auth_google.go
+  s_4733178e70ad88::t_f6487c73ba7799 101
+  s_4733178e70ad88::t_2313254fb72b23 133
+config/logger.go
+  s_4733178e70ad88::t_bebca022449937 1,3-14,17-19,22-26,29-37
+testing/e2e/activity_baseline_test.go
+  s_4733178e70ad88::t_f6487c73ba7799 124
+testing/e2e/organization_test.go
+  s_4733178e70ad88::t_f6487c73ba7799 17-18
+internal/mail/noop.go
+  s_4733178e70ad88::t_2016b192932ae4 11
+testing/e2e/duration_attributed_test.go
+  s_4733178e70ad88::t_f6487c73ba7799 22,245
+internal/api/auth.go
+  s_4733178e70ad88::t_f6487c73ba7799 105,113,118,180
+middlewares/principal.go
+  s_4733178e70ad88::t_bebca022449937 36
+testing/e2e/startup_test.go
+  s_4733178e70ad88::t_f6487c73ba7799 26-28
+testing/e2e/organization_invitation_test.go
+  s_4733178e70ad88::t_f6487c73ba7799 18-20,58,152,163
+config.default.yml
+  s_4733178e70ad88::t_f6487c73ba7799 16,77
+testing/e2e/organization_summary_test.go
+  s_4733178e70ad88::t_f6487c73ba7799 22-24
+config/templates.go
+  s_4733178e70ad88::t_f6487c73ba7799 4-10
+testing/e2e/otp_login_test.go
+  s_4733178e70ad88::t_bdfecd606abf09 107-115
+  s_4733178e70ad88::t_f6487c73ba7799 121,152
+testing/e2e/heartbeat_test.go
+  s_4733178e70ad88::t_f6487c73ba7799 18-19,41,96,130,231,269,316,342,370-371,406,462,515,517-520
+Dockerfile
+  s_4733178e70ad88::t_2313254fb72b23 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f79ac2a52aaadfa4b218ebb453801d874a675ff2",
+  "prompts": {},
+  "sessions": {
+    "s_4733178e70ad88": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b4c1-7f72-7f00-a53e-fa316948af24",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
