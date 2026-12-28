@@ -711,29 +711,46 @@ export const COLORS: ColorCategoryRecord = {
     WSL: "#7a9973",
   },
   categories: {
+    advising: "#ff45d4",
+    animating: "#7345ae",
     browsing: "#e59215",
     building: "#e8ce3d",
     code_reviewing: "#34f5db",
     coding: "#1f9aef",
     communication: "#6f2170",
+    configuring: "#0064a9",
     debugging: "#c49af9",
     designing: "#9061ca",
     indexing: "#fff09d",
     learning: "#38a2eb",
     manual_testing: "#34be61",
     meeting: "#fd1464",
+    notes: "#8b4513",
     planning: "#ff4585",
     researching: "#4cbfc0",
     running_tests: "#ec5756",
+    supporting: "#ed07a4",
     translating: "#5a42cf",
     writing_docs: "#36e3ff",
     "writing docs": "#36e3ff",
     writing_tests: "#3cec76",
-    "ai coding": "#4a4ffe",
+    "ai coding": "#4a4fff",
     unknown: "#6b7280",
     Unknown: "#6b7280",
   },
 };
+
+export function categoryColor(name: string): string {
+  const normalized = name
+    .trim()
+    .toLowerCase()
+    .replace(/[_\s]+/g, " ");
+  const label = normalized === "communicating" ? "communication" : normalized;
+  const palette: Record<string, string> = COLORS.categories;
+  if (Object.hasOwn(palette, label)) return palette[label];
+  const key = label.replaceAll(" ", "_");
+  return Object.hasOwn(palette, key) ? palette[key] : palette.unknown;
+}
 
 function extractOptionsFrom(source: Record<string, any>, key: string) {
   return Object.keys(source[key]).map((key) => ({ label: key, value: key }));

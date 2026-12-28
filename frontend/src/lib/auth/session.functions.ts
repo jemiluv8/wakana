@@ -8,6 +8,7 @@ import { readInvite } from "~/lib/auth/invitation.server";
 
 import {
   clearSessionCookie,
+  readDashboardWorkspace,
   readSessionToken,
   setSessionCookie,
 } from "./session.server";
@@ -21,6 +22,13 @@ export const requireSessionCookie = createServerFn({ method: "GET" }).handler(
     if (!readSessionToken()) {
       throw redirect({ to: "/auth/login" });
     }
+  }
+);
+
+export const getDashboardWorkspace = createServerFn({ method: "GET" }).handler(
+  () => {
+    setResponseHeader("Cache-Control", "no-store");
+    return readSessionToken() ? readDashboardWorkspace() : null;
   }
 );
 

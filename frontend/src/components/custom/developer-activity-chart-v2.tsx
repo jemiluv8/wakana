@@ -22,8 +22,8 @@ export default function DeveloperActivityChart({
   size = 150,
   strokeWidth = 20,
   className = "",
-  writeColor = "whitesmoke", // Red color as seen in screenshot
-  readColor = "rgba(255, 255, 255, 0.2)", // Dark color as seen in screenshot
+  writeColor = "#fb923c",
+  readColor = "#38bdf8",
   subText,
   totalSeconds,
 }: DeveloperActivityChartProps) {

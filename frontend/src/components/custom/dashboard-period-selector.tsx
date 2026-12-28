@@ -96,11 +96,13 @@ export function DashboardPeriodSelectorV2({
   baseUrl = "/dashboard",
   showToday = true,
   timeZone,
+  dayBaseUrl,
 }: {
   searchParams: Record<string, any>;
   baseUrl?: string;
   showToday?: boolean;
   timeZone?: string;
+  dayBaseUrl?: string;
 }) {
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 639px)");
@@ -121,6 +123,7 @@ export function DashboardPeriodSelectorV2({
       )
     : today;
   const singleDayUrl = (date: string) => {
+    if (dayBaseUrl) return `${dayBaseUrl}/${date}`;
     if (baseUrl === "/dashboard" && !searchParams.organization) {
       return `${baseUrl}/day/${date}`;
     }

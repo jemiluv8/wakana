@@ -14,23 +14,17 @@ import (
 	"github.com/muety/wakapi/middlewares"
 	"github.com/muety/wakapi/models"
 	"github.com/muety/wakapi/repositories"
+	"github.com/muety/wakapi/services"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
 const insightsDays = 365
 
-type lineChanges struct {
-	AIAdditions    int64 `json:"ai_additions"`
-	AIDeletions    int64 `json:"ai_deletions"`
-	HumanAdditions int64 `json:"human_additions"`
-	HumanDeletions int64 `json:"human_deletions"`
-}
-
 type insightsActivity struct {
 	publicProfileActivity
-	DailyCategories  map[string]map[string]float64 `json:"daily_categories"`
-	DailyLineChanges map[string]lineChanges        `json:"daily_line_changes"`
+	DailyCategories  map[string]map[string]float64   `json:"daily_categories"`
+	DailyLineChanges map[string]services.LineChanges `json:"daily_line_changes"`
 }
 
 type insightsSnapshot struct {
@@ -72,7 +66,7 @@ func (a *APIv1) GetDailyLineChanges(w http.ResponseWriter, r *http.Request) {
 
 	// The dashboard includes the selected end date.
 	project := r.URL.Query().Get("project")
-	days, err := a.dailyLineChanges(r.Context(), user.ID, start, end.Add(time.Nanosecond), project)
+	days, err := services.DailyLineChanges(a.db.WithContext(r.Context()), user.ID, start, end.Add(time.Nanosecond), project)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "could not load daily line changes", "error", err)
 		a.respondWithError(w, r, http.StatusInternalServerError, "Could not load daily line changes")
@@ -108,7 +102,7 @@ func (a *APIv1) getOrRefreshInsights(ctx context.Context, user *models.User) (in
 	if err != nil {
 		return insightsActivity{}, fmt.Errorf("generate activity: %w", err)
 	}
-	lines, err := a.dailyLineChanges(ctx, user.ID, from, to, "")
+	lines, err := services.DailyLineChanges(a.db.WithContext(ctx), user.ID, from, to, "")
 	if err != nil {
 		return insightsActivity{}, fmt.Errorf("load line changes: %w", err)
 	}
@@ -134,36 +128,4 @@ func (a *APIv1) saveInsightsSnapshot(ctx context.Context, userID, key string, sn
 		}
 		return repositories.NewKeyValueRepository(tx).PutString(&models.KeyStringValue{Key: key, Value: string(encoded)})
 	})
-}
-
-func (a *APIv1) dailyLineChanges(ctx context.Context, userID string, from, to time.Time, project string) (map[string]lineChanges, error) {
-	query := a.db.WithContext(ctx).Model(&models.Heartbeat{}).
-		Select("time, COALESCE(ai_line_changes, 0), COALESCE(human_line_changes, 0)").
-		Where("user_id = ? AND time >= ? AND time < ?", userID, from.UTC(), to.UTC()).
-		Where("(ai_line_changes <> 0 OR human_line_changes <> 0)")
-	if project != "" {
-		query = query.Where("project = ?", project)
-	}
-	rows, err := query.Rows()
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	days := make(map[string]lineChanges)
-	for rows.Next() {
-		var stamp time.Time
-		var ai, human int64
-		if err := rows.Scan(&stamp, &ai, &human); err != nil {
-			return nil, err
-		}
-		date := stamp.In(from.Location()).Format(time.DateOnly)
-		day := days[date]
-		day.AIAdditions += max(ai, 0)
-		day.AIDeletions += max(-ai, 0)
-		day.HumanAdditions += max(human, 0)
-		day.HumanDeletions += max(-human, 0)
-		days[date] = day
-	}
-	return days, rows.Err()
 }

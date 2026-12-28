@@ -132,6 +132,8 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 			r.Delete("/organizations/{slug}", api.DeleteOrganization)
 			r.Get("/organizations/{slug}/members", api.OrganizationMembers)
 			r.Get("/organizations/{slug}/summary", api.GetOrganizationSummary)
+			r.Get("/organizations/{slug}/members/{memberId}/summary", api.GetOrganizationMemberSummary)
+			r.Get("/organizations/{slug}/members/{memberId}/durations", api.GetOrganizationMemberDurations)
 			r.Post("/organizations/{slug}/invitations/preview", api.PreviewOrganizationInvitation)
 			r.Post("/organizations/{slug}/invitations/reject", api.RejectOrganizationInvitation)
 			r.Get("/organizations/{slug}/invitations", api.ListOrganizationInvitations)

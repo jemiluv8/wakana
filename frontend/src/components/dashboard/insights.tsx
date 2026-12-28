@@ -14,7 +14,7 @@ import {
 
 import { ActivityTimeline } from "~/components/charts/activity-timeline";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { COLORS } from "~/lib/constants";
+import { categoryColor } from "~/lib/constants";
 import { formatDayDuration, formatDayLabel } from "~/lib/dashboard/day";
 import type {
   InsightsActivity,
@@ -136,11 +136,7 @@ function WeekdayAverage({ activity }: { activity: InsightsActivity }) {
                     (day.seconds.get(name) ?? 0) / Math.max(1, day.count)
                   }
                   stackId="activity"
-                  fill={
-                    COLORS.categories[name] ??
-                    COLORS.categories[name.replaceAll(" ", "_")] ??
-                    COLORS.categories.unknown
-                  }
+                  fill={categoryColor(name)}
                   isAnimationActive={false}
                 />
               ))}

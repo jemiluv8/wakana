@@ -10,20 +10,37 @@ function shiftDate(date: string, days: number) {
   return value.toISOString().slice(0, 10);
 }
 
+export type MemberDayParams = { organizationId: string; memberId: string };
+
 export function DaySwitcher({
   date,
   totalSeconds,
   canGoNext,
   to,
   compact = false,
+  member,
 }: {
   date: string;
   totalSeconds: number;
   canGoNext: boolean;
   to: "/dashboard/day/$date" | "/dashboard/day/focus/$date";
   compact?: boolean;
+  member?: MemberDayParams;
 }) {
   const dayLabel = formatDayLabel(date);
+  const dayLink = (days: number) => {
+    const shifted = shiftDate(date, days);
+    if (member) {
+      return {
+        to: "/dashboard/organization/$organizationId/$memberId/day/$date",
+        params: { ...member, date: shifted },
+        search: {
+          view: to === "/dashboard/day/focus/$date" ? "focus" : undefined,
+        },
+      } as const;
+    }
+    return { to, params: { date: shifted } };
+  };
 
   return (
     <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -33,11 +50,7 @@ export function DaySwitcher({
         size="icon-sm"
         className="shrink-0 rounded-full"
       >
-        <Link
-          to={to}
-          params={{ date: shiftDate(date, -1) }}
-          aria-label="Previous day"
-        >
+        <Link {...dayLink(-1)} aria-label="Previous day">
           <ChevronLeft />
         </Link>
       </Button>
@@ -94,11 +107,7 @@ export function DaySwitcher({
           size="icon-sm"
           className="shrink-0 rounded-full"
         >
-          <Link
-            to={to}
-            params={{ date: shiftDate(date, 1) }}
-            aria-label="Next day"
-          >
+          <Link {...dayLink(1)} aria-label="Next day">
             <ChevronRight />
           </Link>
         </Button>

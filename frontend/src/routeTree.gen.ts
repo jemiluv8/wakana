@@ -67,6 +67,7 @@ import { Route as DashboardDashboardInvoicesIdRouteImport } from './routes/_dash
 import { Route as DashboardDashboardDayDateRouteImport } from './routes/_dashboard/dashboard/day/$date'
 import { Route as DashboardDashboardOrganizationOrganizationIdMemberIdRouteImport } from './routes/_dashboard/dashboard/organization/$organizationId/$memberId'
 import { Route as DashboardDashboardDayFocusDateRouteImport } from './routes/_dashboard/dashboard/day/focus/$date'
+import { Route as DashboardDashboardOrganizationOrganizationIdMemberIdDayDateRouteImport } from './routes/_dashboard/dashboard/organization/$organizationId/$memberId_/day/$date'
 
 const RedirectRoute = RedirectRouteImport.update({
   id: '/redirect',
@@ -368,6 +369,14 @@ const DashboardDashboardDayFocusDateRoute =
     path: '/day/focus/$date',
     getParentRoute: () => DashboardDashboardRoute,
   } as any)
+const DashboardDashboardOrganizationOrganizationIdMemberIdDayDateRoute =
+  DashboardDashboardOrganizationOrganizationIdMemberIdDayDateRouteImport.update(
+    {
+      id: '/organization/$organizationId/$memberId_/day/$date',
+      path: '/organization/$organizationId/$memberId/day/$date',
+      getParentRoute: () => DashboardDashboardRoute,
+    } as any,
+  )
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -424,6 +433,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/invoices/': typeof DashboardDashboardInvoicesIndexRoute
   '/dashboard/day/focus/$date': typeof DashboardDashboardDayFocusDateRoute
   '/dashboard/organization/$organizationId/$memberId': typeof DashboardDashboardOrganizationOrganizationIdMemberIdRoute
+  '/dashboard/organization/$organizationId/$memberId/day/$date': typeof DashboardDashboardOrganizationOrganizationIdMemberIdDayDateRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -475,6 +485,7 @@ export interface FileRoutesByTo {
   '/dashboard/invoices': typeof DashboardDashboardInvoicesIndexRoute
   '/dashboard/day/focus/$date': typeof DashboardDashboardDayFocusDateRoute
   '/dashboard/organization/$organizationId/$memberId': typeof DashboardDashboardOrganizationOrganizationIdMemberIdRoute
+  '/dashboard/organization/$organizationId/$memberId/day/$date': typeof DashboardDashboardOrganizationOrganizationIdMemberIdDayDateRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -536,6 +547,7 @@ export interface FileRoutesById {
   '/_dashboard/dashboard/invoices/': typeof DashboardDashboardInvoicesIndexRoute
   '/_dashboard/dashboard/day/focus/$date': typeof DashboardDashboardDayFocusDateRoute
   '/_dashboard/dashboard/organization/$organizationId/$memberId': typeof DashboardDashboardOrganizationOrganizationIdMemberIdRoute
+  '/_dashboard/dashboard/organization/$organizationId/$memberId_/day/$date': typeof DashboardDashboardOrganizationOrganizationIdMemberIdDayDateRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -594,6 +606,7 @@ export interface FileRouteTypes {
     | '/dashboard/invoices/'
     | '/dashboard/day/focus/$date'
     | '/dashboard/organization/$organizationId/$memberId'
+    | '/dashboard/organization/$organizationId/$memberId/day/$date'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -645,6 +658,7 @@ export interface FileRouteTypes {
     | '/dashboard/invoices'
     | '/dashboard/day/focus/$date'
     | '/dashboard/organization/$organizationId/$memberId'
+    | '/dashboard/organization/$organizationId/$memberId/day/$date'
   id:
     | '__root__'
     | '/'
@@ -705,6 +719,7 @@ export interface FileRouteTypes {
     | '/_dashboard/dashboard/invoices/'
     | '/_dashboard/dashboard/day/focus/$date'
     | '/_dashboard/dashboard/organization/$organizationId/$memberId'
+    | '/_dashboard/dashboard/organization/$organizationId/$memberId_/day/$date'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1134,6 +1149,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDashboardDayFocusDateRouteImport
       parentRoute: typeof DashboardDashboardRoute
     }
+    '/_dashboard/dashboard/organization/$organizationId/$memberId_/day/$date': {
+      id: '/_dashboard/dashboard/organization/$organizationId/$memberId_/day/$date'
+      path: '/organization/$organizationId/$memberId/day/$date'
+      fullPath: '/dashboard/organization/$organizationId/$memberId/day/$date'
+      preLoaderRoute: typeof DashboardDashboardOrganizationOrganizationIdMemberIdDayDateRouteImport
+      parentRoute: typeof DashboardDashboardRoute
+    }
   }
 }
 
@@ -1165,6 +1187,7 @@ interface DashboardDashboardRouteChildren {
   DashboardDashboardPluginsStatusRoute: typeof DashboardDashboardPluginsStatusRoute
   DashboardDashboardDayFocusDateRoute: typeof DashboardDashboardDayFocusDateRoute
   DashboardDashboardOrganizationOrganizationIdMemberIdRoute: typeof DashboardDashboardOrganizationOrganizationIdMemberIdRoute
+  DashboardDashboardOrganizationOrganizationIdMemberIdDayDateRoute: typeof DashboardDashboardOrganizationOrganizationIdMemberIdDayDateRoute
 }
 
 const DashboardDashboardRouteChildren: DashboardDashboardRouteChildren = {
@@ -1180,6 +1203,8 @@ const DashboardDashboardRouteChildren: DashboardDashboardRouteChildren = {
   DashboardDashboardDayFocusDateRoute: DashboardDashboardDayFocusDateRoute,
   DashboardDashboardOrganizationOrganizationIdMemberIdRoute:
     DashboardDashboardOrganizationOrganizationIdMemberIdRoute,
+  DashboardDashboardOrganizationOrganizationIdMemberIdDayDateRoute:
+    DashboardDashboardOrganizationOrganizationIdMemberIdDayDateRoute,
 }
 
 const DashboardDashboardRouteWithChildren =

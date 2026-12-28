@@ -1,12 +1,11 @@
 import { Group } from "@visx/group";
 import { scaleLinear, scaleTime } from "@visx/scale";
 import { Bar, Line } from "@visx/shape";
-import { format } from "date-fns";
 import startCase from "lodash/startCase";
 import { FileBarChart, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { COLORS } from "~/lib/constants";
+import { categoryColor, COLORS } from "~/lib/constants";
 import { convertSecondsToHoursAndMinutes } from "~/lib/utils";
 
 interface RawTimeEntry {
@@ -54,11 +53,13 @@ function ActivityModal({
   open,
   onOpenChange,
   sliceBy = "project",
+  timeZone,
 }: {
   activity: ProcessedActivity;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   sliceBy?: string;
+  timeZone?: string;
 }) {
   if (!open) {
     return null;
@@ -66,6 +67,11 @@ function ActivityModal({
 
   const durationString = convertSecondsToHoursAndMinutes(activity.duration);
   const title = startCase(String(activity[sliceBy] || "Unknown"));
+  const timestamp = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    dateStyle: "short",
+    timeStyle: "short",
+  });
 
   return (
     <div
@@ -100,15 +106,11 @@ function ActivityModal({
           </div>
           <div className="grid grid-cols-4 gap-2">
             <div className="text-zinc-400">Start Time:</div>
-            <div className="col-span-3">
-              {format(activity.start, "yyyy-MM-dd hh:mm a")}
-            </div>
+            <div className="col-span-3">{timestamp.format(activity.start)}</div>
           </div>
           <div className="grid grid-cols-4 gap-2">
             <div className="text-zinc-400">End Time:</div>
-            <div className="col-span-3">
-              {format(activity.end, "yyyy-MM-dd hh:mm a")}
-            </div>
+            <div className="col-span-3">{timestamp.format(activity.end)}</div>
           </div>
         </div>
       </div>
@@ -116,8 +118,9 @@ function ActivityModal({
   );
 }
 
-function EmptyState({ date }: { date: Date }) {
+function EmptyState({ date, timeZone }: { date: Date; timeZone?: string }) {
   const formattedDate = date.toLocaleDateString("en-US", {
+    timeZone,
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -166,7 +169,7 @@ export default function TimeTrackingVisualization({
       }
 
       if (sliceBy === "category") {
-        return COLORS.categories[activity.category] || defaultColor;
+        return categoryColor(activity.category ?? "");
       }
 
       return defaultColor;
@@ -255,11 +258,19 @@ export default function TimeTrackingVisualization({
     setDimensions((prev) => ({ ...prev, height: calculatedHeight }));
   }, [calculatedHeight]);
 
+  const timeZone = rawData.timezone === "Local" ? undefined : rawData.timezone;
+  const hourLabel = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "numeric",
+    hourCycle: "h23",
+  });
+  const clock = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    timeStyle: "short",
+  });
   const getHourLabel = (date: Date) => {
-    const hour = date.getHours();
-    if (hour === 0) return "12a";
-    if (hour === 12) return "12p";
-    return `${hour % 12}${hour < 12 ? "a" : "p"}`;
+    const hour = Number(hourLabel.format(date));
+    return `${hour % 12 || 12}${hour < 12 ? "a" : "p"}`;
   };
 
   const tickCount = useMemo(() => {
@@ -274,7 +285,7 @@ export default function TimeTrackingVisualization({
   return (
     <div ref={containerRef} className="relative w-full">
       {hasNoData ? (
-        <EmptyState date={new Date(rawData.start)} />
+        <EmptyState date={new Date(rawData.start)} timeZone={timeZone} />
       ) : (
         <>
           <svg width="100%" height={dimensions.height}>
@@ -410,8 +421,8 @@ export default function TimeTrackingVisualization({
                 {tooltip.activity[sliceBy] || "Unknown"}
               </div>
               <div>
-                {format(tooltip.activity.start, "h:mm a")} -{" "}
-                {format(tooltip.activity.end, "h:mm a")}
+                {clock.format(tooltip.activity.start)} -{" "}
+                {clock.format(tooltip.activity.end)}
               </div>
               <div>
                 Duration:{" "}
@@ -435,6 +446,7 @@ export default function TimeTrackingVisualization({
             }
           }}
           sliceBy={sliceBy}
+          timeZone={timeZone}
         />
       )}
     </div>

@@ -1,12 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { Spinner } from "~/components/custom/spinner/spinner";
-import TimeTrackingVisualization from "~/components/day-dashboard/day";
-import { dayCard } from "~/components/day-dashboard/day-card";
-import { DaySwitcher } from "~/components/day-dashboard/day-switcher";
+import { DayDashboard } from "~/components/day-dashboard/day-dashboard";
 import { apiFetch } from "~/lib/api";
-import { todayInTimezone } from "~/lib/dashboard/day";
 import { useAuth } from "~/lib/providers/auth-provider";
 import type { DurationData } from "~/types";
 
@@ -39,34 +36,5 @@ function DayPage() {
     );
   }
 
-  const totalSeconds = query.data.data.reduce(
-    (total, entry) => total + entry.duration,
-    0
-  );
-
-  return (
-    <div className="w-full min-w-0 space-y-6 px-4 py-5">
-      <section
-        aria-label="Day activity date"
-        className="flex flex-wrap items-center justify-between gap-4"
-      >
-        <DaySwitcher
-          date={date}
-          totalSeconds={totalSeconds}
-          canGoNext={date < todayInTimezone(query.data.timezone)}
-          to="/dashboard/day/$date"
-        />
-        <Link
-          to="/dashboard/day/focus/$date"
-          params={{ date }}
-          className="text-sm text-primary underline-offset-4 hover:underline"
-        >
-          Focus
-        </Link>
-      </section>
-      <article className={dayCard}>
-        <TimeTrackingVisualization data={query.data} />
-      </article>
-    </div>
-  );
+  return <DayDashboard date={date} data={query.data} />;
 }

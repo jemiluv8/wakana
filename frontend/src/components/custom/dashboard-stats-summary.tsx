@@ -18,10 +18,14 @@ export default function DashboardStatsSummary({
   data,
   searchParams,
   baseUrl,
+  timeZone,
+  dayBaseUrl,
 }: {
   data: SummariesApiResponse;
   searchParams: Record<string, any>;
   baseUrl?: string;
+  timeZone?: string;
+  dayBaseUrl?: string;
 }) {
   const activeCodingTime =
     data.cumulative_total.seconds * (data.write_percentage / 100);
@@ -105,6 +109,8 @@ export default function DashboardStatsSummary({
       metrics={metrics}
       searchParams={searchParams}
       baseUrl={baseUrl}
+      timeZone={timeZone}
+      dayBaseUrl={dayBaseUrl}
     />
   );
 }
@@ -115,12 +121,14 @@ export function DashboardStatsCards({
   baseUrl,
   showToday,
   timeZone,
+  dayBaseUrl,
 }: {
   metrics: DashboardStatsMetric[];
   searchParams: Record<string, any>;
   baseUrl?: string;
   showToday?: boolean;
   timeZone?: string;
+  dayBaseUrl?: string;
 }) {
   return (
     <section aria-label="Coding summary" className="space-y-3">
@@ -129,6 +137,7 @@ export function DashboardStatsCards({
         baseUrl={baseUrl}
         showToday={showToday}
         timeZone={timeZone}
+        dayBaseUrl={dayBaseUrl}
       />
       <div
         className={cn(

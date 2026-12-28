@@ -6,7 +6,7 @@ import {
   XAxis,
 } from "recharts";
 
-import { COLORS } from "~/lib/constants";
+import { categoryColor } from "~/lib/constants";
 import { makeCategorySummaryDataForWeekdays } from "~/lib/utils";
 import { SummariesResponse } from "~/types";
 
@@ -45,7 +45,7 @@ export function WeekdaysBarChartComponent({ data }: iProps) {
             <Bar
               key={index + category}
               dataKey={category}
-              fill={COLORS.categories[category]}
+              fill={categoryColor(category)}
               stackId="weekdays_summary"
               radius={
                 index === Object.keys(categoryData).length - 1

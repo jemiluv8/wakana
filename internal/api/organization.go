@@ -15,6 +15,7 @@ import (
 	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/helpers"
 	"github.com/muety/wakapi/models"
+	v1 "github.com/muety/wakapi/models/compat/wakatime/v1"
 	"github.com/muety/wakapi/services"
 	"gorm.io/gorm"
 )
@@ -64,7 +65,7 @@ func organizationResponse(w http.ResponseWriter, r *http.Request, status int, da
 			status, message = 400, "organization name must contain letters or numbers"
 		case errors.Is(err, services.ErrOrganizationTimezoneInvalid), errors.Is(err, services.ErrOrganizationSummaryDates), errors.Is(err, services.ErrOrganizationSummaryRange):
 			status = 400
-		case errors.Is(err, services.ErrOrganizationOwnerRequired), errors.Is(err, services.ErrInvitationManagerRequired):
+		case errors.Is(err, services.ErrOrganizationOwnerRequired), errors.Is(err, services.ErrInvitationManagerRequired), errors.Is(err, services.ErrOrganizationSupervisorRequired):
 			status = 403
 		default:
 			config.Log().Request(r).Error("organization operation failed", "error", err)
@@ -209,6 +210,56 @@ func (a *APIv1) UpdateOrganizationTimezone(w http.ResponseWriter, r *http.Reques
 func (a *APIv1) GetOrganizationSummary(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	query := r.URL.Query()
-	result, err := a.organizations(r).Summary(chi.URLParam(r, "slug"), query.Get("start"), query.Get("end"), time.Now())
+	result, err := a.organizations(r).Summary(chi.URLParam(r, "slug"), query.Get("start"), query.Get("end"), time.Now(), a.services.Summary())
 	organizationResponse(w, r, 200, result, err)
+}
+
+func (a *APIv1) GetOrganizationMemberSummary(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	org, member, err := a.organizations(r).MemberForReporting(chi.URLParam(r, "slug"), chi.URLParam(r, "memberId"))
+	if err != nil {
+		organizationResponse(w, r, 200, nil, err)
+		return
+	}
+	query := r.URL.Query()
+	from, to, err := org.ReportingRange(query.Get("start"), query.Get("end"), time.Now())
+	if err != nil {
+		organizationResponse(w, r, 200, nil, err)
+		return
+	}
+	summaries, err := a.dashboardSummaries(r, &member, from, to)
+	if err != nil {
+		organizationResponse(w, r, 200, nil, err)
+		return
+	}
+	lines, err := services.DailyLineChanges(a.db.WithContext(r.Context()), member.ID, from, to, query.Get("project"))
+	if err != nil {
+		organizationResponse(w, r, 200, nil, err)
+		return
+	}
+	name := strings.TrimSpace(member.Name)
+	if name == "" {
+		name = strings.TrimSpace(member.Username)
+	}
+	if name == "" {
+		name = "Member"
+	}
+	organizationResponse(w, r, 200, struct {
+		Name             string                          `json:"name"`
+		Start            string                          `json:"start"`
+		End              string                          `json:"end"`
+		Timezone         string                          `json:"timezone"`
+		Summaries        *v1.SummariesViewModel          `json:"summaries"`
+		DailyLineChanges map[string]services.LineChanges `json:"daily_line_changes"`
+	}{name, from.Format(time.DateOnly), to.Add(-time.Nanosecond).Format(time.DateOnly), org.Timezone, summaries, lines}, nil)
+}
+
+func (a *APIv1) GetOrganizationMemberDurations(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	org, member, err := a.organizations(r).MemberForReporting(chi.URLParam(r, "slug"), chi.URLParam(r, "memberId"))
+	if err != nil {
+		organizationResponse(w, r, 200, nil, err)
+		return
+	}
+	a.durationsForUser(w, r, &member, false, org.Timezone)
 }

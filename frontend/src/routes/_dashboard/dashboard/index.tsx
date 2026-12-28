@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Spinner } from "~/components/custom/spinner/spinner";
 import { DashboardOverview } from "~/components/dashboard/dashboard-overview";
 import { OrganizationDashboard } from "~/components/dashboard/organization-dashboard";
+import { getDashboardWorkspace } from "~/lib/auth/session.functions";
 import { summariesQueryOptions } from "~/lib/dashboard/workspace-queries";
 import { getOrganizationSummary } from "~/lib/organizations.functions";
 import { ApiError } from "~/types";
@@ -31,19 +32,27 @@ export const Route = createFileRoute("/_dashboard/dashboard/")({
       start: deps.start ?? format(subDays(today, 6), "yyyy-MM-dd"),
       end: deps.end ?? format(today, "yyyy-MM-dd"),
     };
-    if (deps.organization) {
+    const workspacePreference = deps.organization
+      ? null
+      : await getDashboardWorkspace();
+    const organization = deps.organization ?? workspacePreference;
+    if (organization) {
       try {
         const summary = await getOrganizationSummary({
-          data: { slug: deps.organization, start: deps.start, end: deps.end },
+          data: { slug: organization, start: deps.start, end: deps.end },
         });
-        return { range: { start: summary.start, end: summary.end }, summary };
+        return {
+          range: { start: summary.start, end: summary.end },
+          summary,
+          workspacePreference,
+        };
       } catch (error) {
-        if (error instanceof ApiError && error.status === 404) throw notFound();
-        throw error;
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+        if (deps.organization) throw notFound();
       }
     }
     await queryClient.ensureQueryData(summariesQueryOptions(range));
-    return { range, summary: null };
+    return { range, summary: null, workspacePreference };
   },
   pendingComponent: Spinner,
   component: DashboardHome,
@@ -57,7 +66,10 @@ function DashboardHome() {
       <OrganizationDashboard
         summary={summary}
         range={range}
-        searchParams={searchParams}
+        searchParams={{
+          ...searchParams,
+          organization: summary.organization.slug,
+        }}
       />
     );
   }

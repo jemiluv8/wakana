@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/muety/wakapi/models"
+	v1 "github.com/muety/wakapi/models/compat/wakatime/v1"
 	"github.com/muety/wakapi/services"
 	"github.com/stretchr/testify/require"
 )
@@ -19,7 +21,7 @@ func TestOrganizationSummary(t *testing.T) {
 	client, db, _ := startAPI(t, smtp, "FRONTEND_URI=https://app.example.test")
 	ownerID, owner := registerHeartbeatUser(t, client, "summary-owner@example.test")
 	memberID, member := registerHeartbeatUser(t, client, "summary-member@example.test")
-	_, outsider := registerHeartbeatUser(t, client, "summary-outsider@example.test")
+	outsiderID, outsider := registerHeartbeatUser(t, client, "summary-outsider@example.test")
 
 	const item = "/api/v1/organizations/acme"
 	heartbeatRequest(t, client, http.MethodPost, "/api/v1/organizations", owner, `{"name":"Acme"}`, 201)
@@ -60,15 +62,82 @@ func TestOrganizationSummary(t *testing.T) {
 		t.Fatal("missing invitation email")
 	}
 
+	// The owner's activity is available exclusively through a stored summary.
+	var storedID int64
+	require.NoError(t, db.QueryRow(context.Background(), `INSERT INTO summaries (user_id, from_time, to_time, num_heartbeats)
+		VALUES ($1, $2, $3, 1) RETURNING id`, ownerID, day, next).Scan(&storedID))
+	_, err = db.Exec(context.Background(), `INSERT INTO summary_items (summary_id, type, key, total)
+		VALUES ($1, $2, 'stored', 45), ($1, $3, 'coding', 45)`, storedID, models.SummaryProject, models.SummaryCategory)
+	require.NoError(t, err)
+
 	shared := read(owner)
 	require.Len(t, shared.Contributors, 2)
-	require.Equal(t, []services.OrganizationActivity{
-		{Date: day.Format(time.DateOnly), MemberID: memberID, Project: "work", Category: "ai coding", Seconds: 60},
-		{Date: next.Format(time.DateOnly), MemberID: memberID, Project: "work", Category: "ai coding", Seconds: 60},
+	contributorLines := make(map[string]services.LineChanges)
+	for _, contributor := range shared.Contributors {
+		contributorLines[contributor.ID] = contributor.LineChanges
+	}
+	require.Equal(t, map[string]services.LineChanges{
+		ownerID:  {},
+		memberID: {AIAdditions: 3, AIDeletions: 1, HumanAdditions: 2},
+	}, contributorLines)
+	require.ElementsMatch(t, []services.OrganizationActivity{
+		{Date: day.Format(time.DateOnly), MemberID: ownerID, Projects: map[string]float64{"stored": 45}, Categories: map[string]float64{"coding": 45}, Seconds: 45},
+		{Date: day.Format(time.DateOnly), MemberID: memberID, Projects: map[string]float64{"work": 60}, Categories: map[string]float64{"ai coding": 60}, Seconds: 60},
+		{Date: next.Format(time.DateOnly), MemberID: memberID, Projects: map[string]float64{"work": 60}, Categories: map[string]float64{"ai coding": 60}, Seconds: 60},
 	}, shared.Activity)
 	require.Equal(t, float64(120), shared.ActiveSeconds)
 	require.Equal(t, int64(3), shared.AIAdditions)
 	require.Equal(t, int64(2), shared.HumanAdditions)
+	require.Equal(t, map[string]services.LineChanges{
+		day.Format(time.DateOnly):  {AIAdditions: 3, HumanAdditions: 2},
+		next.Format(time.DateOnly): {AIDeletions: 1},
+	}, shared.DailyLineChanges)
+
+	personalQuery := "?timezone=UTC&start=" + day.Format(time.DateOnly) + "&end=" + next.Format(time.DateOnly)
+	memberPath := item + "/members/" + memberID + "/summary" + personalQuery
+	heartbeatRequest(t, client, http.MethodGet, memberPath, "", "", 401)
+	heartbeatRequest(t, client, http.MethodGet, memberPath, outsider, "", 404)
+	heartbeatRequest(t, client, http.MethodGet, memberPath, member, "", 403)
+	heartbeatRequest(t, client, http.MethodGet, item+"/members/"+outsiderID+"/summary"+personalQuery, owner, "", 404)
+	res, body := heartbeatRequest(t, client, http.MethodGet, memberPath, owner, "", 200)
+	require.Equal(t, "no-store", res.Header.Get("Cache-Control"))
+	var memberReport struct {
+		Data struct {
+			Start            string
+			End              string
+			Timezone         string
+			Summaries        v1.SummariesViewModel
+			DailyLineChanges map[string]services.LineChanges `json:"daily_line_changes"`
+		}
+	}
+	require.NoError(t, json.Unmarshal(body, &memberReport))
+	require.Equal(t, day.Format(time.DateOnly), memberReport.Data.Start)
+	require.Equal(t, next.Format(time.DateOnly), memberReport.Data.End)
+	require.Equal(t, "UTC", memberReport.Data.Timezone)
+	require.Equal(t, shared.DailyLineChanges, memberReport.Data.DailyLineChanges)
+
+	var personalSeconds, personalActiveSeconds float64
+	var personalAIAdditions, personalHumanAdditions int64
+	for _, key := range []string{owner, member} {
+		_, body := heartbeatRequest(t, client, http.MethodGet, "/api/v1/users/current/summaries"+personalQuery, key, "", 200)
+		var personal v1.SummariesViewModel
+		require.NoError(t, json.Unmarshal(body, &personal))
+		if key == member {
+			require.Equal(t, personal, memberReport.Data.Summaries)
+		}
+		personalSeconds += personal.CumulativeTotal.Seconds
+		personalActiveSeconds += personal.CumulativeTotal.Seconds * (personal.WritePercentage / 100)
+		personalAIAdditions += personal.LineAdditions.AIAdditions
+		personalHumanAdditions += personal.LineAdditions.HumanAdditions
+	}
+	var orgSeconds float64
+	for _, row := range shared.Activity {
+		orgSeconds += row.Seconds
+	}
+	require.Equal(t, personalSeconds, orgSeconds)
+	require.Equal(t, personalActiveSeconds, shared.ActiveSeconds)
+	require.Equal(t, personalAIAdditions, shared.AIAdditions)
+	require.Equal(t, personalHumanAdditions, shared.HumanAdditions)
 
 	memberSummary := read(member)
 	require.Len(t, memberSummary.Contributors, 2)
@@ -78,13 +147,38 @@ func TestOrganizationSummary(t *testing.T) {
 	require.Equal(t, shared.Activity, memberSummary.Activity)
 	require.Equal(t, "UTC", shared.Organization.Timezone)
 
+	durationQuery := "?date=" + day.Format(time.DateOnly)
+	memberDurations := item + "/members/" + memberID + "/durations"
+	heartbeatRequest(t, client, http.MethodGet, memberDurations+durationQuery, "", "", 401)
+	heartbeatRequest(t, client, http.MethodGet, memberDurations+durationQuery, outsider, "", 404)
+	heartbeatRequest(t, client, http.MethodGet, memberDurations+durationQuery, member, "", 403)
+	heartbeatRequest(t, client, http.MethodGet, item+"/members/"+outsiderID+"/durations"+durationQuery, owner, "", 404)
+	for _, slice := range []string{"", "&slice_by=focus"} {
+		res, scoped := heartbeatRequest(t, client, http.MethodGet, memberDurations+durationQuery+slice, owner, "", 200)
+		require.Equal(t, "no-store", res.Header.Get("Cache-Control"))
+		_, personal := heartbeatRequest(t, client, http.MethodGet, "/api/v1/users/current/durations"+durationQuery+slice, member, "", 200)
+		require.JSONEq(t, string(personal), string(scoped))
+	}
+
 	const timezone = item + "/timezone"
 	heartbeatRequest(t, client, http.MethodPut, timezone, owner, `{"timezone":"Invalid/Zone"}`, 400)
 	heartbeatRequest(t, client, http.MethodPut, timezone, member, `{"timezone":"Asia/Tokyo"}`, 403)
 	heartbeatRequest(t, client, http.MethodPut, timezone, owner, `{"timezone":"Asia/Tokyo"}`, 204)
+	_, scoped := heartbeatRequest(t, client, http.MethodGet, memberDurations+"?date="+next.Format(time.DateOnly)+"&timezone=UTC", owner, "", 200)
+	var memberDay struct {
+		Start    time.Time
+		Timezone string
+	}
+	require.NoError(t, json.Unmarshal(scoped, &memberDay))
+	require.Equal(t, "Asia/Tokyo", memberDay.Timezone)
+	require.True(t, memberDay.Start.Equal(next.Add(-9*time.Hour)))
+
 	shifted := read(member)
 	require.Equal(t, "Asia/Tokyo", shifted.Organization.Timezone)
 	require.Equal(t, []services.OrganizationActivity{
-		{Date: next.Format(time.DateOnly), MemberID: memberID, Project: "work", Category: "ai coding", Seconds: 120},
+		{Date: next.Format(time.DateOnly), MemberID: memberID, Projects: map[string]float64{"work": 120}, Categories: map[string]float64{"ai coding": 120}, Seconds: 120},
 	}, shifted.Activity)
+	require.Equal(t, map[string]services.LineChanges{
+		next.Format(time.DateOnly): {AIAdditions: 3, HumanAdditions: 2, AIDeletions: 1},
+	}, shifted.DailyLineChanges)
 }

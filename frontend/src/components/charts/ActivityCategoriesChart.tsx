@@ -6,7 +6,7 @@ import {
   XAxis,
 } from "recharts";
 
-import { COLORS } from "~/lib/constants";
+import { categoryColor } from "~/lib/constants";
 import { makeCategorySummaryData } from "~/lib/utils";
 import { SummariesResponse } from "~/types";
 
@@ -27,10 +27,7 @@ export function ActivityCategoriesChartComponent({
   return (
     <>
       <h2 className="chart-box-title mb-2">Activity categories</h2>
-      <ActivityCategoriesSummaryChart
-        data={categoryData}
-        activityColors={COLORS.categories}
-      />
+      <ActivityCategoriesSummaryChart data={categoryData} />
       <ResponsiveContainer width="100%" height={195}>
         <BarChart data={groupedSummaryData}>
           <XAxis
@@ -49,7 +46,7 @@ export function ActivityCategoriesChartComponent({
             <Bar
               key={index + category}
               dataKey={category}
-              fill={COLORS.categories[category]}
+              fill={categoryColor(category)}
               radius={
                 index === Object.keys(categoryData).length - 1
                   ? [4, 4, 0, 0]

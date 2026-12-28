@@ -35,6 +35,7 @@ require (
 	github.com/swaggo/swag v1.16.3
 	go.uber.org/atomic v1.11.0
 	golang.org/x/crypto v0.31.0
+	golang.org/x/sync v0.13.0
 	gorm.io/driver/postgres v1.5.9
 	gorm.io/gorm v1.25.12
 )
@@ -97,7 +98,6 @@ require (
 	go.opentelemetry.io/otel v1.35.0
 	golang.org/x/exp v0.0.0-20241009180824-f66d83c29e7c // indirect
 	golang.org/x/image v0.21.0 // indirect
-	golang.org/x/sync v0.13.0 // indirect
 	golang.org/x/sys v0.30.0 // indirect
 	golang.org/x/text v0.24.0 // indirect
 	golang.org/x/tools v0.26.0 // indirect

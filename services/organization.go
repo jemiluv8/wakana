@@ -14,10 +14,11 @@ import (
 )
 
 var (
-	ErrOrganizationSlugTaken       = errors.New("organization slug already exists")
-	ErrOrganizationSlugInvalid     = errors.New("organization name cannot produce a valid slug")
-	ErrOrganizationTimezoneInvalid = errors.New("use an IANA time zone such as UTC or Africa/Accra")
-	ErrOrganizationOwnerRequired   = errors.New("organization owner required")
+	ErrOrganizationSlugTaken          = errors.New("organization slug already exists")
+	ErrOrganizationSlugInvalid        = errors.New("organization name cannot produce a valid slug")
+	ErrOrganizationTimezoneInvalid    = errors.New("use an IANA time zone such as UTC or Africa/Accra")
+	ErrOrganizationSupervisorRequired = errors.New("organization owner or admin required")
+	ErrOrganizationOwnerRequired      = errors.New("organization owner required")
 )
 
 type OrganizationView struct {
@@ -160,4 +161,21 @@ func (s *OrganizationService) UpdateTimezone(slug, timezone string) error {
 	return s.asOwner(slug, func(tx *gorm.DB, org *OrganizationView) error {
 		return tx.Model(&models.Organization{ID: org.ID}).Update("timezone", timezone).Error
 	})
+}
+
+func (s *OrganizationService) MemberForReporting(slug, memberID string) (OrganizationView, models.User, error) {
+	var member models.User
+	org, err := s.Get(slug)
+	if err != nil {
+		return org, member, err
+	}
+	if org.Role != models.OrganizationOwner && org.Role != models.OrganizationAdmin {
+		return org, member, ErrOrganizationSupervisorRequired
+	}
+	err = s.db.Model(&models.User{}).
+		Joins("JOIN organization_members AS member ON member.user_id = users.id").
+		Where("member.organization_id = ? AND users.id = ?", org.ID, memberID).
+		Where("EXISTS (SELECT 1 FROM organization_members AS viewer WHERE viewer.organization_id = member.organization_id AND viewer.user_id = ? AND viewer.role IN ?)", s.userID, []string{models.OrganizationOwner, models.OrganizationAdmin}).
+		Take(&member).Error
+	return org, member, err
 }

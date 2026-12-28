@@ -12,7 +12,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
-import { COLORS } from "~/lib/constants";
+import { categoryColor } from "~/lib/constants";
 import {
   formatDayDuration as duration,
   formatDayLabel,
@@ -20,7 +20,7 @@ import {
 import type { TimeEntry } from "~/types";
 
 import { dayCard as card } from "./day-card";
-import { DaySwitcher } from "./day-switcher";
+import { DaySwitcher, type MemberDayParams } from "./day-switcher";
 
 const muted = "text-xs text-muted-foreground";
 const number = "font-mono text-xs tabular-nums";
@@ -39,14 +39,6 @@ function categoryName(entry: TimeEntry) {
   const name = entry.category?.toLowerCase().replaceAll("_", " ");
   if (name === "communicating") return "communication";
   return name || "unknown";
-}
-
-function categoryColor(category: string) {
-  return (
-    COLORS.categories[category] ??
-    COLORS.categories[category.replaceAll(" ", "_")] ??
-    COLORS.categories.unknown
-  );
 }
 
 function categoryLabel(category: string) {
@@ -155,9 +147,11 @@ type FocusDayData = {
 export function FocusDashboard({
   date,
   data,
+  member,
 }: {
   date: string;
   data: FocusDayData;
+  member?: MemberDayParams;
 }) {
   const [branch, setBranch] = useState<string | null>(null);
   const [inspected, setInspected] = useState<TimeEntry | null>(null);
@@ -226,10 +220,16 @@ export function FocusDashboard({
           canGoNext={data.canGoNext}
           to="/dashboard/day/focus/$date"
           compact
+          member={member}
         />
         <Link
-          to="/dashboard/day/$date"
-          params={{ date }}
+          {...(member
+            ? ({
+                to: "/dashboard/organization/$organizationId/$memberId/day/$date",
+                params: { ...member, date },
+                search: {},
+              } as const)
+            : { to: "/dashboard/day/$date", params: { date } })}
           className="shrink-0 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:underline sm:text-sm"
         >
           Day view

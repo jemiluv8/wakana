@@ -9,18 +9,24 @@ interface DashboardStatsProps {
   searchParams: Record<string, any>;
   data: SummariesApiResponse;
   baseUrl?: string;
+  timeZone?: string;
+  dayBaseUrl?: string;
 }
 
 export function DashboardStats({
   searchParams,
   data,
   baseUrl,
+  timeZone,
+  dayBaseUrl,
 }: DashboardStatsProps) {
   return (
     <DashboardStatsSummary
       searchParams={searchParams}
       data={data}
       baseUrl={baseUrl}
+      timeZone={timeZone}
+      dayBaseUrl={dayBaseUrl}
     />
   );
 }

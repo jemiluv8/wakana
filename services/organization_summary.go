@@ -1,26 +1,27 @@
 package services
 
 import (
+	"context"
 	"errors"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/muety/wakapi/models"
-	"github.com/muety/wakapi/repositories"
+	"golang.org/x/sync/errgroup"
 )
 
 type OrganizationContributor struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID          string      `json:"id"`
+	Name        string      `json:"name"`
+	LineChanges LineChanges `json:"line_changes"`
 }
 
 type OrganizationActivity struct {
-	Date     string  `json:"date"`
-	MemberID string  `json:"member_id"`
-	Project  string  `json:"project"`
-	Category string  `json:"category"`
-	Seconds  float64 `json:"seconds"`
+	Date       string             `json:"date"`
+	MemberID   string             `json:"member_id"`
+	Projects   map[string]float64 `json:"projects"`
+	Categories map[string]float64 `json:"categories"`
+	Seconds    float64            `json:"seconds"`
 }
 
 var (
@@ -29,50 +30,34 @@ var (
 )
 
 type OrganizationSummary struct {
-	Start          string                    `json:"start"`
-	End            string                    `json:"end"`
-	Organization   OrganizationView          `json:"organization"`
-	Contributors   []OrganizationContributor `json:"contributors"`
-	Activity       []OrganizationActivity    `json:"activity"`
-	ActiveSeconds  float64                   `json:"active_seconds"`
-	AIAdditions    int64                     `json:"ai_additions"`
-	HumanAdditions int64                     `json:"human_additions"`
+	Start            string                    `json:"start"`
+	End              string                    `json:"end"`
+	Organization     OrganizationView          `json:"organization"`
+	Contributors     []OrganizationContributor `json:"contributors"`
+	Activity         []OrganizationActivity    `json:"activity"`
+	ActiveSeconds    float64                   `json:"active_seconds"`
+	AIAdditions      int64                     `json:"ai_additions"`
+	DailyLineChanges map[string]LineChanges    `json:"daily_line_changes"`
+	HumanAdditions   int64                     `json:"human_additions"`
 }
 
-func (s *OrganizationService) Summary(slug, start, end string, now time.Time) (OrganizationSummary, error) {
+func (s *OrganizationService) Summary(slug, start, end string, now time.Time, summaryService ISummaryService) (OrganizationSummary, error) {
 	result := OrganizationSummary{
-		Contributors: []OrganizationContributor{},
-		Activity:     []OrganizationActivity{},
+		Contributors:     []OrganizationContributor{},
+		Activity:         []OrganizationActivity{},
+		DailyLineChanges: make(map[string]LineChanges),
 	}
 	org, err := s.Get(slug)
 	if err != nil {
 		return result, err
 	}
 	result.Organization = org
-	location, err := time.LoadLocation(org.Timezone)
+	from, to, err := org.ReportingRange(start, end, now)
 	if err != nil {
 		return result, err
 	}
-	if end == "" {
-		end = now.In(location).Format(time.DateOnly)
-	}
-	last, err := time.Parse(time.DateOnly, end)
-	if err != nil {
-		return result, ErrOrganizationSummaryDates
-	}
-	if start == "" {
-		start = last.AddDate(0, 0, -6).Format(time.DateOnly)
-	}
-	first, err := time.Parse(time.DateOnly, start)
-	if err != nil || end < start {
-		return result, ErrOrganizationSummaryDates
-	}
-	if last.After(first.AddDate(0, 0, 365)) {
-		return result, ErrOrganizationSummaryRange
-	}
-	from := reportingMidnight(first, location)
-	to := reportingMidnight(last.AddDate(0, 0, 1), location)
-	result.Start, result.End = start, end
+	result.Start = from.Format(time.DateOnly)
+	result.End = to.Add(-time.Nanosecond).Format(time.DateOnly)
 
 	var members []models.User
 	err = s.db.Model(&models.User{}).
@@ -85,97 +70,135 @@ func (s *OrganizationService) Summary(slug, start, end string, now time.Time) (O
 		return result, err
 	}
 
-	heartbeatsRepo := repositories.NewHeartbeatRepository(s.db)
-	for _, member := range members {
-		name := strings.TrimSpace(member.Name)
-		if name == "" {
-			name = strings.TrimSpace(member.Username)
+	memberSummaries := make([]organizationMemberSummary, len(members))
+	group, ctx := errgroup.WithContext(s.db.Statement.Context)
+	// Each member can require one database-backed summary per reporting day.
+	group.SetLimit(4)
+	for index := range members {
+		if ctx.Err() != nil {
+			break
 		}
-		if member.ID == s.userID {
-			if name == "" {
-				name = "You"
-			}
-		}
-		if name == "" {
-			name = "Member"
-		}
-		result.Contributors = append(result.Contributors, OrganizationContributor{ID: member.ID, Name: name})
+		group.Go(func() error {
+			memberSummary, err := s.summarizeMember(ctx, &members[index], from, to, now, summaryService)
+			memberSummaries[index] = memberSummary
+			return err
+		})
+	}
+	if err := group.Wait(); err != nil {
+		return result, err
+	}
+	if err := s.db.Statement.Context.Err(); err != nil {
+		return result, err
+	}
 
-		timeout := member.HeartbeatsTimeout()
-		heartbeats, err := heartbeatsRepo.GetAllWithin(from.Add(-timeout).UTC(), to.Add(timeout).UTC(), &member)
+	// Merge in member order after all workers have finished.
+	for _, member := range memberSummaries {
+		result.Contributors = append(result.Contributors, member.contributor)
+		result.Activity = append(result.Activity, member.activity...)
+		result.ActiveSeconds += member.activeSeconds
+		result.AIAdditions += member.contributor.LineChanges.AIAdditions
+		result.HumanAdditions += member.contributor.LineChanges.HumanAdditions
+		for date, changes := range member.dailyLineChanges {
+			day := result.DailyLineChanges[date]
+			day.add(changes)
+			result.DailyLineChanges[date] = day
+		}
+	}
+	return result, nil
+}
+
+type organizationMemberSummary struct {
+	contributor      OrganizationContributor
+	activity         []OrganizationActivity
+	activeSeconds    float64
+	dailyLineChanges map[string]LineChanges
+}
+
+func (s *OrganizationService) summarizeMember(ctx context.Context, member *models.User, from, to, now time.Time, summaryService ISummaryService) (organizationMemberSummary, error) {
+	name := strings.TrimSpace(member.Name)
+	if name == "" {
+		name = strings.TrimSpace(member.Username)
+	}
+	if name == "" && member.ID == s.userID {
+		name = "You"
+	}
+	if name == "" {
+		name = "Member"
+	}
+	result := organizationMemberSummary{
+		contributor: OrganizationContributor{ID: member.ID, Name: name},
+	}
+
+	summaries, err := DailySummaries(ctx, summaryService, member, from, to, nil, now)
+	if err != nil {
+		return result, err
+	}
+	var memberSeconds float64
+	for _, summary := range summaries {
+		seconds := summary.TotalTime().Seconds()
+		if seconds == 0 {
+			continue
+		}
+		memberSeconds += seconds
+		result.activity = append(result.activity, OrganizationActivity{
+			Date:       summary.FromTime.T().Format(time.DateOnly),
+			MemberID:   member.ID,
+			Seconds:    seconds,
+			Projects:   summarySecondsByName(summary.Projects),
+			Categories: summarySecondsByName(summary.Categories),
+		})
+	}
+	if err := ctx.Err(); err != nil {
+		return result, err
+	}
+	if memberSeconds > 0 {
+		percentage, err := summaryService.GetHeartbeatsWritePercentage(member.ID, from, to.Add(-time.Nanosecond), "")
 		if err != nil {
 			return result, err
 		}
-
-		var count, writes int
-		for _, heartbeat := range heartbeats {
-			if heartbeat.Time.Before(from) || !heartbeat.Time.Before(to) {
-				continue
-			}
-			if member.ExcludeUnknownProjects && heartbeat.Project == "" {
-				continue
-			}
-			count++
-			if heartbeat.IsWrite {
-				writes++
-			}
-			if heartbeat.AILineChanges != nil {
-				result.AIAdditions += int64(max(0, *heartbeat.AILineChanges))
-			}
-			if heartbeat.HumanLineChanges != nil {
-				result.HumanAdditions += int64(max(0, *heartbeat.HumanLineChanges))
-			}
-		}
-
-		type activityKey struct{ date, project, category string }
-		totals := make(map[activityKey]time.Duration)
-		var total time.Duration
-		sortDurationHeartbeats(heartbeats)
-		for _, interval := range attributedIntervals(heartbeats, from, to, timeout, member.ExcludeUnknownProjects, nil) {
-			start := interval.Time.T().In(from.Location())
-			end := start.Add(interval.Duration)
-			key := activityKey{start.Format(time.DateOnly), interval.Project, interval.Category}
-			if endDate := end.Format(time.DateOnly); endDate != key.date {
-				year, month, day := end.Date()
-				midnight := time.Date(year, month, day, 0, 0, 0, 0, end.Location())
-				// A zone offset change can skip midnight entirely.
-				if midnight.Format(time.DateOnly) != endDate {
-					midnight, _ = end.ZoneBounds()
-				}
-				if midnight.After(start) && midnight.Before(end) {
-					totals[key] += midnight.Sub(start)
-					key.date = endDate
-					start = midnight
-				}
-			}
-			totals[key] += end.Sub(start)
-			total += interval.Duration
-		}
-		// Match the personal dashboard’s write-ratio estimate per contributor.
-		if count > 0 {
-			result.ActiveSeconds += total.Seconds() * float64(writes) / float64(count)
-		}
-
-		for key, duration := range totals {
-			result.Activity = append(result.Activity, OrganizationActivity{
-				Date: key.date, MemberID: member.ID, Project: key.project,
-				Category: key.category, Seconds: duration.Seconds(),
-			})
-		}
+		result.activeSeconds = memberSeconds * (percentage / 100)
 	}
-	slices.SortFunc(result.Activity, func(a, b OrganizationActivity) int {
-		if order := strings.Compare(a.Date, b.Date); order != 0 {
-			return order
-		}
-		if order := strings.Compare(a.MemberID, b.MemberID); order != 0 {
-			return order
-		}
-		if order := strings.Compare(a.Project, b.Project); order != 0 {
-			return order
-		}
-		return strings.Compare(a.Category, b.Category)
-	})
+	result.dailyLineChanges, err = DailyLineChanges(s.db.WithContext(ctx), member.ID, from, to, "")
+	if err != nil {
+		return result, err
+	}
+	for _, changes := range result.dailyLineChanges {
+		result.contributor.LineChanges.add(changes)
+	}
 	return result, nil
+}
+
+func (org OrganizationView) ReportingRange(start, end string, now time.Time) (time.Time, time.Time, error) {
+	location, err := time.LoadLocation(org.Timezone)
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+	if end == "" {
+		end = now.In(location).Format(time.DateOnly)
+	}
+	last, err := time.Parse(time.DateOnly, end)
+	if err != nil {
+		return time.Time{}, time.Time{}, ErrOrganizationSummaryDates
+	}
+	if start == "" {
+		start = last.AddDate(0, 0, -6).Format(time.DateOnly)
+	}
+	first, err := time.Parse(time.DateOnly, start)
+	if err != nil || end < start {
+		return time.Time{}, time.Time{}, ErrOrganizationSummaryDates
+	}
+	if last.After(first.AddDate(0, 0, 365)) {
+		return time.Time{}, time.Time{}, ErrOrganizationSummaryRange
+	}
+	return reportingMidnight(first, location), reportingMidnight(last.AddDate(0, 0, 1), location), nil
+}
+
+func summarySecondsByName(items []*models.SummaryItem) map[string]float64 {
+	values := make(map[string]float64, len(items))
+	for _, item := range items {
+		values[item.Key] += float64(item.Total)
+	}
+	return values
 }
 
 // Some time zones advance the clock at midnight, so the first instant of

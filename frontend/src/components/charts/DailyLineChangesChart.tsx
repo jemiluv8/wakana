@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { eachDayOfInterval, format, parseISO } from "date-fns";
 import { CircleQuestionMarkIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import {
   Bar,
   BarChart,
@@ -65,18 +66,20 @@ const axisLine = { stroke: "var(--muted-foreground)" };
 
 export function DailyLineChangesChart({
   range,
-  sampleData,
+  lineChanges,
+  children,
 }: {
   range: DailyLineChangesRange;
-  sampleData?: Record<string, LineChanges>;
+  lineChanges?: Record<string, LineChanges>;
+  children?: ReactNode;
 }) {
   const query = useQuery({
     ...dailyLineChangesQueryOptions(range),
-    enabled: sampleData === undefined,
+    enabled: lineChanges === undefined,
   });
-  const data = sampleData ?? query.data;
-  const isPending = sampleData === undefined && query.isPending;
-  const isError = sampleData === undefined && query.isError;
+  const data = lineChanges ?? query.data;
+  const isPending = lineChanges === undefined && query.isPending;
+  const isError = lineChanges === undefined && query.isError;
   const days = data
     ? eachDayOfInterval({
         start: parseISO(range.start),
@@ -206,6 +209,7 @@ export function DailyLineChangesChart({
           ))}
         </ul>
       </CardContent>
+      {children}
     </Card>
   );
 }

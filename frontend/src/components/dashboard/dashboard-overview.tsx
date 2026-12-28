@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import { DailyLineChangesChart } from "~/components/charts/DailyLineChangesChart";
 import {
@@ -19,21 +19,30 @@ export function DashboardOverview({
   range,
   searchParams,
   statsBaseUrl,
-  lineChangesSample,
+  lineChanges,
+  reportingTimeZone,
+  dayBaseUrl,
+  header,
 }: {
   data: SummariesApiResponse;
   range: { start: string; end: string };
   searchParams: Record<string, unknown>;
   statsBaseUrl?: string;
-  lineChangesSample?: Record<string, LineChanges>;
+  lineChanges?: Record<string, LineChanges>;
+  reportingTimeZone?: string;
+  dayBaseUrl?: string;
+  header?: ReactNode;
 }) {
   return (
     <div className="main-dashboard min-w-0 space-y-4 px-3 py-4 sm:px-5 md:px-0 md:py-6">
+      {header}
       <Suspense fallback={<StatsSkeleton />}>
         <DashboardStats
           searchParams={searchParams}
           data={data}
           baseUrl={statsBaseUrl}
+          timeZone={reportingTimeZone}
+          dayBaseUrl={dayBaseUrl}
         />
       </Suspense>
 
@@ -41,14 +50,18 @@ export function DashboardOverview({
         <DashboardTopCharts searchParams={searchParams} data={data} />
       </Suspense>
 
-      <DailyLineChangesChart range={range} sampleData={lineChangesSample} />
+      <DailyLineChangesChart range={range} lineChanges={lineChanges} />
 
       <Suspense fallback={<ChartsSkeleton />}>
         <DashboardCharts searchParams={searchParams} data={data} />
       </Suspense>
 
       <Suspense fallback={<ProjectsSkeleton />}>
-        <DashboardProjects searchParams={searchParams} data={data} />
+        <DashboardProjects
+          searchParams={searchParams}
+          data={data}
+          readOnly={reportingTimeZone !== undefined}
+        />
       </Suspense>
     </div>
   );

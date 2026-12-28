@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { eachDayOfInterval, format, parseISO } from "date-fns";
 import startCase from "lodash/startCase";
 import { ChevronDown } from "lucide-react";
@@ -18,9 +19,11 @@ import {
   type DashboardStatsMetric,
 } from "~/components/custom/dashboard-stats-summary";
 import { Button } from "~/components/ui/button";
+import { categoryColor } from "~/lib/constants";
 import type { OrganizationSummary } from "~/lib/organizations.functions";
 import { transparentize } from "~/lib/utils";
 
+import { DailyLineChangesChart } from "../charts/DailyLineChangesChart";
 import { StackedTooltipContent } from "../charts/StackedTooltipContent";
 
 type Series = { dataKey: string; name: string; color: string };
@@ -52,7 +55,7 @@ function buildActivity(summary: OrganizationSummary, range: Range) {
   const members = new Map(
     summary.contributors.map(({ id, name }, index) => [
       id,
-      seriesEntry(name, index, "member"),
+      { ...seriesEntry(name, index, "member"), id },
     ])
   );
   const dates = eachDayOfInterval({
@@ -87,11 +90,13 @@ function buildActivity(summary: OrganizationSummary, range: Range) {
     name: string,
     index: number,
     member: Series,
-    seconds: number
+    seconds: number,
+    color?: string
   ) {
     let entry = entries.get(name);
     if (!entry) {
       entry = { ...seriesEntry(name, entries.size, "group"), days: makeDays() };
+      if (color) entry.color = color;
       entries.set(name, entry);
     }
     add(entry.days[index], member.dataKey, seconds);
@@ -103,25 +108,22 @@ function buildActivity(summary: OrganizationSummary, range: Range) {
     const member = members.get(row.member_id);
     if (index === undefined || !member) continue;
     add(daily[index], member.dataKey, row.seconds);
-    addBreakdown(
-      projects,
-      projectOverview,
-      row.project,
-      index,
-      member,
-      row.seconds
-    );
-    const category = startCase(row.category);
-    addBreakdown(
-      categories,
-      categoryOverview,
-      category,
-      index,
-      member,
-      row.seconds
-    );
+    for (const [project, seconds] of Object.entries(row.projects)) {
+      addBreakdown(projects, projectOverview, project, index, member, seconds);
+    }
+    for (const [category, seconds] of Object.entries(row.categories)) {
+      addBreakdown(
+        categories,
+        categoryOverview,
+        startCase(category),
+        index,
+        member,
+        seconds,
+        categoryColor(category)
+      );
+      if (category.toLowerCase() === "ai coding") aiSeconds += seconds;
+    }
     totalSeconds += row.seconds;
-    if (category.toLowerCase() === "ai coding") aiSeconds += row.seconds;
   }
 
   const contributors = Array.from(members.values());
@@ -284,6 +286,123 @@ function DashboardSection({
   );
 }
 
+function BreakdownRow({
+  name,
+  color,
+  total,
+  children,
+}: {
+  name: string;
+  color: string;
+  total: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+        <span
+          className="size-2.5 rounded-full"
+          style={{ backgroundColor: color }}
+          aria-hidden="true"
+        />
+        <span className="mr-auto text-sm font-medium">{name}</span>
+        <span className="text-sm tabular-nums text-muted-foreground">
+          {total}
+        </span>
+        <ChevronDown
+          className="size-4 -rotate-90 text-muted-foreground group-open:rotate-0"
+          aria-hidden="true"
+        />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+function LineChangesBreakdowns({
+  contributors,
+}: {
+  contributors: OrganizationSummary["contributors"];
+}) {
+  const authors = [
+    {
+      name: "AI",
+      color: "#86efac",
+      additions: "ai_additions",
+      deletions: "ai_deletions",
+    },
+    {
+      name: "Human",
+      color: "#16a34a",
+      additions: "human_additions",
+      deletions: "human_deletions",
+    },
+  ] as const;
+
+  return (
+    <div className="divide-y border-t">
+      {authors.map(({ name, color, additions, deletions }) => {
+        const rows = contributors.map((member) => ({
+          id: member.id,
+          name: member.name,
+          added: member.line_changes?.[additions] ?? 0,
+          deleted: member.line_changes?.[deletions] ?? 0,
+        }));
+        const added = rows.reduce((total, row) => total + row.added, 0);
+        const deleted = rows.reduce((total, row) => total + row.deleted, 0);
+
+        return (
+          <BreakdownRow
+            key={name}
+            name={name}
+            color={color}
+            total={`+${added.toLocaleString()} added · −${deleted.toLocaleString()} deleted`}
+          >
+            <div className="overflow-x-auto px-4 pb-3 sm:px-5">
+              <table
+                aria-label={`${name} line changes by contributor`}
+                className="w-full text-left text-sm"
+              >
+                <thead className="border-b text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="py-2 font-normal">
+                      Contributor
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-2 py-2 text-right font-normal"
+                    >
+                      Added
+                    </th>
+                    <th scope="col" className="py-2 text-right font-normal">
+                      Deleted
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row" className="break-words py-2 font-medium">
+                        {row.name}
+                      </th>
+                      <td className="px-2 py-2 text-right tabular-nums">
+                        {row.added.toLocaleString()}
+                      </td>
+                      <td className="py-2 text-right tabular-nums">
+                        {row.deleted.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </BreakdownRow>
+        );
+      })}
+    </div>
+  );
+}
+
 function ActivityBreakdownCard({
   title,
   overview,
@@ -302,24 +421,14 @@ function ActivityBreakdownCard({
       </div>
       <div className="divide-y border-t">
         {breakdowns.map((entry) => (
-          <details key={entry.dataKey} className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
-              <span
-                className="size-2.5 rounded-full"
-                style={{ backgroundColor: entry.color }}
-                aria-hidden="true"
-              />
-              <span className="mr-auto text-sm font-medium">{entry.name}</span>
-              <span className="text-sm tabular-nums text-muted-foreground">
-                {formatDuration(
-                  entry.days.reduce((sum, day) => sum + day.total, 0)
-                )}
-              </span>
-              <ChevronDown
-                className="size-4 -rotate-90 text-muted-foreground group-open:rotate-0"
-                aria-hidden="true"
-              />
-            </summary>
+          <BreakdownRow
+            key={entry.dataKey}
+            name={entry.name}
+            color={entry.color}
+            total={formatDuration(
+              entry.days.reduce((sum, day) => sum + day.total, 0)
+            )}
+          >
             <div className="grid min-w-0 gap-4 px-4 pb-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
               <ul aria-label="Contributor hours" className="divide-y text-sm">
                 {contributors.map((member) => (
@@ -341,7 +450,7 @@ function ActivityBreakdownCard({
                 compact
               />
             </div>
-          </details>
+          </BreakdownRow>
         ))}
       </div>
     </DashboardSection>
@@ -485,59 +594,78 @@ export function OrganizationDashboard({
         timeZone={summary.organization.timezone}
       />
 
+      <DashboardSection
+        title="Contributors"
+        actions={
+          totalSeconds > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setDailyBars((current) => !current)}
+            >
+              {dailyBars ? "Cumulative lines" : "Daily activity"}
+            </Button>
+          )
+        }
+      >
+        {totalSeconds > 0 && (
+          <div className="min-w-0 p-3 sm:p-5">
+            <ActivityChart
+              dailyBars={dailyBars}
+              chartData={dailyBars ? daily : cumulative}
+              series={contributors}
+            />
+          </div>
+        )}
+        <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
+          <table className="w-full min-w-[520px] text-left text-sm">
+            <thead className="border-b text-muted-foreground">
+              <tr>
+                <th className="px-2 py-3 font-normal">Member</th>
+                <th className="px-2 py-3 font-normal">Hours Coded</th>
+                <th className="px-2 py-3 font-normal">Daily Average</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {contributors.map(({ id, dataKey, name, color }) => {
+                const seconds = memberTotal(daily, dataKey);
+                const days = daily.filter(
+                  (day) => secondsFor(day, dataKey) > 0
+                ).length;
+                return (
+                  <tr key={dataKey}>
+                    <td className="px-2 py-3 font-medium" style={{ color }}>
+                      {organization.role === "owner" ||
+                      organization.role === "admin" ? (
+                        <Link
+                          to="/dashboard/organization/$organizationId/$memberId"
+                          params={{
+                            organizationId: organization.id,
+                            memberId: id,
+                          }}
+                          search={range}
+                          className="underline decoration-current/50 underline-offset-4 hover:decoration-current"
+                        >
+                          {name}
+                        </Link>
+                      ) : (
+                        name
+                      )}
+                    </td>
+                    <td className="px-2 py-3">{formatDuration(seconds)}</td>
+                    <td className="px-2 py-3">
+                      {formatDuration(seconds / Math.max(1, days))}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </DashboardSection>
       {totalSeconds > 0 ? (
         <>
-          <DashboardSection
-            title="Contributors"
-            actions={
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setDailyBars((current) => !current)}
-              >
-                {dailyBars ? "Cumulative lines" : "Daily activity"}
-              </Button>
-            }
-          >
-            <div className="min-w-0 p-3 sm:p-5">
-              <ActivityChart
-                dailyBars={dailyBars}
-                chartData={dailyBars ? daily : cumulative}
-                series={contributors}
-              />
-            </div>
-            <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
-              <table className="w-full min-w-[520px] text-left text-sm">
-                <thead className="border-b text-muted-foreground">
-                  <tr>
-                    <th className="px-2 py-3 font-normal">Member</th>
-                    <th className="px-2 py-3 font-normal">Hours Coded</th>
-                    <th className="px-2 py-3 font-normal">Daily Average</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {contributors.map(({ dataKey, name, color }) => {
-                    const seconds = memberTotal(daily, dataKey);
-                    const days = daily.filter(
-                      (day) => secondsFor(day, dataKey) > 0
-                    ).length;
-                    return (
-                      <tr key={dataKey}>
-                        <td className="px-2 py-3 font-medium" style={{ color }}>
-                          {name}
-                        </td>
-                        <td className="px-2 py-3">{formatDuration(seconds)}</td>
-                        <td className="px-2 py-3">
-                          {formatDuration(seconds / Math.max(1, days))}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </DashboardSection>
           <ActivityBreakdownCard
             title="Organization projects"
             overview={projectOverview}
@@ -560,6 +688,12 @@ export function OrganizationDashboard({
           No coding time recorded for the selected dates.
         </p>
       )}
+      <DailyLineChangesChart
+        range={range}
+        lineChanges={summary.daily_line_changes}
+      >
+        <LineChangesBreakdowns contributors={summary.contributors} />
+      </DailyLineChangesChart>
     </div>
   );
 }

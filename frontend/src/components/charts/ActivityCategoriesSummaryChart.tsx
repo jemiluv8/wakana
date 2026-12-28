@@ -1,6 +1,8 @@
 import { ResponsiveContainer } from "recharts";
 import { Bar, BarChart, Tooltip, XAxis, YAxis } from "recharts";
 
+import { categoryColor } from "~/lib/constants";
+
 import { StackedTooltipContentForCategories } from "./StackedTooltipContent";
 
 export const getPercent = (value: number, total: number) => {
@@ -15,12 +17,10 @@ const toPercent = (decimal: number, fixed = 0) => {
 
 interface ActivityCategoriesSummaryChartProps {
   data: Record<string, any>;
-  activityColors: Record<string, string>;
 }
 
 export function ActivityCategoriesSummaryChart({
   data,
-  activityColors,
 }: ActivityCategoriesSummaryChartProps) {
   return (
     <ResponsiveContainer width="100%" height={30}>
@@ -42,8 +42,8 @@ export function ActivityCategoriesSummaryChart({
             key={key}
             dataKey={key}
             stackId="1"
-            stroke={activityColors[key]}
-            fill={activityColors[key]}
+            stroke={categoryColor(key)}
+            fill={categoryColor(key)}
           />
         ))}
       </BarChart>

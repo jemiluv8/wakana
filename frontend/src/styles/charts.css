@@ -152,8 +152,9 @@
   }
 }
 
-#projects .project-wrapper a.project-card {
+#projects .project-wrapper .project-card {
   display: block;
+  border: 1px solid var(--border);
   /* position: relative; */
   height: 100%;
   padding: 30px 20px;
@@ -180,8 +181,8 @@
   text-decoration: none;
 }
 
-.dark #projects .project-wrapper a.project-card {
-  border: 1px solid #4f5b69;
+.dark #projects .project-wrapper .project-card {
+  border-color: rgb(255 255 255 / 20%);
 }
 
 .container {
@@ -294,7 +295,7 @@
     grid-column: auto;
   }
 
-  .main-dashboard #projects .project-wrapper a.project-card {
+  .main-dashboard #projects .project-wrapper .project-card {
     padding: 0.75rem;
     border-radius: var(--radius-lg);
   }

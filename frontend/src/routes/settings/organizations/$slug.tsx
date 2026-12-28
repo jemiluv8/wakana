@@ -15,6 +15,7 @@ export const Route = createFileRoute("/settings/organizations/$slug")({
 function Organization() {
   const { org, members, invitations } = Route.useLoaderData();
   const action = useOrganizationAction();
+  const timezones = Intl.supportedValuesOf("timeZone");
   const rows = [
     ...members.map((m) => ({ ...m, status: "accepted", id: "" })),
     ...invitations.map((i) => ({ ...i, role: "member" })),
@@ -59,22 +60,27 @@ function Organization() {
               Reporting time zone
             </label>
             <div className="flex flex-wrap gap-2">
-              <Input
+              <select
                 id="organization-timezone"
                 name="timezone"
-                list="organization-timezones"
                 defaultValue={org.timezone}
-                className="min-w-40 flex-1"
+                className="h-9 min-w-40 flex-1 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
                 required
-                maxLength={255}
                 aria-describedby="organization-timezone-help"
-              />
-              <datalist id="organization-timezones">
-                <option value="UTC">UTC+00:00</option>
-                {Intl.supportedValuesOf("timeZone").map((zone) => (
-                  <option key={zone} value={zone} />
-                ))}
-              </datalist>
+              >
+                <option value="UTC">UTC</option>
+                {org.timezone !== "UTC" &&
+                  !timezones.includes(org.timezone) && (
+                    <option value={org.timezone}>{org.timezone}</option>
+                  )}
+                {timezones
+                  .filter((zone) => zone !== "UTC")
+                  .map((zone) => (
+                    <option key={zone} value={zone}>
+                      {zone}
+                    </option>
+                  ))}
+              </select>
               <Button disabled={action.isPending}>Save time zone</Button>
             </div>
             <p

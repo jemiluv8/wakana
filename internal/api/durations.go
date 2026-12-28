@@ -29,10 +29,17 @@ func (a *APIv1) getDurations(w http.ResponseWriter, r *http.Request, compat bool
 		return
 	}
 
+	a.durationsForUser(w, r, user, compat, "")
+}
+
+func (a *APIv1) durationsForUser(w http.ResponseWriter, r *http.Request, user *models.User, compat bool, reportingTimezone string) {
 	params := r.URL.Query()
 	sliceBy := strings.ToLower(params.Get("slice_by"))
 	timezone := user.TZ()
-	if name := params.Get("timezone"); name != "" {
+	if reportingTimezone == "" {
+		reportingTimezone = params.Get("timezone")
+	}
+	if name := reportingTimezone; name != "" {
 		var err error
 		timezone, err = time.LoadLocation(name)
 		if err != nil {

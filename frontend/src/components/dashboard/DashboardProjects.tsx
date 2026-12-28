@@ -11,9 +11,10 @@ import { ProjectCard } from "./ProjectCard";
 interface DashboardProjectsProps {
   searchParams: Record<string, any>;
   data: SummariesApiResponse;
+  readOnly?: boolean;
 }
 
-export function DashboardProjects({ data }: DashboardProjectsProps) {
+export function DashboardProjects({ data, readOnly }: DashboardProjectsProps) {
   const projects = makePieChartDataFromRawApiResponse(data.data, "projects");
 
   return (
@@ -29,6 +30,7 @@ export function DashboardProjects({ data }: DashboardProjectsProps) {
             <ProjectCard
               key={project.key}
               title={project.key}
+              readOnly={readOnly}
               duration={convertSecondsToHoursAndMinutes(project.total, true)}
             />
           ))}
@@ -37,16 +39,20 @@ export function DashboardProjects({ data }: DashboardProjectsProps) {
               <a className="project-card">
                 <div className="project-content">
                   <h3>No projects available yet</h3>
-                  <p>
-                    Check your plugin status to see if any of your plugins have
-                    been detected.
-                  </p>
-                  <p className="mt-2 cursor-pointer">
-                    You may also checkout{" "}
-                    <Link to="/dashboard/setup" className="underline">
-                      Installation Guide
-                    </Link>
-                  </p>
+                  {!readOnly && (
+                    <>
+                      <p>
+                        Check your plugin status to see if any of your plugins
+                        have been detected.
+                      </p>
+                      <p className="mt-2 cursor-pointer">
+                        You may also checkout{" "}
+                        <Link to="/dashboard/setup" className="underline">
+                          Installation Guide
+                        </Link>
+                      </p>
+                    </>
+                  )}
                 </div>
               </a>
             </div>

@@ -1,15 +1,14 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ShieldAlert } from "lucide-react";
 import { z } from "zod";
 
 import { Spinner } from "~/components/custom/spinner/spinner";
 import { DashboardOverview } from "~/components/dashboard/dashboard-overview";
-import { Button } from "~/components/ui/button";
+import { OrganizationMemberAccessDenied } from "~/components/dashboard/organization-member-access-denied";
 import {
-  organizationMemberDashboardSample,
-  organizationMemberLineChangesSample,
-} from "~/lib/dashboard/organization-member-sample";
-import { listOrganizations } from "~/lib/organizations.functions";
+  getOrganizationMemberSummary,
+  listOrganizations,
+} from "~/lib/organizations.functions";
+import { ApiError } from "~/types";
 
 export const Route = createFileRoute(
   "/_dashboard/dashboard/organization/$organizationId/$memberId"
@@ -18,7 +17,8 @@ export const Route = createFileRoute(
     start: z.iso.date().optional().catch(undefined),
     end: z.iso.date().optional().catch(undefined),
   }),
-  loader: async ({ params }) => {
+  loaderDeps: ({ search: { start, end } }) => ({ start, end }),
+  loader: async ({ params, deps }) => {
     const organizations = await listOrganizations();
     const organization = organizations.find(
       (candidate) => candidate.id === params.organizationId
@@ -30,17 +30,21 @@ export const Route = createFileRoute(
         organizationName: organization.name,
       };
     }
-    if (
-      !["jemilu-mohammed", "johnny-doe", "jane-gemini"].includes(
-        params.memberId
-      )
-    )
-      throw notFound();
-    return {
-      authorized: true as const,
-      organization,
-      memberId: params.memberId,
-    };
+    try {
+      const report = await getOrganizationMemberSummary({
+        data: { slug: organization.slug, memberId: params.memberId, ...deps },
+      });
+      return { authorized: true as const, organization, report };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) throw notFound();
+      if (error instanceof ApiError && error.status === 403) {
+        return {
+          authorized: false as const,
+          organizationName: organization.name,
+        };
+      }
+      throw error;
+    }
   },
   pendingComponent: Spinner,
   component: OrganizationMemberDashboard,
@@ -48,7 +52,7 @@ export const Route = createFileRoute(
 
 function OrganizationMemberDashboard() {
   const page = Route.useLoaderData();
-  const searchParams = Route.useSearch();
+  const { memberId } = Route.useParams();
   if (!page.authorized) {
     return (
       <OrganizationMemberAccessDenied
@@ -56,59 +60,30 @@ function OrganizationMemberDashboard() {
       />
     );
   }
-  const { organization, memberId } = page;
-  const range = {
-    start:
-      searchParams.start ??
-      organizationMemberDashboardSample.start.slice(0, 10),
-    end: searchParams.end ?? organizationMemberDashboardSample.end.slice(0, 10),
-  };
+  const { organization, report } = page;
+  const range = { start: report.start, end: report.end };
 
   return (
     <DashboardOverview
-      data={organizationMemberDashboardSample}
+      data={report.summaries}
       range={range}
-      searchParams={searchParams}
+      searchParams={range}
       statsBaseUrl={`/dashboard/organization/${organization.id}/${memberId}`}
-      lineChangesSample={organizationMemberLineChangesSample}
-    />
-  );
-}
-
-function OrganizationMemberAccessDenied({
-  organizationName,
-}: {
-  organizationName: string;
-}) {
-  return (
-    <div className="main-dashboard flex min-h-[60vh] items-center justify-center px-4 py-12">
-      <section className="w-full max-w-lg rounded-2xl border bg-card p-6 text-center text-card-foreground shadow-sm sm:p-9">
-        <div className="mx-auto mb-5 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-          <ShieldAlert className="size-6" aria-hidden="true" />
-        </div>
-        <p className="text-sm font-medium text-muted-foreground">
-          {organizationName}
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-          Not authorized
-        </h1>
-        <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
-          Only organization owners and admins can view another member’s
-          dashboard. You can still view your own personal dashboard.
-        </p>
-        <div className="mt-7 flex flex-col-reverse justify-center gap-2 sm:flex-row">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => window.history.back()}
+      dayBaseUrl={`/dashboard/organization/${organization.id}/${memberId}/day`}
+      lineChanges={report.daily_line_changes}
+      reportingTimeZone={report.timezone}
+      header={
+        <header className="space-y-1">
+          <Link
+            to="/dashboard"
+            search={{ ...range, organization: organization.slug }}
+            className="text-sm text-muted-foreground hover:underline"
           >
-            Go back
-          </Button>
-          <Button asChild>
-            <Link to="/dashboard">Start over</Link>
-          </Button>
-        </div>
-      </section>
-    </div>
+            {organization.name}
+          </Link>
+          <h1 className="text-xl font-semibold">{report.name}</h1>
+        </header>
+      }
+    />
   );
 }

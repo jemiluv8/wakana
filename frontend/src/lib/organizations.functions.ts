@@ -7,7 +7,16 @@ import {
   authenticatedRequest,
 } from "~/lib/auth/authenticated-api.server";
 import { clearInvite, readInvite } from "~/lib/auth/invitation.server";
-import { ApiError } from "~/types";
+import {
+  readSessionToken,
+  setDashboardWorkspace,
+} from "~/lib/auth/session.server";
+import type { LineChanges } from "~/lib/dashboard/insights.functions";
+import {
+  ApiError,
+  type DurationData,
+  type SummariesApiResponse,
+} from "~/types";
 
 type Organization = {
   id: string;
@@ -28,6 +37,13 @@ type Result<T> = { data: T };
 const root = "/v1/organizations";
 const slug = z.string().regex(/^[a-z0-9]{3,255}$/);
 
+export const saveDashboardWorkspace = createServerFn({ method: "POST" })
+  .validator(z.union([slug, z.literal("")]))
+  .handler(({ data }) => {
+    if (!readSessionToken()) throw redirect({ to: "/auth/login" });
+    setDashboardWorkspace(data);
+  });
+
 export const listOrganizations = createServerFn({ method: "GET" }).handler(
   async () => {
     return (await authenticatedGet<Result<Organization[]>>(root)).data;
@@ -38,14 +54,15 @@ export type OrganizationSummary = {
   organization: Organization;
   start: string;
   end: string;
-  contributors: { id: string; name: string }[];
+  contributors: { id: string; name: string; line_changes: LineChanges }[];
   activity: {
     date: string;
     member_id: string;
-    project: string;
-    category: string;
+    projects: Record<string, number>;
+    categories: Record<string, number>;
     seconds: number;
   }[];
+  daily_line_changes: Record<string, LineChanges>;
   active_seconds: number;
   ai_additions: number;
   human_additions: number;
@@ -68,6 +85,51 @@ export const getOrganizationSummary = createServerFn({ method: "GET" })
         `${root}/${slug}/summary?${query}`
       )
     ).data;
+  });
+
+export const getOrganizationMemberSummary = createServerFn({ method: "GET" })
+  .validator(
+    z.object({
+      slug,
+      memberId: z.string().min(1),
+      start: z.iso.date().optional(),
+      end: z.iso.date().optional(),
+    })
+  )
+  .handler(async ({ data: { slug, memberId, start, end } }) => {
+    const query = new URLSearchParams();
+    if (start) query.set("start", start);
+    if (end) query.set("end", end);
+    const response = await authenticatedGet<
+      Result<{
+        name: string;
+        start: string;
+        end: string;
+        timezone: string;
+        summaries: SummariesApiResponse;
+        daily_line_changes: Record<string, LineChanges>;
+      }>
+    >(
+      `${root}/${slug}/members/${encodeURIComponent(memberId)}/summary?${query}`
+    );
+    return response.data;
+  });
+
+export const getOrganizationMemberDurations = createServerFn({ method: "GET" })
+  .validator(
+    z.object({
+      slug,
+      memberId: z.string().min(1),
+      date: z.iso.date(),
+      focus: z.boolean(),
+    })
+  )
+  .handler(({ data: { slug, memberId, date, focus } }) => {
+    const query = new URLSearchParams({ date });
+    if (focus) query.set("slice_by", "focus");
+    return authenticatedGet<DurationData>(
+      `${root}/${slug}/members/${encodeURIComponent(memberId)}/durations?${query}`
+    );
   });
 
 export const organizationDetail = createServerFn({ method: "GET" })

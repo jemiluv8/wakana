@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -14,8 +13,6 @@ import (
 	"github.com/muety/wakapi/models"
 	v1 "github.com/muety/wakapi/models/compat/wakatime/v1"
 	"github.com/muety/wakapi/services"
-	summarytypes "github.com/muety/wakapi/types"
-	"github.com/muety/wakapi/utils"
 )
 
 // TODO: Support parameters: project, branches, timeout, writes_only
@@ -54,30 +51,13 @@ func (a *APIv1) GetSummaries(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	summaries, status, err := a.loadUserSummaries(r, user)
+	vm, err := a.dashboardSummaries(r, user, start, end.Add(time.Nanosecond))
 	if err != nil {
-		w.WriteHeader(status)
-		w.Write([]byte(err.Error()))
+		slog.ErrorContext(r.Context(), "could not load dashboard summaries", "error", err)
+		a.respondWithError(w, r, http.StatusInternalServerError, "Could not load summaries")
 		return
 	}
 
-	writePercentage, err := a.services.Summary().GetHeartbeatsWritePercentage(user.ID, start, end, r.URL.Query().Get("project"))
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte(err.Error()))
-		return
-	}
-
-	lineAdditions, err := a.summaryLineAdditions(r.Context(), user.ID, start, end, helpers.ParseSummaryFilters(r))
-	if err != nil {
-		slog.ErrorContext(r.Context(), "could not load summary line additions", "error", err)
-		a.respondWithError(w, r, http.StatusInternalServerError, "Could not load summary line additions")
-		return
-	}
-
-	vm := v1.NewSummariesFrom(summaries)
-	vm.LineAdditions = lineAdditions
-	vm.WritePercentage = writePercentage
 	if r.URL.Query().Get("include_latest_machine") == "true" {
 		if latest, err := a.services.Heartbeat().GetLatestByUser(user); err == nil && latest != nil {
 			vm.LatestMachine = &v1.SummariesLatestMachine{
@@ -90,68 +70,25 @@ func (a *APIv1) GetSummaries(w http.ResponseWriter, r *http.Request) {
 	helpers.RespondJSON(w, r, http.StatusOK, vm)
 }
 
-func (a *APIv1) summaryLineAdditions(ctx context.Context, userID string, start, end time.Time, filters *models.Filters) (v1.SummariesLineAdditions, error) {
-	query := a.db.WithContext(ctx).Model(&models.Heartbeat{}).
-		Where("user_id = ? AND time >= ? AND time <= ?", userID, start.UTC(), end.UTC()).
-		Where("(ai_line_changes > 0 OR human_line_changes > 0)")
-
-	for _, filter := range []struct {
-		column string
-		keys   models.OrFilter
-	}{
-		{"project", filters.Project},
-		{"operating_system", filters.OS},
-		{"language", filters.Language},
-		{"editor", filters.Editor},
-		{"machine", filters.Machine},
-		{"branch", filters.Branch},
-		{"entity", filters.Entity},
-	} {
-		if filter.keys.Exists() {
-			query = query.Where(filter.column+" IN ?", filter.keys)
-		}
+func (a *APIv1) dashboardSummaries(r *http.Request, user *models.User, from, to time.Time) (*v1.SummariesViewModel, error) {
+	filters := helpers.ParseSummaryFilters(r)
+	service := a.services.Summary()
+	summaries, err := services.DailySummaries(r.Context(), service, user, from, to, filters, time.Now())
+	if err != nil {
+		return nil, err
 	}
-	if filters.Label.Exists() {
-		projects := a.db.Model(&models.ProjectLabel{}).Select("project_key").
-			Where("user_id = ? AND label IN ?", userID, filters.Label)
-		query = query.Where("project IN (?)", projects)
+	writePercentage, err := service.GetHeartbeatsWritePercentage(user.ID, from, to.Add(-time.Nanosecond), r.URL.Query().Get("project"))
+	if err != nil {
+		return nil, err
 	}
-
-	var additions v1.SummariesLineAdditions
-	const totals = `
-		COALESCE(SUM(CASE WHEN ai_line_changes > 0 THEN ai_line_changes ELSE 0 END), 0) AS ai_additions,
-		COALESCE(SUM(CASE WHEN human_line_changes > 0 THEN human_line_changes ELSE 0 END), 0) AS human_additions
-	`
-	if filters.Category.Exists() {
-		// Group in SQL, then resolve each category using the same rules as durations.
-		var groups []struct {
-			Category       string
-			Type           string
-			AIAdditions    int64
-			HumanAdditions int64
-		}
-		if err := query.Select("COALESCE(category, '') AS category, COALESCE(type, '') AS type, " + totals).Group("category, type").Scan(&groups).Error; err != nil {
-			return additions, err
-		}
-		for _, group := range groups {
-			heartbeat := models.Heartbeat{Category: group.Category, Type: group.Type}
-			category := heartbeat.ActivityCategory()
-			if category == "" {
-				category = services.UnknownValue
-			}
-			if filters.Category.MatchAny(category) {
-				additions.AIAdditions += group.AIAdditions
-				additions.HumanAdditions += group.HumanAdditions
-			}
-		}
-	} else if err := query.Select(totals).Scan(&additions).Error; err != nil {
-		return additions, err
+	lineAdditions, err := services.SummaryLineAdditions(a.db.WithContext(r.Context()), user.ID, from, to, filters)
+	if err != nil {
+		return nil, err
 	}
-	if total := additions.AIAdditions + additions.HumanAdditions; total > 0 {
-		percentage := float64(additions.AIAdditions) * 100 / float64(total)
-		additions.AIPercentage = &percentage
-	}
-	return additions, nil
+	vm := v1.NewSummariesFrom(summaries)
+	vm.LineAdditions = lineAdditions
+	vm.WritePercentage = writePercentage
+	return vm, nil
 }
 
 // ComputeTimeRange extracts and computes the start and end time from request parameters
@@ -204,40 +141,4 @@ func (a *APIv1) ComputeTimeRange(r *http.Request, user *models.User) (time.Time,
 	}
 
 	return start, end, nil, http.StatusOK
-}
-
-func (a *APIv1) loadUserSummaries(r *http.Request, user *models.User) ([]*models.Summary, int, error) {
-	start, end, err, status := a.ComputeTimeRange(r, user)
-	if err != nil {
-		return nil, status, err
-	}
-
-	overallParams := &models.SummaryParams{
-		From: start,
-		To:   end,
-	}
-
-	intervals := utils.SplitRangeByDays(overallParams.From, overallParams.To)
-	summaries := make([]*models.Summary, len(intervals))
-
-	// filtering
-	filters := helpers.ParseSummaryFilters(r)
-
-	for i, interval := range intervals {
-		request := summarytypes.NewSummaryRequest(interval.Start, interval.End, user).WithFilters(filters)
-		if end.After(time.Now()) {
-			request = request.WithoutCache()
-		}
-		options := summarytypes.DefaultProcessingOptions()
-		summary, err := a.services.Summary().Generate(request, options)
-		if err != nil {
-			return nil, http.StatusInternalServerError, err
-		}
-		// wakatime returns requested instead of actual summary range
-		summary.FromTime = models.CustomTime(interval.Start)
-		summary.ToTime = models.CustomTime(interval.End.Add(-1 * time.Second))
-		summaries[i] = summary
-	}
-
-	return summaries, http.StatusOK, err
 }
