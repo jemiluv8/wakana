@@ -140,10 +140,6 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 			r.Put("/profile", api.SaveProfile)
 			r.Put("/profile/reporting-timezone/default", api.InitializeReportingTimezone)
 			r.Get("/summary", api.GetSummary)
-
-			if api.config.Security.ExposeMetrics {
-				r.Get("/metrics", api.GetMetrics)
-			}
 		})
 		r.Route("/users/{user}", func(r chi.Router) {
 			r.Use(middlewares.NewAuthenticateMiddleware(api.services.Users()).Handler)

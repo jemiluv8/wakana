@@ -149,17 +149,14 @@ func (a *APIv1) RegisterPeriodicJobs() error {
 		),
 	}
 
-	// Add leaderboard job if leaderboards are enabled
-	if a.config.App.LeaderboardEnabled {
-		leaderboardJob := river.NewPeriodicJob(
-			jobs.EVERY_SUNDAY_MIDNIGHT,
-			func() (river.JobArgs, *river.InsertOpts) {
-				return LeaderboardArgs{}, jobs.UniqueActive(false)
-			},
-			&river.PeriodicJobOpts{RunOnStart: false},
-		)
-		periodicJobs = append(periodicJobs, leaderboardJob)
-	}
+	leaderboardJob := river.NewPeriodicJob(
+		jobs.EVERY_SUNDAY_MIDNIGHT,
+		func() (river.JobArgs, *river.InsertOpts) {
+			return LeaderboardArgs{}, jobs.UniqueActive(false)
+		},
+		&river.PeriodicJobOpts{RunOnStart: false},
+	)
+	periodicJobs = append(periodicJobs, leaderboardJob)
 
 	// Add aggregation job (daily summary generation)
 	aggregationJob := river.NewPeriodicJob(

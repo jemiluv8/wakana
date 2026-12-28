@@ -3,11 +3,11 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "~/lib/utils";
 
 const items = [
-  // { name: "Blog", href: "/blog" },
   { name: "Setup", href: "/setup" },
   { name: "Faq", href: "/faqs" },
   { name: "Plugins", href: "/plugins" },
   { name: "Leaderboard", href: "/leaderboard" },
+  { name: "Blog", href: "/blog" },
   { name: "Sign in", href: "/auth/login" },
 ];
 

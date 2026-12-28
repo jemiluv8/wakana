@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
@@ -16,7 +15,6 @@ import (
 	"github.com/gorilla/securecookie"
 	"github.com/jinzhu/configor"
 	"github.com/muety/wakapi/utils"
-	"github.com/robfig/cron/v3"
 )
 
 const (
@@ -71,24 +69,15 @@ var cfg *Config
 var env string
 
 type appConfig struct {
-	LeaderboardEnabled        bool              `yaml:"leaderboard_enabled" default:"true" env:"WAKAPI_LEADERBOARD_ENABLED"`
-	LeaderboardScope          string            `yaml:"leaderboard_scope" default:"7_days" env:"WAKAPI_LEADERBOARD_SCOPE"`
-	LeaderboardGenerationTime string            `yaml:"leaderboard_generation_time" default:"0 0 6 * * *,0 0 18 * * *" env:"WAKAPI_LEADERBOARD_GENERATION_TIME"`
-	AggregationTime           string            `yaml:"aggregation_time" default:"0 15 2 * * *" env:"WAKAPI_AGGREGATION_TIME"`
-	ReportTimeWeekly          string            `yaml:"report_time_weekly" default:"0 0 18 * * 5" env:"WAKAPI_REPORT_TIME_WEEKLY"`
-	ImportEnabled             bool              `yaml:"import_enabled" default:"true" env:"WAKAPI_IMPORT_ENABLED"`
-	ImportBackoffMin          int               `yaml:"import_backoff_min" default:"5" env:"WAKAPI_IMPORT_BACKOFF_MIN"`
-	ImportMaxRate             int               `yaml:"import_max_rate" default:"24" env:"WAKAPI_IMPORT_MAX_RATE"` // at max one successful import every x hours
-	ImportBatchSize           int               `yaml:"import_batch_size" default:"50" env:"WAKAPI_IMPORT_BATCH_SIZE"`
-	InactiveDays              int               `yaml:"inactive_days" default:"7" env:"WAKAPI_INACTIVE_DAYS"`
-	HeartbeatMaxAge           string            `yaml:"heartbeat_max_age" default:"4320h" env:"WAKAPI_HEARTBEAT_MAX_AGE"`
-	CountCacheTTLMin          int               `yaml:"count_cache_ttl_min" default:"30" env:"WAKAPI_COUNT_CACHE_TTL_MIN"`
-	AvatarURLTemplate         string            `yaml:"avatar_url_template" default:"api/avatar/{username_hash}.svg" env:"WAKAPI_AVATAR_URL_TEMPLATE"`
-	WakanaApiKey              string            `yaml:"wakana_api_key" default:"b545546f-69f1-4459-9248-cf3a2fa88cba" env:"WAKAPI_API_KEY"`
-	SupportContact            string            `yaml:"support_contact" default:"hostmaster@wakana.io" env:"WAKAPI_SUPPORT_CONTACT"`
-	DateFormat                string            `yaml:"date_format" default:"Mon, 02 Jan 2006" env:"WAKAPI_DATE_FORMAT"`
-	DateTimeFormat            string            `yaml:"datetime_format" default:"Mon, 02 Jan 2006 15:04" env:"WAKAPI_DATETIME_FORMAT"`
-	CustomLanguages           map[string]string `yaml:"custom_languages"`
+	LeaderboardScope  string            `yaml:"leaderboard_scope" default:"7_days" env:"WAKAPI_LEADERBOARD_SCOPE"`
+	InactiveDays      int               `yaml:"inactive_days" default:"7" env:"WAKAPI_INACTIVE_DAYS"`
+	HeartbeatMaxAge   string            `yaml:"heartbeat_max_age" default:"4320h" env:"WAKAPI_HEARTBEAT_MAX_AGE"`
+	CountCacheTTLMin  int               `yaml:"count_cache_ttl_min" default:"30" env:"WAKAPI_COUNT_CACHE_TTL_MIN"`
+	AvatarURLTemplate string            `yaml:"avatar_url_template" default:"api/avatar/{username_hash}.svg" env:"WAKAPI_AVATAR_URL_TEMPLATE"`
+	WakanaApiKey      string            `yaml:"wakana_api_key" default:"b545546f-69f1-4459-9248-cf3a2fa88cba" env:"WAKAPI_API_KEY"`
+	DateFormat        string            `yaml:"date_format" default:"Mon, 02 Jan 2006" env:"WAKAPI_DATE_FORMAT"`
+	DateTimeFormat    string            `yaml:"datetime_format" default:"Mon, 02 Jan 2006 15:04" env:"WAKAPI_DATETIME_FORMAT"`
+	CustomLanguages   map[string]string `yaml:"custom_languages"`
 }
 
 type securityConfig struct {
@@ -97,13 +86,9 @@ type securityConfig struct {
 	GoogleClientID     string `yaml:"google_client_id" default:"" env:"GOOGLE_CLIENT_ID"`
 	GoogleClientSecret string `yaml:"google_client_secret" default:"" env:"GOOGLE_CLIENT_SECRET"`
 	FrontendUri        string `yaml:"frontend_uri" default:"" env:"FRONTEND_URI"`
-	ExposeMetrics      bool   `yaml:"expose_metrics" default:"false"`
 	EnableProxy        bool   `yaml:"enable_proxy" default:"false" env:"WAKAPI_ENABLE_PROXY"` // only intended for production instance at wakana.io
-	DisableFrontpage   bool   `yaml:"disable_frontpage" default:"false"`
 	// this is actually a pepper (https://en.wikipedia.org/wiki/Pepper_(cryptography))
 	JWT_SECRET                 string                     `yaml:"jwt_secret" default:"" env:"JWT_SECRET"`
-	InsecureCookies            bool                       `yaml:"insecure_cookies" default:"false"`
-	CookieMaxAgeSec            int                        `yaml:"cookie_max_age" default:"172800"`
 	TrustedHeaderAuth          bool                       `yaml:"trusted_header_auth" default:"false" env:"WAKAPI_TRUSTED_HEADER_AUTH"`
 	TrustedHeaderAuthKey       string                     `yaml:"trusted_header_auth_key" default:"Remote-User" env:"WAKAPI_TRUSTED_HEADER_AUTH_KEY"`
 	TrustReverseProxyIps       string                     `yaml:"trust_reverse_proxy_ips" default:"" env:"WAKAPI_TRUST_REVERSE_PROXY_IPS"` // comma-separated list of trusted reverse proxy ips
@@ -155,35 +140,27 @@ type SMTPMailConfig struct {
 
 type ApiConfig struct {
 	RequestIDHeader string `yaml:"request_id_header" default:"X-Request-ID" env:"REQUEST_ID_HEADER"`
-	Port            string `default:"3003" env:"PORT"`
-	Host            string `default:"localhost" env:"HOST"`
 }
 
 type LoggingConfig struct {
-	RequestIDHeader  string                 `yaml:"request_id_header" default:"X-Request-ID" env:"REQUEST_ID_HEADER"`
-	Level            string                 `yaml:"log_level" default:"INFO" env:"LOG_LEVEL"`
-	File             string                 `yaml:"log_file" default:"logs" env:"LOG_FILE" json:"log_file"`
-	DisableColors    string                 `yaml:"disable_colors" default:"true" env:"DISABLE_COLORS" json:"disable_colors"`
-	QuoteEmptyFields string                 `yaml:"quote_empty_fields" default:"true" env:"QUOTE_EMPTY_FIELDS" json:"quote_empty_fields"`
-	TSFormat         string                 `yaml:"ts_format" json:"ts_format"`
-	Fields           map[string]interface{} `yaml:"fields" json:"fields"`
-	SQL              string                 `yaml:"sql" default:"all" json:"sql"`
+	Level  string                 `yaml:"log_level" default:"INFO" env:"LOG_LEVEL"`
+	File   string                 `yaml:"log_file" default:"logs" env:"LOG_FILE" json:"log_file"`
+	Fields map[string]interface{} `yaml:"fields" json:"fields"`
+	SQL    string                 `yaml:"sql" default:"all" json:"sql"`
 }
 
 type Config struct {
-	Env            string `default:"dev" env:"ENVIRONMENT"`
-	Version        string `yaml:"-"`
-	QuickStart     bool   `yaml:"quick_start" env:"WAKAPI_QUICK_START"`
-	SkipMigrations bool   `yaml:"skip_migrations" env:"WAKAPI_SKIP_MIGRATIONS"`
-	InstanceId     string `yaml:"-"` // only temporary, changes between runs
-	EnablePprof    bool   `yaml:"enable_pprof" env:"WAKAPI_ENABLE_PPROF"`
-	App            appConfig
-	Security       securityConfig
-	Db             dbConfig
-	Server         serverConfig
-	Mail           mailConfig
-	API            ApiConfig
-	Logging        LoggingConfig
+	Env         string `default:"dev" env:"ENVIRONMENT"`
+	Version     string `yaml:"-"`
+	InstanceId  string `yaml:"-"` // only temporary, changes between runs
+	EnablePprof bool   `yaml:"enable_pprof" env:"WAKAPI_ENABLE_PPROF"`
+	App         appConfig
+	Security    securityConfig
+	Db          dbConfig
+	Server      serverConfig
+	Mail        mailConfig
+	API         ApiConfig
+	Logging     LoggingConfig
 }
 
 func (c *Config) IsDev() bool {
@@ -196,83 +173,6 @@ func (c *Config) UseTLS() bool {
 
 func (c *appConfig) GetCustomLanguages() map[string]string {
 	return utils.CloneStringMap(c.CustomLanguages, false)
-}
-
-func (c *appConfig) GetAggregationTimeCron() string {
-	if strings.Contains(c.AggregationTime, ":") {
-		// old gocron format, e.g. "15:04"
-		timeParts := strings.Split(c.AggregationTime, ":")
-		h, err := strconv.Atoi(timeParts[0])
-		if err != nil {
-			Log().Fatal(err.Error())
-		}
-
-		m, err := strconv.Atoi(timeParts[1])
-		if err != nil {
-			Log().Fatal(err.Error())
-		}
-
-		return fmt.Sprintf("0 %d %d * * *", m, h)
-	}
-
-	return utils.CronPadToSecondly(c.AggregationTime)
-}
-
-func (c *appConfig) GetWeeklyReportCron() string {
-	if strings.Contains(c.ReportTimeWeekly, ",") {
-		// old gocron format, e.g. "fri,18:00"
-		split := strings.Split(c.ReportTimeWeekly, ",")
-		weekday := utils.ParseWeekday(split[0])
-		timeParts := strings.Split(split[1], ":")
-
-		h, err := strconv.Atoi(timeParts[0])
-		if err != nil {
-			Log().Fatal(err.Error())
-		}
-
-		m, err := strconv.Atoi(timeParts[1])
-		if err != nil {
-			Log().Fatal(err.Error())
-		}
-
-		return fmt.Sprintf("0 %d %d * * %d", m, h, weekday)
-	}
-
-	return utils.CronPadToSecondly(c.ReportTimeWeekly)
-}
-
-func (c *appConfig) GetLeaderboardGenerationTimeCron() []string {
-	crons := []string{}
-
-	var parse func(string) string
-
-	if strings.Contains(c.LeaderboardGenerationTime, ":") {
-		// old gocron format, e.g. "15:04"
-		parse = func(s string) string {
-			timeParts := strings.Split(s, ":")
-			h, err := strconv.Atoi(timeParts[0])
-			if err != nil {
-				Log().Fatal(err.Error())
-			}
-
-			m, err := strconv.Atoi(timeParts[1])
-			if err != nil {
-				Log().Fatal(err.Error())
-			}
-
-			return fmt.Sprintf("0 %d %d * * *", m, h)
-		}
-	} else {
-		parse = func(s string) string {
-			return utils.CronPadToSecondly(s)
-		}
-	}
-
-	for _, s := range utils.SplitMulti(c.LeaderboardGenerationTime, ",", ";") {
-		crons = append(crons, parse(strings.TrimSpace(s)))
-	}
-
-	return crons
 }
 
 func (c *appConfig) HeartbeatsMaxAge() time.Duration {
@@ -401,34 +301,9 @@ func Load(configFlag string, version string) *Config {
 		Log().Fatal("invalid datetime format", "format", config.App.DateTimeFormat)
 	}
 
-	cronParser := cron.NewParser(cron.Second | cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow | cron.Descriptor)
-
-	if _, err := cronParser.Parse(config.App.GetWeeklyReportCron()); err != nil {
-		Log().Fatal("invalid cron expression for report_time_weekly")
-	}
-	if _, err := cronParser.Parse(config.App.GetAggregationTimeCron()); err != nil {
-		Log().Fatal("invalid cron expression for aggregation_time")
-	}
-	for _, c := range config.App.GetLeaderboardGenerationTimeCron() {
-		if _, err := cronParser.Parse(c); err != nil {
-			Log().Fatal("invalid cron expression for leaderboard_generation_time")
-		}
-	}
-
 	// see models/interval.go
 	if !slice.Contain[string](leaderboardScopes, config.App.LeaderboardScope) {
 		Log().Fatal("leaderboard scope is not a valid constant")
-	}
-
-	// deprecation notices
-	if strings.Contains(config.App.AggregationTime, ":") {
-		slog.Warn("you're using deprecated syntax for 'aggregation_time', please change it to a valid cron expression")
-	}
-	if strings.Contains(config.App.ReportTimeWeekly, ":") {
-		slog.Warn("you're using deprecated syntax for 'report_time_weekly', please change it to a valid cron expression")
-	}
-	if strings.Contains(config.App.LeaderboardGenerationTime, ":") {
-		slog.Warn("you're using deprecated syntax for 'leaderboard_generation_time', please change it to a semicolon-separated list if valid cron expressions")
 	}
 
 	Set(config)

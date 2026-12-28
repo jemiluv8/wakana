@@ -1,6 +1,4 @@
 env: production
-quick_start: false # whether to skip initial tasks on application startup, like summary generation
-skip_migrations: false # whether to intentionally not run database migrations, only use for dev purposes
 enable_pprof: false # whether to expose pprof (https://pkg.go.dev/runtime/pprof) profiling data as an endpoint for debugging
 
 server:
@@ -16,16 +14,8 @@ server:
   frontend_uri: # public frontend URL, e.g. https://app.example.com
 
 app:
-  leaderboard_enabled: true # whether to enable public leaderboards
   leaderboard_scope: 7_days # leaderboard time interval (e.g. 14_days, 6_months, ...)
-  leaderboard_generation_time: "0 0 6 * * *,0 0 18 * * *" # times at which to re-calculate the leaderboard
-  aggregation_time: "0 15 2 * * *" # time at which to run daily aggregation batch jobs
-  report_time_weekly: "0 0 18 * * 5" # time at which to fan out weekly reports (extended cron)
   inactive_days: 7 # time of previous days within a user must have logged in to be considered active
-  import_enabled: true # whether data import from wakatime or other wakapi instances is allowed
-  import_backoff_min: 5 # time (in minutes) for "cooldown" before allowing another data import attempt by a user
-  import_max_rate: 24 # minimum hours to pass after a successful data import by a user before attempting a new one
-  import_batch_size: 50 # maximum number of heartbeats to insert into the database within one transaction
   heartbeat_max_age: "4320h" # maximum acceptable age of a heartbeat (see https://pkg.go.dev/time#ParseDuration)
   custom_languages:
     vue: Vue
@@ -59,10 +49,6 @@ db:
   automigrate_fail_silently: false # whether to ignore schema migration errors
 
 security:
-  insecure_cookies: true # should be set to 'false', except when not running with HTTPS (e.g. on localhost)
-  cookie_max_age: 172800
-  disable_frontpage: false
-  expose_metrics: false
   enable_proxy: false # only intended for production instance at wakana.io
   trusted_header_auth: false # whether to enable trusted header auth for reverse proxies, use with caution!! (https://github.com/muety/wakapi/issues/534)
   trusted_header_auth_key: Remote-User # header field for trusted header auth (warning: your proxy must correctly strip this header from client requests!!)

@@ -122,13 +122,10 @@ func (a *APIv1) getUserMetrics(user *models.User) (*mm.Metrics, error) {
 		return nil, err
 	}
 
-	var leaderboard models.Leaderboard
-	if a.config.App.LeaderboardEnabled {
-		leaderboard, err = a.services.LeaderBoard().GetByIntervalAndUser(a.services.LeaderBoard().GetDefaultScope(), user.ID, false)
-		if err != nil {
-			conf.Log().Error("failed to fetch leaderboard for metric", "userID", user.ID, "error", err)
-			return nil, err
-		}
+	leaderboard, err := a.services.LeaderBoard().GetByIntervalAndUser(a.services.LeaderBoard().GetDefaultScope(), user.ID, false)
+	if err != nil {
+		conf.Log().Error("failed to fetch leaderboard for metric", "userID", user.ID, "error", err)
+		return nil, err
 	}
 
 	// User Metrics

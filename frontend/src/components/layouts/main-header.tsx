@@ -36,6 +36,12 @@ export function MainHeader({ isLoggedIn }: { isLoggedIn: boolean }) {
           >
             Leaderboard
           </Link>
+          <Link
+            to="/blog"
+            className="inline-flex h-8 items-center px-3 py-2 hover:opacity-70"
+          >
+            Blog
+          </Link>
         </ul>
 
         <div className="hidden border-l border-border pl-4 pr-2 text-sm font-medium md:flex md:items-center md:gap-2">

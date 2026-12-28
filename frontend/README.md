@@ -105,3 +105,24 @@ Wakana uses a verified Gmail or Google Workspace address to create or link an
 account on the first Google sign-in. People who use another email address with
 their Google Account can sign in with a Wakana email code. Returning users are
 matched by their Google account ID.
+
+## Blog
+
+The public blog lives at `/blog`. Add a Markdown file to `src/content/blog/`
+and rebuild the frontend to publish it. Use a lowercase, hyphen-separated
+filename such as `my-first-post.md`. The filename becomes the article URL.
+
+Start each post with YAML frontmatter:
+
+```yaml
+---
+title: My first post
+description: A short summary for the article page and search results.
+date: 2026-12-28
+category: Guides
+---
+```
+
+Write the article below the frontmatter. The page uses the title as its H1, so
+start article sections with H2 headings. GitHub Flavored Markdown is supported.
+Posts appear newest first.

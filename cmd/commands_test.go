@@ -71,16 +71,6 @@ db:
 			requireCommandFailure(t, output, err, message)
 		})
 	}
-
-	t.Run("leaderboards disabled", func(t *testing.T) {
-		configPath := filepath.Join(dir, "leaderboards-disabled.yml")
-		require.NoError(t, os.WriteFile(configPath, []byte(`env: production
-app:
-  leaderboard_enabled: false
-`), 0600))
-		output, err := runCommand(t, dir, "generate-leaderboards", "--config", configPath)
-		requireCommandFailure(t, output, err, "Leaderboards are disabled")
-	})
 }
 
 func requireCommandFailure(t *testing.T, output string, err error, message string) {

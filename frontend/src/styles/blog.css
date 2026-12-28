@@ -1,0 +1,75 @@
+.blog-prose {
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+
+  & > * + * {
+    margin-top: 1.25rem;
+  }
+
+  & :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: 2.25rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  & :is(h1, h2) {
+    font-size: 1.625rem;
+  }
+  & h3 {
+    font-size: 1.25rem;
+  }
+  & a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  & ul {
+    list-style: disc;
+  }
+  & ol {
+    list-style: decimal;
+  }
+  & :is(ul, ol) {
+    padding-inline-start: 1.5rem;
+  }
+  & li + li {
+    margin-top: 0.375rem;
+  }
+  & .task-list-item {
+    list-style: none;
+  }
+
+  & blockquote {
+    border-inline-start: 3px solid var(--border);
+    padding-inline-start: 1rem;
+    color: var(--muted-foreground);
+  }
+
+  & pre {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--muted);
+    padding: 1rem;
+  }
+
+  & :not(pre) > code {
+    border-radius: 0.25rem;
+    background: var(--muted);
+    padding: 0.125rem 0.25rem;
+  }
+
+  & img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.75rem;
+  }
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  & :is(th, td) {
+    border: 1px solid var(--border);
+    padding: 0.5rem 0.75rem;
+  }
+}

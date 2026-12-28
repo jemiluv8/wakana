@@ -60,12 +60,6 @@ of which option choose, you will always have to do the [client setup](#-client-s
 If you want to try out a free, hosted cloud service, all you need to do is create an account and then set up your
 client-side tooling (see below).
 
-### 📦 Option 2: Run a release
-
-Download the archive for your platform from the [Wakana releases](https://github.com/jemiluv8/wakapi/releases).
-Configure PostgreSQL in the bundled `config.yml`, then run `wakapi migrate --all`,
-`wakapi migrate-jobs`, and `wakapi serve` with `--config config.yml`.
-
 ### 🐳 Option 3: Run with Docker Compose
 
 The included [Compose file](compose.yml) runs Wakana and PostgreSQL. Set
@@ -94,11 +88,6 @@ cp config.default.yml wakana.yml
 ./wakana serve --config wakana.yml
 ```
 
-Review the comments in the configuration file for deployment settings.
-
-💡 When running Wakana standalone (without Docker), it is recommended to run it as
-a [SystemD service](etc/wakapi.service).
-
 ### 💻 Client setup
 
 Wakana relies on the open-source [WakaTime](https://github.com/wakatime/wakatime-cli) client tools. In order to collect
@@ -118,9 +107,6 @@ api_url = http://localhost:3000/api
 api_key = 406fe41f-6d69-4183-a4cc-121e0c524c2b
 ```
 
-Optionally, you can set up a [client-side proxy](https://github.com/muety/wakapi/wiki/Advanced-Setup:-Client-side-proxy)
-in addition.
-
 ## 🔧 Configuration options
 
 You can specify configuration options either via a config file (default: `config.yml`, customizable through the `-c`
@@ -129,22 +115,12 @@ argument) or via environment variables. Here is an overview of all options.
 | YAML key / Env. variable                                                     | Default                                          | Description                                                                                                                                                                     |
 | ---------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `env` /<br>`ENVIRONMENT`                                                     | `dev`                                            | Whether to use development- or production settings                                                                                                                              |
-| `app.leaderboard_enabled` /<br>`WAKAPI_LEADERBOARD_ENABLED`                  | `true`                                           | Whether to enable the public leaderboard                                                                                                                                        |
 | `app.leaderboard_scope` /<br>`WAKAPI_LEADERBOARD_SCOPE`                      | `7_days`                                         | Aggregation interval for public leaderboard (see [here](https://github.com/muety/wakapi/blob/7d156cd3edeb93af2997bd95f12933b0aabef0c9/config/config.go#L71) for allowed values) |
-| `app.leaderboard_generation_time` /<br>`WAKAPI_LEADERBOARD_GENERATION_TIME`  | `0 0 6 * * *,0 0 18 * * *`                       | One or multiple times of day at which to re-calculate the leaderboard                                                                                                           |
-| `app.aggregation_time` /<br>`WAKAPI_AGGREGATION_TIME`                        | `0 15 2 * * *`                                   | Time of day at which to periodically run summary generation for all users                                                                                                       |
-| `app.report_time_weekly` /<br>`WAKAPI_REPORT_TIME_WEEKLY`                    | `0 0 18 * * 5`                                   | Week day and time at which to send e-mail reports                                                                                                                               |
-| `app.import_enabled` /<br>`WAKAPI_IMPORT_ENABLED`                            | `true`                                           | Whether data imports from WakaTime or other Wakana instances are permitted                                                                                                      |
-| `app.import_batch_size` /<br>`WAKAPI_IMPORT_BATCH_SIZE`                      | `50`                                             | Size of batches of heartbeats to insert to the database during importing from external services                                                                                 |
-| `app.import_backoff_min` /<br>`WAKAPI_IMPORT_BACKOFF_MIN`                    | `5`                                              | "Cooldown" period in minutes before user may attempt another data import                                                                                                        |
-| `app.import_max_rate` /<br>`WAKAPI_IMPORT_MAX_RATE`                          | `24`                                             | Minimum number of hours to wait after a successful data import before user may attempt another one                                                                              |
-| `app.inactive_days` /<br>`WAKAPI_INACTIVE_DAYS`                              | `7`                                              | Number of days after which to consider a user inactive (only for metrics)                                                                                                       |
 | `app.heartbeat_max_age /`<br>`WAKAPI_HEARTBEAT_MAX_AGE`                      | `4320h`                                          | Maximum acceptable age of a heartbeat (see [`ParseDuration`](https://pkg.go.dev/time#ParseDuration))                                                                            |
 | `app.custom_languages`                                                       | -                                                | Map from file endings to language names                                                                                                                                         |
 | `app.avatar_url_template` /<br>`WAKAPI_AVATAR_URL_TEMPLATE`                  | (see [`config.default.yml`](config.default.yml)) | URL template for external user avatar images (e.g. from [Dicebear](https://dicebear.com) or [Gravatar](https://gravatar.com))                                                   |
 | `app.date_format` /<br>`WAKAPI_DATE_FORMAT`                                  | `Mon, 02 Jan 2006`                               | Go time format strings to format human-readable date (see [`Time.Format`](https://pkg.go.dev/time#Time.Format))                                                                 |
 | `app.datetime_format` /<br>`WAKAPI_DATETIME_FORMAT`                          | `Mon, 02 Jan 2006 15:04`                         | Go time format strings to format human-readable datetime (see [`Time.Format`](https://pkg.go.dev/time#Time.Format))                                                             |
-| `app.support_contact` /<br>`WAKAPI_SUPPORT_CONTACT`                          | `hostmaster@wakana.io`                           | E-Mail address to display as a support contact on the page                                                                                                                      |
 | `server.port` /<br> `WAKAPI_PORT`                                            | `3000`                                           | Port to listen on                                                                                                                                                               |
 | `server.listen_ipv4` /<br> `WAKAPI_LISTEN_IPV4`                              | `127.0.0.1`                                      | IPv4 network address to listen on (set to `'-'` to disable IPv4)                                                                                                                |
 | `server.listen_ipv6` /<br> `WAKAPI_LISTEN_IPV6`                              | `::1`                                            | IPv6 network address to listen on (set to `'-'` to disable IPv6)                                                                                                                |
@@ -155,10 +131,6 @@ argument) or via environment variables. Here is an overview of all options.
 | `server.tls_key_path`                            | -                                                | Path of SSL server private key (leave blank to not use HTTPS)                                                                                                                   |
 | `server.base_path` /<br> `WAKAPI_BASE_PATH`                                  | `/`                                              | Web base path (change when running behind a proxy under a sub-path)                                                                                                             |
 | `server.frontend_uri` /<br> `FRONTEND_URI` | - | Public frontend URL for links, avatars and OAuth callbacks (for example, `https://app.example.com`). Required for organization invitation emails. |
-| `security.insecure_cookies`                  | `false`                                          | Whether or not to allow cookies over HTTP                                                                                                                                       |
-| `security.cookie_max_age`                      | `172800`                                         | Lifetime of authentication cookies in seconds or `0` to use [Session](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#Define_the_lifetime_of_a_cookie) cookies        |
-| `security.disable_frontpage`                | `false`                                          | Whether to disable landing page (useful for personal instances)                                                                                                                 |
-| `security.expose_metrics`                      | `false`                                          | Whether to expose Prometheus metrics under `/api/metrics`                                                                                                                       |
 | `security.trusted_header_auth` /<br> `WAKAPI_TRUSTED_HEADER_AUTH`            | `false`                                          | Whether to enable trusted header authentication for reverse proxies (see [#534](https://github.com/muety/wakapi/issues/534)). **Use with caution!**                             |
 | `security.trusted_header_auth_key` /<br> `WAKAPI_TRUSTED_HEADER_AUTH_KEY`    | `Remote-User`                                    | Header field for trusted header authentication. **Caution:** proxy must be configured to strip this header from client requests!                                                |
 | `security.trust_reverse_proxy_ips` /<br> `WAKAPI_TRUST_REVERSE_PROXY_IPS`    | -                                                | Comma-separated list of IPv4 or IPv6 addresses or CIDRs of reverse proxies to trust to handle authentication (e.g. `172.17.0.1`, `192.168.0.0/24`, `[::1]`).                    |
@@ -180,7 +152,6 @@ argument) or via environment variables. Here is an overview of all options.
 | `mail.smtp.password` /<br> `WAKAPI_MAIL_SMTP_PASS`                           | -                                                | SMTP server authentication password                                                                                                                                             |
 | `mail.smtp.tls` /<br> `WAKAPI_MAIL_SMTP_TLS`                                 | `false`                                          | Whether the SMTP server requires TLS encryption (`false` for STARTTLS or no encryption)                                                                                         |
 | `mail.smtp.skip_verify` /<br> `WAKAPI_MAIL_SMTP_SKIP_VERIFY`                 | `false`                                          | Whether to allow invalid or self-signed certificates for TLS-encrypted SMTP                                                                                                     |
-| `quick_start` /<br> `WAKAPI_QUICK_START`                                     | `false`                                          | Whether to skip initial boot tasks. Use only for development purposes!                                                                                                          |
 | `enable_pprof` /<br> `WAKAPI_ENABLE_PPROF`                                   | `false`                                          | Whether to expose [pprof](https://pkg.go.dev/runtime/pprof) profiling data as an endpoint for debugging                                                                         |
 
 ### PostgreSQL
@@ -208,142 +179,12 @@ Wakana supports different types of user authentication.
   - Warning: This type of authentication is quite prone to misconfiguration. Make sure that your reverse proxy
     properly strips relevant headers from client requests.
 
-## 🔧 API endpoints
-
-See our [Swagger API Documentation](https://wakana.io/swagger-ui).
-
-### Generating Swagger docs
-
-```bash
-$ go install github.com/swaggo/swag/cmd/swag@latest
-$ swag init -o static/docs
-```
-
-## 🤝 Integrations
-
-### Prometheus export
-
-You can export your Wakana statistics to Prometheus to view them in a Grafana dashboard or so. Here is how.
-
-```bash
-# 1. Set security.expose_metrics to true in your YAML config, then start Wakana
-$ ./wakapi
-
-# 2. Get your API key and hash it
-$ echo "<YOUR_API_KEY>" | base64
-
-# 3. Add a Prometheus scrape config to your prometheus.yml (see below)
-```
-
-#### Scrape config example
-
-```yml
-# prometheus.yml
-# (assuming your Wakana instance listens at localhost, port 3000)
-
-scrape_configs:
-  - job_name: "wakapi"
-    scrape_interval: 1m
-    metrics_path: "/api/metrics"
-    bearer_token: "<YOUR_BASE64_HASHED_TOKEN>"
-    static_configs:
-      - targets: ["localhost:3000"]
-```
-
-#### Grafana
-
-There is also a [nice Grafana dashboard](https://grafana.com/grafana/dashboards/12790), provided by the author
-of [wakatime_exporter](https://github.com/MacroPower/wakatime_exporter).
-
-![](https://grafana.com/api/dashboards/12790/images/8741/image)
-
 ### WakaTime integration
 
 Wakana plays well together with [WakaTime](https://wakatime.com). For one thing, you can **forward heartbeats** from
 Wakana to WakaTime to effectively use both services simultaneously. In addition, there is the option to **import
 historic data** from WakaTime for consistency between both services. Both features can be enabled in the _Integrations_
 section of your Wakana instance's settings page.
-
-### GitHub Readme Stats integrations
-
-Wakana also integrates
-with [GitHub Readme Stats](https://github.com/anuraghazra/github-readme-stats#wakatime-week-stats) to generate fancy
-cards. To use the example below, **enable public data**
-under [Settings -> Permissions](https://wakana.io/settings#permissions).
-
-<details>
-<summary>Click to view code</summary>
-
-```markdown
-![](https://github-readme-stats.vercel.app/api/wakatime?username={yourusername}&api_domain=wakana.io&bg_color=2D3748&title_color=2F855A&icon_color=2F855A&text_color=ffffff&custom_title=Wakana%20Week%20Stats&layout=compact)
-```
-
-</details>
-<br>
-
-### Github Readme Metrics integration
-
-There is a [WakaTime plugin](https://github.com/lowlighter/metrics/tree/master/source/plugins/wakatime) for
-GitHub [Metrics](https://github.com/lowlighter/metrics/) that is also compatible with Wakana. To use this, don't forget
-to **enable public data** under [Settings -> Permissions](https://wakana.io/settings#permissions).
-
-Preview:
-
-![](https://raw.githubusercontent.com/lowlighter/metrics/examples/metrics.plugin.wakatime.svg)
-
-<details>
-<summary>Click to view code</summary>
-
-```yml
-- uses: lowlighter/metrics@latest
-  with:
-    # ... other options
-    plugin_wakatime: yes
-    plugin_wakatime_token: ${{ secrets.WAKATIME_TOKEN }} # Required
-    plugin_wakatime_days: 7 # Display last week stats
-    plugin_wakatime_sections: time, projects, projects-graphs # Display time and projects sections, along with projects graphs
-    plugin_wakatime_limit: 4 # Show 4 entries per graph
-    plugin_wakatime_url: http://wakana.io # Wakatime url endpoint
-    plugin_wakatime_user: .user.login # User
-```
-
-</details>
-<br>
-
-### Browser Plugin (Chrome & Firefox)
-
-The [browser-wakatime](https://github.com/wakatime/browser-wakatime) plugin enables you to track your web surfing in
-WakaTime (and Wakana, of course). Visited websites will appear as "files" in the summary. Follow these instructions to
-get started:
-
-1. Install the browser extension from the official
-   store ([Firefox](https://addons.mozilla.org/en-US/firefox/addon/wakatimes), [Chrome](https://chrome.google.com/webstore/detail/wakatime/jnbbnacmeggbgdjgaoojpmhdlkkpblgi?hl=de))
-2. Open the extension settings dialog
-3. Configure it like so (see screenshot below):
-   - API Key: Your personal API key (get it at [wakana.io](https://wakana.io))
-   - Logging Type: _Only the domain_
-   - API URL: `https://wakana.io/api/compat/wakatime/v1` (alternatively, replace _wakapi.dev_ with your self-hosted
-     instance hostname)
-4. Save
-5. Start browsing!
-
-![](.github/assets/screenshot_browser_plugin.png)
-
-Note: the plugin will only sync heartbeats once in a while, so it might take some time for them to appear on Wakana.
-To "force" it to sync, simply bring up the plugin main dialog.
-
-### Gnome Extension
-
-If you're using the GNOME desktop, there is a quick way to display your today's coding statistics in the status bar.
-
-![](.github/assets/screenshot_gnome.png)
-
-Simply install the [Executor](https://extensions.gnome.org/extension/2932/executor/) extension and add the following
-command as a status bar indicator:
-
-```bash
-~/.wakatime/wakatime-cli-linux-amd64 --today
-```
 
 ## 📦 Data Export
 
@@ -370,14 +211,6 @@ python scripts/download_heartbeats.py --api_key 04648d14-15c9-432b-b901-dbeec70d
 
 </details>
 
-## 👍 Best practices
-
-It is recommended to use wakapi behind a **reverse proxy**, like [Caddy](https://caddyserver.com)
-or [nginx](https://www.nginx.com/), to enable **TLS encryption** (HTTPS).
-
-However, if you want to expose your wakapi instance to the public anyway, you need to set `server.listen_ipv4`
-to `0.0.0.0` in `config.yml`.
-
 ## 🧪 Tests
 
 ### Unit tests
@@ -401,7 +234,7 @@ npm ci --prefix testing/e2e
 go test -tags=e2e -count=1 -v ./testing/e2e
 ```
 
-Run `make e2e-coverage` to run the suite and generate the HTML coverage report. See the [E2E setup guide](testing/e2e/README.md) for prerequisites and focused test commands.
+Run `make test` to run the suite and generate the HTML coverage report. See the [E2E setup guide](testing/e2e/README.md) for prerequisites and focused test commands.
 
 ## ❔ FAQs
 
@@ -461,19 +294,6 @@ Heartbeats that occur within <a href="https://wakatime.com/faq#timeout">timeout 
 are considered part of a single session.
 
 </details>
-
-## 👥 Community contributions
-
-- 💻 [Code] Image generator from Wakana
-  stats – [LacazeThomas/wakapi-stats](https://github.com/LacazeThomas/wakapi-stats) (`Go`)
-- 💻 [Code] Discord integration for
-  Wakana - [LLoneDev6/Wakana-Discord](https://github.com/LoneDev6/Wakana-Discord) (`JavaScript`)
-- 💻 [Code] Alternative heartbeats export
-  script - [wakapiexporter.nim](https://github.com/theAkito/mini-tools-nim/tree/master/generic/web/wakapiexporter) (
-  `Nim`)
-- 💻 [Code] Wakana Helm chart for K8s
-  deployments - [andreymaznyak/wakapi-helm-chart](https://github.com/andreymaznyak/wakapi-helm-chart) (`YAML`)
-- 🗒 [Article] [Wakamonth: hours reporting tool](https://bitstillery.com/2024/01/09/wakamonth-hours-reporting-tool/)
 
 ## 👏 Support
 

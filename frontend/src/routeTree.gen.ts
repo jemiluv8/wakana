@@ -23,12 +23,14 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as UsersIndexRouteImport } from './routes/users.index'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as PostsIndexRouteImport } from './routes/posts.index'
+import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as UsersUserIdRouteImport } from './routes/users.$userId'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsPreferencesRouteImport } from './routes/settings/preferences'
 import { Route as ProfileUserIdRouteImport } from './routes/profile.$userId'
 import { Route as PostsPostIdRouteImport } from './routes/posts.$postId'
 import { Route as InvitationsSlugRouteImport } from './routes/invitations/$slug'
+import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as ApiUsersRouteImport } from './routes/api/users'
 import { Route as PublicTermsRouteImport } from './routes/_public/terms'
@@ -136,6 +138,11 @@ const PostsIndexRoute = PostsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => PostsRouteRoute,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UsersUserIdRoute = UsersUserIdRouteImport.update({
   id: '/$userId',
   path: '/$userId',
@@ -164,6 +171,11 @@ const PostsPostIdRoute = PostsPostIdRouteImport.update({
 const InvitationsSlugRoute = InvitationsSlugRouteImport.update({
   id: '/invitations/$slug',
   path: '/invitations/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
@@ -400,12 +412,14 @@ export interface FileRoutesByFullPath {
   '/terms': typeof PublicTermsRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/invitations/$slug': typeof InvitationsSlugRoute
   '/posts/$postId': typeof PostsPostIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/users/$userId': typeof UsersUserIdRoute
+  '/blog/': typeof BlogIndexRoute
   '/posts/': typeof PostsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/users/': typeof UsersIndexRoute
@@ -453,12 +467,14 @@ export interface FileRoutesByTo {
   '/terms': typeof PublicTermsRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/invitations/$slug': typeof InvitationsSlugRoute
   '/posts/$postId': typeof PostsPostIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/users/$userId': typeof UsersUserIdRoute
+  '/blog': typeof BlogIndexRoute
   '/posts': typeof PostsIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/users': typeof UsersIndexRoute
@@ -514,12 +530,14 @@ export interface FileRoutesById {
   '/_public/terms': typeof PublicTermsRoute
   '/api/users': typeof ApiUsersRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/invitations/$slug': typeof InvitationsSlugRoute
   '/posts/$postId': typeof PostsPostIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/settings/preferences': typeof SettingsPreferencesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/users/$userId': typeof UsersUserIdRoute
+  '/blog/': typeof BlogIndexRoute
   '/posts/': typeof PostsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/users/': typeof UsersIndexRoute
@@ -573,12 +591,14 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/users'
     | '/auth/login'
+    | '/blog/$slug'
     | '/invitations/$slug'
     | '/posts/$postId'
     | '/profile/$userId'
     | '/settings/preferences'
     | '/settings/profile'
     | '/users/$userId'
+    | '/blog/'
     | '/posts/'
     | '/settings/'
     | '/users/'
@@ -626,12 +646,14 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/users'
     | '/auth/login'
+    | '/blog/$slug'
     | '/invitations/$slug'
     | '/posts/$postId'
     | '/profile/$userId'
     | '/settings/preferences'
     | '/settings/profile'
     | '/users/$userId'
+    | '/blog'
     | '/posts'
     | '/settings'
     | '/users'
@@ -686,12 +708,14 @@ export interface FileRouteTypes {
     | '/_public/terms'
     | '/api/users'
     | '/auth/login'
+    | '/blog/$slug'
     | '/invitations/$slug'
     | '/posts/$postId'
     | '/profile/$userId'
     | '/settings/preferences'
     | '/settings/profile'
     | '/users/$userId'
+    | '/blog/'
     | '/posts/'
     | '/settings/'
     | '/users/'
@@ -735,8 +759,10 @@ export interface RootRouteChildren {
   InvitationRoute: typeof InvitationRoute
   RedirectRoute: typeof RedirectRoute
   ApiUsersRoute: typeof ApiUsersRouteWithChildren
+  BlogSlugRoute: typeof BlogSlugRoute
   InvitationsSlugRoute: typeof InvitationsSlugRoute
   ProfileUserIdRoute: typeof ProfileUserIdRoute
+  BlogIndexRoute: typeof BlogIndexRoute
   PostsPostIdDeepRoute: typeof PostsPostIdDeepRoute
   ApiOauthCallbackGoogleRoute: typeof ApiOauthCallbackGoogleRoute
 }
@@ -841,6 +867,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PostsIndexRouteImport
       parentRoute: typeof PostsRouteRoute
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/users/$userId': {
       id: '/users/$userId'
       path: '/$userId'
@@ -881,6 +914,13 @@ declare module '@tanstack/react-router' {
       path: '/invitations/$slug'
       fullPath: '/invitations/$slug'
       preLoaderRoute: typeof InvitationsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/login': {
@@ -1385,8 +1425,10 @@ const rootRouteChildren: RootRouteChildren = {
   InvitationRoute: InvitationRoute,
   RedirectRoute: RedirectRoute,
   ApiUsersRoute: ApiUsersRouteWithChildren,
+  BlogSlugRoute: BlogSlugRoute,
   InvitationsSlugRoute: InvitationsSlugRoute,
   ProfileUserIdRoute: ProfileUserIdRoute,
+  BlogIndexRoute: BlogIndexRoute,
   PostsPostIdDeepRoute: PostsPostIdDeepRoute,
   ApiOauthCallbackGoogleRoute: ApiOauthCallbackGoogleRoute,
 }

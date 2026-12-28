@@ -17,3 +17,7 @@ yarn.lock
 /blob-report/
 /playwright/.cache/
 .amplify-hosting
+
+# Track blog source directories despite the root *log pattern.
+!/src/content/blog/
+!/src/routes/blog/

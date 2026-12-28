@@ -38,13 +38,7 @@ func init() {
 
 func generateLeaderboards() {
 	config := conf.Load(cfgFile, "0.00.01")
-	
-	if !config.App.LeaderboardEnabled {
-		fmt.Println("Leaderboards are disabled in configuration. Enable them to generate leaderboards.")
-		os.Exit(1)
-		return
-	}
-	
+
 	db, sqlDB, err := utilities.InitDB(config)
 	if err != nil {
 		conf.Log().Fatal("could not connect to database", "error", err)
