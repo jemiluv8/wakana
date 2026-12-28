@@ -87,6 +87,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        {import.meta.env.PROD && import.meta.env.MODE === "production" && (
+          <script
+            defer
+            src="https://cloud.umami.is/script.js"
+            data-website-id="95c16d27-2d48-4c86-ab9e-93dee6a1cc2a"
+          />
+        )}
       </head>
 
       <body className="min-h-screen bg-background font-google-sans-flex antialiased text-foreground">
