@@ -1,0 +1,51 @@
+testing/e2e/organization_invitation_test.go
+  s_6203eda36dad13::t_d99e89aae12c27 14-27
+  s_6203eda36dad13::t_f1a4ca2a2346b2 30,53
+helpers/http.go
+  s_6203eda36dad13::t_d99e89aae12c27 114
+internal/mail/templates/import_finished.tpl.html
+  s_6203eda36dad13::t_d99e89aae12c27 29
+internal/mail/templates/wakatime_connection_failure.tpl.html
+  s_6203eda36dad13::t_d99e89aae12c27 21,29
+README.md
+  s_6203eda36dad13::t_d99e89aae12c27 154-155,157
+  s_6203eda36dad13::t_10e03b1751f542 158-161,229
+internal/api/auth_google.go
+  s_6203eda36dad13::t_d99e89aae12c27 30
+internal/mail/mail.go
+  s_6203eda36dad13::t_1c5d0b37d6c1e7 181-183
+  s_6203eda36dad13::t_d99e89aae12c27 87,104
+Dockerfile
+  s_6203eda36dad13::t_10e03b1751f542 36
+config.default.yml
+  s_6203eda36dad13::t_d99e89aae12c27 16
+internal/mail/types.go
+  s_6203eda36dad13::t_d99e89aae12c27 13,19
+config/config.go
+  s_6203eda36dad13::t_d99e89aae12c27 135-137,315-317,345
+  s_6203eda36dad13::t_fe684bb9596a79 343-344
+  s_6203eda36dad13::t_10e03b1751f542 100,102,105-106
+  s_6203eda36dad13::t_a732152b9d9f9b 346
+models/compat/wakatime/v1/user.go
+  s_6203eda36dad13::t_d99e89aae12c27 48
+internal/utilities/request.go
+  s_6203eda36dad13::t_f568dc1064214d 89,97
+routes/routes.go
+  s_6203eda36dad13::t_b38f1a7263bf3c 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8f695ab2d9a39b049932e584c29612b201ff3d6b",
+  "prompts": {},
+  "sessions": {
+    "s_6203eda36dad13": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba45-95ad-7502-b69e-76cb03775604",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
