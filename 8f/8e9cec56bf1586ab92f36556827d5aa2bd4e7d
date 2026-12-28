@@ -1,0 +1,31 @@
+frontend/src/components/hero/hero.tsx
+  s_b5c8984f44692a::t_72fd05d6408152 88
+  h_b5865fa38639b1 45,51,77
+frontend/src/routes/index.tsx
+  s_b5c8984f44692a::t_72fd05d6408152 12,16
+  s_b5c8984f44692a::t_d1f28e57bf99e9 17
+frontend/src/components/hero/features-section.tsx
+  s_b5c8984f44692a::t_72fd05d6408152 18-24,85,88-89,95
+  s_b5c8984f44692a::t_588650420b2f54 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8f8e9cec56bf1586ab92f36556827d5aa2bd4e7d",
+  "prompts": {},
+  "humans": {
+    "h_b5865fa38639b1": {
+      "author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_b5c8984f44692a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba50-0c43-7872-9138-605539606a44",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
