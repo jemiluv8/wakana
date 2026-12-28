@@ -1,0 +1,35 @@
+cmd/send_december_update.go
+  s_6203eda36dad13::t_3a0896d3de29f6 19,24
+  s_6203eda36dad13::t_3b941958c1bdc9 5,27,77,89
+  s_6203eda36dad13::t_3a97c57eff0a73 16
+  s_6203eda36dad13::t_e6044ff9bac2ad 1-4,6-15,17-18,20-23,25-26,28-76,78-88,90-101
+frontend/src/components/layouts/app-sidebar.tsx
+  s_b5c8984f44692a::t_58d336c86479ea 3,77-80
+  s_b5c8984f44692a::t_09d967db820e46 81
+frontend/src/routes/__root.tsx
+  s_b5c8984f44692a::t_dbf7b957758da1 90-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3e9544281daa232f1478a8c7f81363d15e560560",
+  "prompts": {},
+  "sessions": {
+    "s_6203eda36dad13": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba45-95ad-7502-b69e-76cb03775604",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    },
+    "s_b5c8984f44692a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba50-0c43-7872-9138-605539606a44",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
