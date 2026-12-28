@@ -1,0 +1,97 @@
+internal/api/routes.go
+  s_285a0a0918d1da::t_1725065ba5cf89 141
+services/user.go
+  s_285a0a0918d1da::t_d75576a79f342e 208-213,215-217
+  s_285a0a0918d1da::t_1ae71b9952e3e9 214
+testing/e2e/organization_summary_test.go
+  s_285a0a0918d1da::t_5977bb2c666ecc 189-194
+  s_285a0a0918d1da::t_83056da6f9768b 127-129
+  s_dd8b8abc4f8db6::t_35d84162b07996 178-179,196-197
+frontend/src/components/custom/dashboard-period-selector.tsx
+  s_6203eda36dad13::t_642abe3b56ba9c 112-129
+  s_6203eda36dad13::t_71b227e539dedc 98,106
+migrations/migrations.go
+  s_6203eda36dad13::t_528c55eff84d52 57-58
+testing/e2e/organization_test.go
+  s_6203eda36dad13::t_528c55eff84d52 15-32
+  s_285a0a0918d1da::t_83056da6f9768b 59
+  s_6203eda36dad13::t_48207105324259 73
+models/user.go
+  s_285a0a0918d1da::t_d75576a79f342e 95,159-161
+  s_285a0a0918d1da::t_40f6da7c3af9b2 162-163
+internal/api/settings.go
+  s_285a0a0918d1da::t_d75576a79f342e 10,64-71,79-86
+  s_285a0a0918d1da::t_1725065ba5cf89 17,124-138
+  s_285a0a0918d1da::t_7732da6d5e999f 139-140
+testing/e2e/otp_login_test.go
+  s_285a0a0918d1da::t_83056da6f9768b 107-108,118-133
+  s_285a0a0918d1da::t_5977bb2c666ecc 19,154-166
+  s_285a0a0918d1da::t_1725065ba5cf89 109-117,134-139
+  s_dd8b8abc4f8db6::t_692c8be77aeaf2 100-104
+frontend/src/components/custom/dashboard-stats-summary.tsx
+  s_dd8b8abc4f8db6::t_a3fabf42644abf 124,132,142
+frontend/src/components/dashboard/organization-dashboard.tsx
+  s_dd8b8abc4f8db6::t_b2d421909f00b8 594
+frontend/src/components/settings/organization-actions.tsx
+  s_dd8b8abc4f8db6::t_2b3fc2bf479ffb 24
+frontend/src/components/settings/timezone-select.tsx
+  s_285a0a0918d1da::t_42bfc9ac20dfc5 1-33
+frontend/src/components/settings/user-preferences.tsx
+  s_285a0a0918d1da::t_36f42c6137704f 11-12,56-69,81-111
+frontend/src/lib/organizations.functions.ts
+  s_dd8b8abc4f8db6::t_3ea284e6416eb1 53,173
+internal/api/auth_test.go
+  s_dd8b8abc4f8db6::t_00fe240b268f22 1-32
+internal/api/compat_summaries.go
+  s_285a0a0918d1da::t_cade72bfb23e34 16,77-78,91-93,112-130
+internal/api/durations.go
+  s_285a0a0918d1da::t_8bb9df82343d8e 13,54,59-60,100
+internal/api/organization.go
+  s_dd8b8abc4f8db6::t_1cb805bae542bf 20,67,202,208,214,219,237,242,247
+models/compat/wakatime/v1/summaries.go
+  s_285a0a0918d1da::t_8432ebc21a3431 20-22,159,181,183,185
+models/duration.go
+  s_285a0a0918d1da::t_1b3cfc55c65cdb 76-81
+services/organization.go
+  s_dd8b8abc4f8db6::t_89e9178e8f3d08 48,74,97
+services/organization_invitation.go
+  s_dd8b8abc4f8db6::t_d7afce7180de22 185
+services/organization_summary.go
+  s_dd8b8abc4f8db6::t_b6afce49a035b4 10,34,57,61,67,85,177-178,180,196
+utils/date.go
+  s_285a0a0918d1da::t_e8141472a08c70 46-59,62-73,75-76
+utils/date_test.go
+  s_285a0a0918d1da::t_aa5a2971ec9e6b 6-9,61-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "db001bd6d8db9303e7295e160e2a3068f9058561",
+  "prompts": {},
+  "sessions": {
+    "s_285a0a0918d1da": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b9f4-1730-7083-8bc0-1365d997f605",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    },
+    "s_6203eda36dad13": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba45-95ad-7502-b69e-76cb03775604",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    },
+    "s_dd8b8abc4f8db6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b82f-6a39-7ce1-bb6f-90b8a694e330",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
