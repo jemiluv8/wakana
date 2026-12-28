@@ -1,0 +1,19 @@
+services/activity.go
+  s_4733178e70ad88::t_13f9b7f91f5df1 145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd28335bffa121aab5e0c716a2a60b6fe23de21c",
+  "prompts": {},
+  "sessions": {
+    "s_4733178e70ad88": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b4c1-7f72-7f00-a53e-fa316948af24",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
