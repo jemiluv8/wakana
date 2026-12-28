@@ -1,6 +1,6 @@
 ---
 title: Wakana now supports teams
-description: Invite teammates ad see where your team spend its time
+description: Invite teammates and see where your team spend its time
 date: 2026-12-28
 category: Features
 ---
