@@ -19,9 +19,9 @@ import (
 func TestOrganizationSummary(t *testing.T) {
 	smtp, inbox := startSMTPCapture(t)
 	client, db, _ := startAPI(t, smtp, "FRONTEND_URI=https://app.example.test")
-	ownerID, owner := registerHeartbeatUser(t, client, "summary-owner@example.test")
-	memberID, member := registerHeartbeatUser(t, client, "summary-member@example.test")
-	outsiderID, outsider := registerHeartbeatUser(t, client, "summary-outsider@example.test")
+	ownerID, owner := seedUser(t, db, "summary-owner@example.test")
+	memberID, member := seedUser(t, db, "summary-member@example.test")
+	outsiderID, outsider := seedUser(t, db, "summary-outsider@example.test")
 
 	const item = "/api/v1/organizations/acme"
 	heartbeatRequest(t, client, http.MethodPost, "/api/v1/organizations", owner, `{"name":"Acme"}`, 201)

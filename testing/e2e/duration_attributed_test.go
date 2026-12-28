@@ -19,7 +19,7 @@ import (
 
 func TestAttributedDurations(t *testing.T) {
 	client, db, _ := startAPI(t, nil, "WAKAPI_HEARTBEAT_MAX_AGE=876000h")
-	userID, key := registerHeartbeatUser(t, client, "attributed-durations@example.test")
+	userID, key := seedUser(t, db, "attributed-durations@example.test")
 	day := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -1)
 	events := []struct {
 		offset                            time.Duration
@@ -242,7 +242,7 @@ func TestAttributedDurations(t *testing.T) {
 	})
 
 	t.Run("authentication and account ownership", func(t *testing.T) {
-		_, otherKey := registerHeartbeatUser(t, client, "duration-other-account@example.test")
+		_, otherKey := seedUser(t, db, "duration-other-account@example.test")
 		ownerRoute := strings.Replace(nativeRoute, "/current/", "/"+userID+"/", 1)
 		heartbeatRequest(t, client, http.MethodGet, nativeRoute+dateQuery, "", "", http.StatusUnauthorized)
 		heartbeatRequest(t, client, http.MethodGet, ownerRoute+dateQuery, otherKey, "", http.StatusUnauthorized)

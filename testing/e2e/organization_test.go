@@ -14,8 +14,8 @@ import (
 
 func TestOrganizationCRUD(t *testing.T) {
 	client, db, _ := startAPI(t, nil)
-	ownerID, owner := registerHeartbeatUser(t, client, "owner@example.test")
-	otherID, other := registerHeartbeatUser(t, client, "other@example.test")
+	ownerID, owner := seedUser(t, db, "owner@example.test")
+	otherID, other := seedUser(t, db, "other@example.test")
 	const path = "/api/v1/organizations"
 	const item = path + "/acme"
 	const create = `{"name":"Acme","slug":"Acme","description":"Team"}`

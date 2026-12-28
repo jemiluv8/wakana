@@ -3,7 +3,6 @@ package api
 import (
 	"net/http"
 
-	"github.com/dchest/captcha"
 	"github.com/go-chi/chi/v5"
 	mw "github.com/go-chi/chi/v5/middleware"
 	"github.com/muety/wakapi/helpers"
@@ -24,7 +23,6 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 	r.Get("/health", api.HealthCheck)
 	r.Get("/api/compat/shields/v1/{user}/*", api.GetShield)
 	r.Post("/plugins/errors", api.PostDiagnostics)
-	r.Get("/captcha/{id}.png", captcha.Server(captcha.StdWidth, captcha.StdHeight).ServeHTTP)
 
 	r.Group(func(r chi.Router) {
 		r.Use(middlewares.NewAuthenticateMiddleware(api.services.Users()).WithOptionalFor("/api/badge/").Handler)
@@ -101,12 +99,9 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 		r.Get("/public/profiles/{user}", api.GetPublicProfile)
 
 		r.Route("/auth", func(r chi.Router) {
-			r.Post("/login", api.Signin)
-			r.Post("/signup", api.Signup)
 			r.Post("/oauth/github", api.GithubOauth)
 			r.Post("/oauth/google", api.GoogleOauth)
 			r.Get("/validate", api.ValidateAuthToken)
-			r.Post("/forgot-password", api.ForgotPassword)
 
 			r.Post("/otp/create", services.CreateOTPHandler(api.services.Otp()))
 			r.Post("/otp/verify", services.VerifyOTPHandler(api.services.Otp()))

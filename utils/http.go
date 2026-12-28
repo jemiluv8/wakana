@@ -2,8 +2,6 @@ package utils
 
 import (
 	"bytes"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -209,20 +207,4 @@ func MakeQueryParams(params map[string]string) string {
 		queryParams.Set(key, value)
 	}
 	return queryParams.Encode()
-}
-
-func GenerateRandomPassword(length int) (string, error) {
-	// Create a slice to hold the random bytes
-	bytes := make([]byte, length)
-
-	// Generate random bytes
-	_, err := rand.Read(bytes)
-	if err != nil {
-		return "", err
-	}
-
-	// Encode bytes to a hexadecimal string
-	password := hex.EncodeToString(bytes)
-
-	return password, nil
 }

@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"os"
@@ -24,20 +23,9 @@ import (
 func TestPGliteStartup(t *testing.T) {
 	client, db, api := startAPI(t, nil)
 
-	for _, request := range []struct {
-		path string
-		body string
-	}{
-		{"/api/v1/auth/signup", `{"email":"smoke@example.test","password":"test-password","password_repeat":"test-password"}`},
-		{"/api/v1/auth/login", `{"email":"smoke@example.test","password":"test-password"}`},
-	} {
-		response, err := client.Post("http://wakana"+request.path, "application/json", strings.NewReader(request.body))
-		require.NoError(t, err, "%s", request.path)
-		body, err := io.ReadAll(response.Body)
-		response.Body.Close()
-		require.NoError(t, err)
-		require.Equal(t, http.StatusCreated, response.StatusCode, "%s: %s", request.path, body)
-		require.Empty(t, response.Cookies(), "%s", request.path)
+	for _, path := range []string{"/signup", "/login", "/forgot-password"} {
+		response, _ := postAuth(t, client, path, "{}", http.StatusNotFound)
+		require.Empty(t, response.Cookies(), path)
 	}
 
 	waitFor(t, api, "River's startup weekly report job", func(ctx context.Context) error {
@@ -166,8 +154,6 @@ db:
 logging:
   sql: none
 security:
-  allow_signup: true
-  password_salt: e2e-only-password-salt
   jwt_secret: e2e-only-jwt-secret
 `, socket, appDSN)
 	if smtpAddr == nil {

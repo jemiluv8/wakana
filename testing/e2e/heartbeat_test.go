@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/muety/wakapi/config"
 	compat "github.com/muety/wakapi/models/compat/wakatime/v1"
 	"github.com/stretchr/testify/require"
@@ -36,7 +38,7 @@ func TestHeartbeatAPI(t *testing.T) {
 	client, db, _ := startAPI(t, nil, "TZ=Europe/Amsterdam", "WAKAPI_DB_MAX_CONNECTIONS=1")
 
 	t.Run("replay captured batches", func(t *testing.T) {
-		id, key := registerHeartbeatUser(t, client, "heartbeat-replay@example.test")
+		id, key := seedUser(t, db, "heartbeat-replay@example.test")
 		expected := make(map[string][]compat.HeartbeatEntry)
 		for _, batch := range batches {
 			replay := make([]heartbeatInput, 0, len(batch))
@@ -91,7 +93,7 @@ func TestHeartbeatAPI(t *testing.T) {
 	})
 
 	t.Run("raw AI metadata round trips", func(t *testing.T) {
-		_, key := registerHeartbeatUser(t, client, "heartbeat-ai-metadata@example.test")
+		_, key := seedUser(t, db, "heartbeat-ai-metadata@example.test")
 		stamp := day.Add(12 * time.Hour)
 		recorded := map[string]any{
 			"time": stamp.Unix(), "type": "file", "entity": "ai.go",
@@ -125,7 +127,7 @@ func TestHeartbeatAPI(t *testing.T) {
 	})
 
 	t.Run("insights aggregate recorded line changes", func(t *testing.T) {
-		id, key := registerHeartbeatUser(t, client, "heartbeat-insights@example.test")
+		id, key := seedUser(t, db, "heartbeat-insights@example.test")
 		heartbeatRequest(t, client, http.MethodGet, "/api/v1/insights", "", "", http.StatusUnauthorized)
 
 		stamp := day.Add(12 * time.Hour)
@@ -226,7 +228,7 @@ func TestHeartbeatAPI(t *testing.T) {
 	})
 
 	t.Run("project charts and stats isolate the selected project", func(t *testing.T) {
-		_, key := registerHeartbeatUser(t, client, "project-line-changes@example.test")
+		_, key := seedUser(t, db, "project-line-changes@example.test")
 		stamp := day.Add(12 * time.Hour)
 		project := "other & project"
 		events := []map[string]any{
@@ -264,7 +266,7 @@ func TestHeartbeatAPI(t *testing.T) {
 	})
 
 	t.Run("summaries line additions use normalized activity categories", func(t *testing.T) {
-		id, key := registerHeartbeatUser(t, client, "summary-line-categories@example.test")
+		id, key := seedUser(t, db, "summary-line-categories@example.test")
 		stamp := day.Add(12 * time.Hour)
 		events := []map[string]any{
 			{"time": stamp.Unix(), "type": "file", "entity": "default.go", "project": "repo", "ai_line_changes": 3},
@@ -311,7 +313,7 @@ func TestHeartbeatAPI(t *testing.T) {
 	})
 
 	t.Run("millisecond precision and equivalent retries", func(t *testing.T) {
-		id, key := registerHeartbeatUser(t, client, "heartbeat-precision@example.test")
+		id, key := seedUser(t, db, "heartbeat-precision@example.test")
 		stamp := day.Add(30*time.Minute + 125*time.Millisecond)
 		first := heartbeatAt(batches[0][0], stamp)
 		previous := heartbeatAt(first, stamp.Add(-time.Millisecond))
@@ -337,7 +339,7 @@ func TestHeartbeatAPI(t *testing.T) {
 	})
 
 	t.Run("route aliases and duplicate retries", func(t *testing.T) {
-		id, key := registerHeartbeatUser(t, client, "heartbeat-routes@example.test")
+		id, key := seedUser(t, db, "heartbeat-routes@example.test")
 		stamp := day.Add(time.Minute)
 		payload := heartbeatAt(batches[0][0], stamp)
 		single := authJSON(t, payload)
@@ -365,8 +367,8 @@ func TestHeartbeatAPI(t *testing.T) {
 	})
 
 	t.Run("authorization and invalid requests", func(t *testing.T) {
-		otherID, otherKey := registerHeartbeatUser(t, client, "heartbeat-owner@example.test")
-		_, key := registerHeartbeatUser(t, client, "heartbeat-errors@example.test")
+		otherID, otherKey := seedUser(t, db, "heartbeat-owner@example.test")
+		_, key := seedUser(t, db, "heartbeat-errors@example.test")
 		dayParam := "?date=" + day.Format(time.DateOnly)
 		valid := heartbeatAt(batches[0][0], day.Add(time.Minute))
 		validBody := authJSON(t, valid)
@@ -401,7 +403,7 @@ func TestHeartbeatAPI(t *testing.T) {
 	})
 
 	t.Run("header metadata and item override", func(t *testing.T) {
-		_, key := registerHeartbeatUser(t, client, "heartbeat-metadata@example.test")
+		_, key := seedUser(t, db, "heartbeat-metadata@example.test")
 		payload := heartbeatAt(batches[0][0], day.Add(time.Minute))
 		delete(payload, "user_agent")
 		// ISO 8601 is also accepted as a heartbeat timestamp.
@@ -457,7 +459,7 @@ func TestHeartbeatAPI(t *testing.T) {
 
 	t.Run("database failures", func(t *testing.T) {
 		const email = "heartbeat-db-errors@example.test"
-		_, key := registerHeartbeatUser(t, client, email)
+		_, key := seedUser(t, db, email)
 		payload := heartbeatAt(batches[0][0], day.Add(time.Minute))
 		body := authJSON(t, payload)
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -510,25 +512,12 @@ func heartbeatAt(source heartbeatInput, stamp time.Time) heartbeatInput {
 	return payload
 }
 
-func registerHeartbeatUser(t *testing.T, client *http.Client, email string) (string, string) {
+func seedUser(t *testing.T, db *pgx.Conn, email string) (string, string) {
 	t.Helper()
-	_, body := postAuth(t, client, "/signup", authJSON(t, map[string]string{
-		"email": email, "password": "heartbeat-test-password", "password_repeat": "heartbeat-test-password",
-	}), http.StatusCreated)
-	var signup authResult
-	require.NoError(t, json.Unmarshal(body, &signup))
-	require.NotEmpty(t, signup.Data.Token)
-	require.NotEmpty(t, signup.Data.User.ID)
-
-	req := authRequest(t, http.MethodGet, "/api-key", "")
-	req.Header.Set("token", signup.Data.Token)
-	_, body = doAuth(t, client, req, http.StatusAccepted)
-	var result struct {
-		ApiKey string `json:"apiKey"`
-	}
-	require.NoError(t, json.Unmarshal(body, &result))
-	require.NotEmpty(t, result.ApiKey)
-	return signup.Data.User.ID, result.ApiKey
+	id, key := uuid.NewString(), uuid.NewString()
+	_, err := db.Exec(context.Background(), "INSERT INTO users (id, api_key, email, location) VALUES ($1, $2, $3, 'UTC')", id, key, email)
+	require.NoError(t, err)
+	return id, key
 }
 
 func heartbeatRequest(t *testing.T, client *http.Client, method, path, key, body string, status int) (*http.Response, []byte) {

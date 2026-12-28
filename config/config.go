@@ -29,7 +29,6 @@ const (
 	KeyFirstHeartbeat    = "first_heartbeat"
 	KeyInsightsPrefix    = "insights:v1:"
 	KeyNewsbox           = "newsbox"
-	KeyInviteCode        = "invite"
 
 	SessionKeyDefault = "default"
 
@@ -98,23 +97,16 @@ type securityConfig struct {
 	GoogleClientID     string `yaml:"google_client_id" default:"" env:"GOOGLE_CLIENT_ID"`
 	GoogleClientSecret string `yaml:"google_client_secret" default:"" env:"GOOGLE_CLIENT_SECRET"`
 	FrontendUri        string `yaml:"frontend_uri" default:"" env:"FRONTEND_URI"`
-	AllowSignup        bool   `yaml:"allow_signup" default:"true" env:"WAKAPI_ALLOW_SIGNUP"`
-	SignupCaptcha      bool   `yaml:"signup_captcha" default:"false" env:"WAKAPI_SIGNUP_CAPTCHA"`
-	InviteCodes        bool   `yaml:"invite_codes" default:"true" env:"WAKAPI_INVITE_CODES"`
 	ExposeMetrics      bool   `yaml:"expose_metrics" default:"false" env:"WAKAPI_EXPOSE_METRICS"`
 	EnableProxy        bool   `yaml:"enable_proxy" default:"false" env:"WAKAPI_ENABLE_PROXY"` // only intended for production instance at wakana.io
 	DisableFrontpage   bool   `yaml:"disable_frontpage" default:"false" env:"WAKAPI_DISABLE_FRONTPAGE"`
 	// this is actually a pepper (https://en.wikipedia.org/wiki/Pepper_(cryptography))
-	PasswordSalt               string                     `yaml:"password_salt" default:"" env:"WAKAPI_PASSWORD_SALT"`
 	JWT_SECRET                 string                     `yaml:"jwt_secret" default:"" env:"JWT_SECRET"`
 	InsecureCookies            bool                       `yaml:"insecure_cookies" default:"false" env:"WAKAPI_INSECURE_COOKIES"`
 	CookieMaxAgeSec            int                        `yaml:"cookie_max_age" default:"172800" env:"WAKAPI_COOKIE_MAX_AGE"`
 	TrustedHeaderAuth          bool                       `yaml:"trusted_header_auth" default:"false" env:"WAKAPI_TRUSTED_HEADER_AUTH"`
 	TrustedHeaderAuthKey       string                     `yaml:"trusted_header_auth_key" default:"Remote-User" env:"WAKAPI_TRUSTED_HEADER_AUTH_KEY"`
 	TrustReverseProxyIps       string                     `yaml:"trust_reverse_proxy_ips" default:"" env:"WAKAPI_TRUST_REVERSE_PROXY_IPS"` // comma-separated list of trusted reverse proxy ips
-	SignupMaxRate              string                     `yaml:"signup_max_rate" default:"5/1h" env:"WAKAPI_SIGNUP_MAX_RATE"`
-	LoginMaxRate               string                     `yaml:"login_max_rate" default:"10/1m" env:"WAKAPI_LOGIN_MAX_RATE"`
-	PasswordResetMaxRate       string                     `yaml:"password_reset_max_rate" default:"5/1h" env:"WAKAPI_PASSWORD_RESET_MAX_RATE"`
 	SecureCookie               *securecookie.SecureCookie `yaml:"-"`
 	SessionKey                 []byte                     `yaml:"-"`
 	trustReverseProxyIpsParsed []net.IPNet
@@ -144,14 +136,6 @@ type serverConfig struct {
 	FrontendUri      string `yaml:"frontend_uri" default:"https://localhost:3000" env:"FRONTEND_URI"`
 	TlsCertPath      string `yaml:"tls_cert_path" default:"" env:"WAKAPI_TLS_CERT_PATH"`
 	TlsKeyPath       string `yaml:"tls_key_path" default:"" env:"WAKAPI_TLS_KEY_PATH"`
-}
-
-type sentryConfig struct {
-	Dsn                  string  `env:"WAKAPI_SENTRY_DSN"`
-	Environment          string  `env:"WAKAPI_SENTRY_ENVIRONMENT"`
-	EnableTracing        bool    `yaml:"enable_tracing" env:"WAKAPI_SENTRY_TRACING"`
-	SampleRate           float32 `yaml:"sample_rate" default:"0.75" env:"WAKAPI_SENTRY_SAMPLE_RATE"`
-	SampleRateHeartbeats float32 `yaml:"sample_rate_heartbeats" default:"0.1" env:"WAKAPI_SENTRY_SAMPLE_RATE_HEARTBEATS"`
 }
 
 type mailConfig struct {
@@ -198,7 +182,6 @@ type Config struct {
 	Security       securityConfig
 	Db             dbConfig
 	Server         serverConfig
-	Sentry         sentryConfig
 	Mail           mailConfig
 	API            ApiConfig
 	Logging        LoggingConfig
@@ -329,41 +312,6 @@ func (c *securityConfig) TrustReverseProxyIPs() []net.IPNet {
 	return c.trustReverseProxyIpsParsed
 }
 
-func (c *securityConfig) GetSignupMaxRate() (int, time.Duration) {
-	return c.parseRate(c.SignupMaxRate)
-}
-
-func (c *securityConfig) GetLoginMaxRate() (int, time.Duration) {
-	return c.parseRate(c.LoginMaxRate)
-}
-
-func (c *securityConfig) GetPasswordResetMaxRate() (int, time.Duration) {
-	return c.parseRate(c.PasswordResetMaxRate)
-}
-
-func (c *securityConfig) parseRate(rate string) (int, time.Duration) {
-	pattern := regexp.MustCompile("(\\d+)/(\\d+)([smh])")
-	matches := pattern.FindStringSubmatch(rate)
-	if len(matches) != 4 {
-		Log().Fatal("failed to parse rate pattern", "rate", rate)
-	}
-
-	limit, _ := strconv.Atoi(matches[1])
-	window, _ := strconv.Atoi(matches[2])
-
-	var windowScale time.Duration
-	switch matches[3] {
-	case "s":
-		windowScale = time.Second
-	case "m":
-		windowScale = time.Minute
-	case "h":
-		windowScale = time.Hour
-	}
-
-	return limit, time.Duration(window) * windowScale
-}
-
 func (c *serverConfig) GetPublicUrl() string {
 	return strings.TrimSuffix(c.PublicUrl, "/")
 }
@@ -426,14 +374,6 @@ func Load(configFlag string, version string) *Config {
 		if v == "" {
 			config.App.CustomLanguages[k] = "unknown"
 		}
-	}
-
-	if config.Sentry.Dsn != "" {
-		if config.Sentry.Environment == "" {
-			config.Sentry.Environment = config.Env
-		}
-		slog.Info("enabling sentry integration", "environment", config.Sentry.Environment)
-		initSentry(config.Sentry, config.IsDev(), config.Version)
 	}
 
 	// some validation checks
@@ -499,7 +439,6 @@ func Empty() *Config {
 		Security: securityConfig{},
 		Db:       dbConfig{},
 		Server:   serverConfig{},
-		Sentry:   sentryConfig{},
 		Mail:     mailConfig{},
 	}
 }

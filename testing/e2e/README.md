@@ -29,7 +29,7 @@ The test runner chooses temporary paths and dynamic ports, cleans up its process
 
 ## Coverage
 
-- `TestPGliteStartup` checks database health, password signup and login, and completion of River’s startup weekly-report job.
+- `TestPGliteStartup` checks database health, rejection of retired password endpoints, and completion of River’s startup weekly-report job.
 - `TestAttributedDurations` checks both durations routes, fractional starts, project and entity timelines, slice and filter options, exact timeout boundaries, 23- and 25-hour local days, account isolation, validation, and database errors.
 - `TestOTPLogin` checks `POST /api/v1/auth/otp/create` and `POST /api/v1/auth/otp/verify`. It reads the six-digit code from the actual email captured over loopback SMTP.
 - The OTP scenarios cover request validation, email normalization, new and existing accounts, S256 and plain PKCE, duplicate active requests, incorrect codes and verifiers, email binding, expiration and replacement, replay, and SMTP rejection.

@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="frontend/public/black-logo.png" width="400">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="frontend/public/white-logo.png">
+    <img src=".github/assets/black-logo.png" alt="Wakana" width="400">
+  </picture>
 </p>
 
 <!-- <p align="center">
@@ -28,7 +31,7 @@
 </div> -->
 
 <p align="center">
-  <img src="frontend/docs/screenshots/home.png">
+  <img src="frontend/src/docs/screenshots/home.png" alt="Wakana homepage">
 </p>
 
 Installation instructions can be found below and in the [Wakana.io](https://wakana.io).
@@ -66,7 +69,7 @@ Configure PostgreSQL in the bundled `config.yml`, then run `wakapi migrate --all
 ### 🐳 Option 3: Run with Docker Compose
 
 The included [Compose file](compose.yml) runs Wakana and PostgreSQL. Set
-`WAKAPI_DB_PASSWORD`, `WAKAPI_PASSWORD_SALT`, and `WAKAPI_SMTP_PASS` in the
+`WAKAPI_DB_PASSWORD` and `WAKAPI_SMTP_PASS` in the
 environment before running these commands.
 
 ```bash
@@ -152,20 +155,13 @@ argument) or via environment variables. Here is an overview of all options.
 | `server.tls_key_path` /<br> `WAKAPI_TLS_KEY_PATH`                            | -                                                | Path of SSL server private key (leave blank to not use HTTPS)                                                                                                                   |
 | `server.base_path` /<br> `WAKAPI_BASE_PATH`                                  | `/`                                              | Web base path (change when running behind a proxy under a sub-path)                                                                                                             |
 | `server.public_url` /<br> `WAKAPI_PUBLIC_URL`                                | `http://localhost:3000`                          | URL at which your Wakana instance can be found publicly                                                                                                                         |
-| `security.password_salt` /<br> `WAKAPI_PASSWORD_SALT`                        | -                                                | Pepper to use for password hashing                                                                                                                                              |
 | `security.insecure_cookies` /<br> `WAKAPI_INSECURE_COOKIES`                  | `false`                                          | Whether or not to allow cookies over HTTP                                                                                                                                       |
 | `security.cookie_max_age` /<br> `WAKAPI_COOKIE_MAX_AGE`                      | `172800`                                         | Lifetime of authentication cookies in seconds or `0` to use [Session](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#Define_the_lifetime_of_a_cookie) cookies        |
-| `security.allow_signup` /<br> `WAKAPI_ALLOW_SIGNUP`                          | `true`                                           | Whether to enable user registration                                                                                                                                             |
-| `security.signup_captcha` /<br> `WAKAPI_SIGNUP_CAPTCHA`                      | `false`                                          | Whether the registration form requires solving a CAPTCHA                                                                                                                        |
-| `security.invite_codes` /<br> `WAKAPI_INVITE_CODES`                          | `true`                                           | Whether to enable registration by invite codes. Primarily useful if registration is disabled (invite-only server).                                                              |
 | `security.disable_frontpage` /<br> `WAKAPI_DISABLE_FRONTPAGE`                | `false`                                          | Whether to disable landing page (useful for personal instances)                                                                                                                 |
 | `security.expose_metrics` /<br> `WAKAPI_EXPOSE_METRICS`                      | `false`                                          | Whether to expose Prometheus metrics under `/api/metrics`                                                                                                                       |
 | `security.trusted_header_auth` /<br> `WAKAPI_TRUSTED_HEADER_AUTH`            | `false`                                          | Whether to enable trusted header authentication for reverse proxies (see [#534](https://github.com/muety/wakapi/issues/534)). **Use with caution!**                             |
 | `security.trusted_header_auth_key` /<br> `WAKAPI_TRUSTED_HEADER_AUTH_KEY`    | `Remote-User`                                    | Header field for trusted header authentication. **Caution:** proxy must be configured to strip this header from client requests!                                                |
 | `security.trust_reverse_proxy_ips` /<br> `WAKAPI_TRUST_REVERSE_PROXY_IPS`    | -                                                | Comma-separated list of IPv4 or IPv6 addresses or CIDRs of reverse proxies to trust to handle authentication (e.g. `172.17.0.1`, `192.168.0.0/24`, `[::1]`).                    |
-| `security.signup_max_rate` /<br> `WAKAPI_SIGNUP_MAX_RATE`                    | `5/1h`                                           | Rate limiting config for signup endpoint in format `<max_req>/<multiplier><unit>`, where `unit` is one of `s`, `m` or `h`.                                                      |
-| `security.login_max_rate` /<br> `WAKAPI_LOGIN_MAX_RATE`                      | `10/1m`                                          | Rate limiting config for login endpoint in format `<max_req>/<multiplier><unit>`, where `unit` is one of `s`, `m` or `h`.                                                       |
-| `security.password_reset_max_rate` /<br> `WAKAPI_PASSWORD_RESET_MAX_RATE`    | `5/1h`                                           | Rate limiting config for password reset endpoint in format `<max_req>/<multiplier><unit>`, where `unit` is one of `s`, `m` or `h`.                                              |
 | `db.host` /<br> `WAKAPI_DB_HOST`                                             | `localhost`                                                | Database host                                                                                                                                                                   |
 | `db.port` /<br> `WAKAPI_DB_PORT`                                             | `5432`                                                | Database port                                                                                                                                                                   |
 | `db.user` /<br> `WAKAPI_DB_USER`                                             | `wakapi`                                                | Database user                                                                                                                                                                   |
@@ -175,7 +171,7 @@ argument) or via environment variables. Here is an overview of all options.
 | `db.max_conn` /<br> `WAKAPI_DB_MAX_CONNECTIONS`                              | `2`                                              | Maximum number of database connections                                                                                                                                          |
 | `db.ssl` /<br> `WAKAPI_DB_SSL`                                               | `false`                                          | Require TLS when using individual database connection settings                                                                                           |
 | `db.automigrate_fail_silently` /<br> `WAKAPI_DB_AUTOMIGRATE_FAIL_SILENTLY`   | `false`                                          | Whether to ignore schema migration failures                                                                                                               |
-| `mail.enabled` /<br> `WAKAPI_MAIL_ENABLED`                                   | `true`                                           | Whether to allow Wakana to send e-mail (e.g. for password resets)                                                                                                               |
+| `mail.enabled` /<br> `WAKAPI_MAIL_ENABLED`                                   | `true`                                           | Whether to allow Wakana to send e-mail (e.g. for login codes)                                                                                                               |
 | `mail.sender` /<br> `WAKAPI_MAIL_SENDER`                                     | `Wakana <noreply@wakana.io>`                     | Default sender address for outgoing mails                                                                                                                                       |
 | `mail.provider` /<br> `WAKAPI_MAIL_PROVIDER`                                 | `smtp`                                           | Implementation to use for sending mails (one of [`smtp`])                                                                                                                       |
 | `mail.smtp.host` /<br> `WAKAPI_MAIL_SMTP_HOST`                               | -                                                | SMTP server address for sending mail (if using `smtp` mail provider)                                                                                                            |
@@ -184,11 +180,6 @@ argument) or via environment variables. Here is an overview of all options.
 | `mail.smtp.password` /<br> `WAKAPI_MAIL_SMTP_PASS`                           | -                                                | SMTP server authentication password                                                                                                                                             |
 | `mail.smtp.tls` /<br> `WAKAPI_MAIL_SMTP_TLS`                                 | `false`                                          | Whether the SMTP server requires TLS encryption (`false` for STARTTLS or no encryption)                                                                                         |
 | `mail.smtp.skip_verify` /<br> `WAKAPI_MAIL_SMTP_SKIP_VERIFY`                 | `false`                                          | Whether to allow invalid or self-signed certificates for TLS-encrypted SMTP                                                                                                     |
-| `sentry.dsn` /<br> `WAKAPI_SENTRY_DSN`                                       | –                                                | DSN for to integrate [Sentry](https://sentry.io) for error logging and tracing (leave empty to disable)                                                                         |
-| `sentry.environment` /<br> `WAKAPI_SENTRY_ENVIRONMENT`                       | (`env`)                                          | Sentry [environment](https://docs.sentry.io/concepts/key-terms/environments/) tag (defaults to `env` / `ENV`)                                                                   |
-| `sentry.enable_tracing` /<br> `WAKAPI_SENTRY_TRACING`                        | `false`                                          | Whether to enable Sentry request tracing                                                                                                                                        |
-| `sentry.sample_rate` /<br> `WAKAPI_SENTRY_SAMPLE_RATE`                       | `0.75`                                           | Probability of tracing a request in Sentry                                                                                                                                      |
-| `sentry.sample_rate_heartbeats` /<br> `WAKAPI_SENTRY_SAMPLE_RATE_HEARTBEATS` | `0.1`                                            | Probability of tracing a heartbeat request in Sentry                                                                                                                            |
 | `quick_start` /<br> `WAKAPI_QUICK_START`                                     | `false`                                          | Whether to skip initial boot tasks. Use only for development purposes!                                                                                                          |
 | `enable_pprof` /<br> `WAKAPI_ENABLE_PPROF`                                   | `false`                                          | Whether to expose [pprof](https://pkg.go.dev/runtime/pprof) profiling data as an endpoint for debugging                                                                         |
 
@@ -278,10 +269,8 @@ section of your Wakana instance's settings page.
 
 Wakana also integrates
 with [GitHub Readme Stats](https://github.com/anuraghazra/github-readme-stats#wakatime-week-stats) to generate fancy
-cards for you. Here is an example. To use this, don't forget to **enable public data**
+cards. To use the example below, **enable public data**
 under [Settings -> Permissions](https://wakana.io/settings#permissions).
-
-![](https://github-readme-stats.vercel.app/api/wakatime?username=n1try&api_domain=wakana.io&bg_color=2D3748&title_color=2F855A&icon_color=2F855A&text_color=ffffff&custom_title=Wakana%20Week%20Stats&layout=compact&range=last_7_days)
 
 <details>
 <summary>Click to view code</summary>
@@ -406,7 +395,7 @@ $ CGO_ENABLED=0 go test `go list ./... | grep -v 'github.com/muety/wakapi/script
 
 ### API end-to-end tests
 
-The Go suite starts Wakana with an in-memory PGlite database and checks API startup, password signup and login, and email OTP login over HTTP. Run it from the repository root.
+The Go suite starts Wakana with an in-memory PGlite database and checks API startup, rejection of retired password endpoints, and email OTP login over HTTP. Run it from the repository root.
 
 ```sh
 npm ci --prefix testing/e2e

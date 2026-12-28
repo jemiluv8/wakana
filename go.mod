@@ -5,11 +5,8 @@ go 1.23.0
 require (
 	codeberg.org/Codeberg/avatars v1.0.0
 	github.com/ajstarks/svgo v0.0.0-20211024235047-1546f124cd8b
-	github.com/alexedwards/argon2id v1.0.0
 	github.com/alitto/pond v1.9.2
-	github.com/dchest/captcha v1.0.0
 	github.com/duke-git/lancet/v2 v2.3.3
-	github.com/getsentry/sentry-go v0.29.1
 	github.com/go-chi/chi/v5 v5.1.0
 	github.com/go-chi/cors v1.2.1
 	github.com/go-chi/httprate v0.16.1
@@ -89,9 +86,6 @@ require (
 	github.com/pmezard/go-difflib v1.0.0 // indirect
 	github.com/rs/cors v1.11.1
 	github.com/samber/lo v1.47.0 // indirect
-	github.com/samber/slog-common v0.17.1 // indirect
-	github.com/samber/slog-multi v1.2.3
-	github.com/samber/slog-sentry/v2 v2.8.0
 	github.com/sebest/xff v0.0.0-20210106013422-671bd2870b3a
 	github.com/sirupsen/logrus v1.9.3
 	github.com/stretchr/objx v0.5.2 // indirect

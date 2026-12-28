@@ -9,9 +9,7 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/alexedwards/argon2id"
 	"github.com/golang-jwt/jwt"
-	"golang.org/x/crypto/bcrypt"
 )
 
 type AuthJwtClaim struct {
@@ -62,49 +60,6 @@ func ExtractUserIDFromAuthToken(token string, authSecret string) (key string, er
 	}
 
 	return claims.UID, err
-}
-
-// password hashing
-
-func ComparePassword(hashed, plain, pepper string) bool {
-	if hashed[0:10] == "$argon2id$" {
-		return CompareArgon2Id(hashed, plain, pepper)
-	}
-	return CompareBcrypt(hashed, plain, pepper)
-}
-
-func HashPassword(plain, pepper string) (string, error) {
-	return HashArgon2Id(plain, pepper)
-}
-
-func CompareBcrypt(hashed, plain, pepper string) bool {
-	plainPepperedPassword := []byte(strings.TrimSpace(plain) + pepper)
-	err := bcrypt.CompareHashAndPassword([]byte(hashed), plainPepperedPassword)
-	return err == nil
-}
-
-func HashBcrypt(plain, pepper string) (string, error) {
-	plainPepperedPassword := []byte(strings.TrimSpace(plain) + pepper)
-	bytes, err := bcrypt.GenerateFromPassword(plainPepperedPassword, bcrypt.DefaultCost)
-	if err == nil {
-		return string(bytes), nil
-	}
-	return "", err
-}
-
-func CompareArgon2Id(hashed, plain, pepper string) bool {
-	plainPepperedPassword := strings.TrimSpace(plain) + pepper
-	match, err := argon2id.ComparePasswordAndHash(plainPepperedPassword, hashed)
-	return err == nil && match
-}
-
-func HashArgon2Id(plain, pepper string) (string, error) {
-	plainPepperedPassword := strings.TrimSpace(plain) + pepper
-	hash, err := argon2id.CreateHash(plainPepperedPassword, argon2id.DefaultParams)
-	if err == nil {
-		return hash, nil
-	}
-	return "", err
 }
 
 func authenticateToken(tokenString string, jwtSecret string) (jwt.MapClaims, error) {

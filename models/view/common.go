@@ -18,7 +18,6 @@ type Messages struct {
 type SharedViewModel struct {
 	Messages
 	LeaderboardEnabled bool
-	InvitesEnabled     bool
 }
 
 type SharedLoggedInViewModel struct {
@@ -30,7 +29,6 @@ type SharedLoggedInViewModel struct {
 func NewSharedViewModel(c *conf.Config, messages *Messages) SharedViewModel {
 	vm := SharedViewModel{
 		LeaderboardEnabled: c.App.LeaderboardEnabled,
-		InvitesEnabled:     c.Security.InviteCodes,
 	}
 	if messages != nil {
 		vm.Messages = *messages

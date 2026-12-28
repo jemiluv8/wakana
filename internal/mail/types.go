@@ -4,10 +4,6 @@ import (
 	"github.com/muety/wakapi/models"
 )
 
-type PasswordResetTplData struct {
-	ResetLink string
-}
-
 type LoginOtpTplData struct {
 	Otp        string
 	ExpiryTime string

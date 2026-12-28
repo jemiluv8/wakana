@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dchest/captcha"
 	conf "github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/utils"
 )
@@ -40,7 +39,6 @@ type User struct {
 	ApiKey                 string     `json:"-" gorm:"unique; default:NULL"`
 	Email                  string     `json:"email" gorm:"index:idx_user_email; size:255"`
 	Location               string     `json:"location"`
-	Password               string     `json:"-"`
 	CreatedAt              CustomTime `gorm:"default:CURRENT_TIMESTAMP" json:"created_at" swaggertype:"string" format:"date" example:"2006-01-02 15:04:05.000"`
 	LastLoggedInAt         CustomTime `gorm:"default:CURRENT_TIMESTAMP" json:"last_logged_in_at" swaggertype:"string" format:"date" example:"2006-01-02 15:04:05.000"`
 	ShareDataMaxDays       int        `json:"-"`
@@ -54,7 +52,6 @@ type User struct {
 	IsAdmin                bool       `json:"-" gorm:"default:false; type:bool"` // this is crap. careful with this
 	WakatimeApiKey         string     `json:"-"`                                 // for relay middleware and imports
 	WakatimeApiUrl         string     `json:"-"`                                 // for relay middleware and imports
-	ResetToken             string     `json:"-"`
 	ReportsWeekly          bool       `json:"-" gorm:"default:false; type:bool"`
 	InvitedBy              string     `json:"-"`
 	ExcludeUnknownProjects bool       `json:"-"`
@@ -70,51 +67,6 @@ type User struct {
 	LinkedInHandle       string `json:"linked_in_handle" gorm:"default:NULL"`
 	HeartbeatsTimeoutSec int    `json:"heartbeats_timeout_sec" gorm:"default:231"` // https://github.com/muety/wakapi/issues/156
 	PublicLeaderboard    bool   `json:"public_leaderboard" gorm:"default:true; type:bool"`
-}
-
-type Login struct {
-	Username string `schema:"username"`
-	Password string `schema:"password"`
-}
-
-type Signup struct {
-	Username       string `schema:"username"`
-	Email          string `schema:"email"`
-	Password       string `schema:"password"`
-	PasswordRepeat string `schema:"password_repeat"`
-	Location       string `schema:"location"`
-	CaptchaId      string `schema:"captcha_id"`
-	Captcha        string `schema:"captcha"`
-	InviteCode     string `schema:"invite_code"`
-	InvitedBy      string `schema:"-"`
-}
-
-type SignupJson struct {
-	Username       string `json:"username"`
-	Email          string `json:"email"`
-	Password       string `json:"password"`
-	PasswordRepeat string `json:"password_repeat"`
-	Location       string `json:"location"`
-	CaptchaId      string `json:"captcha_id"`
-	Captcha        string `json:"captcha"`
-	InviteCode     string `json:"invite_code"`
-	InvitedBy      string `json:"-"`
-}
-
-type SetPasswordRequest struct {
-	Password       string `schema:"password"`
-	PasswordRepeat string `schema:"password_repeat"`
-	Token          string `schema:"token"`
-}
-
-type ResetPasswordRequest struct {
-	Email string `schema:"email" json:"email"`
-}
-
-type CredentialsReset struct {
-	PasswordOld    string `schema:"password_old"`
-	PasswordNew    string `schema:"password_new"`
-	PasswordRepeat string `schema:"password_repeat"`
 }
 
 type UserDataUpdate struct {
@@ -187,39 +139,12 @@ func (u *User) AnyDataShared() bool {
 	return u.ShareDataMaxDays != 0 && (u.ShareEditors || u.ShareLanguages || u.ShareProjects || u.ShareOSs || u.ShareMachines || u.ShareLabels)
 }
 
-func (c *CredentialsReset) IsValid() bool {
-	return ValidatePassword(c.PasswordNew) &&
-		c.PasswordNew == c.PasswordRepeat
-}
-
-func (c *SetPasswordRequest) IsValid() bool {
-	return ValidatePassword(c.Password) &&
-		c.Password == c.PasswordRepeat
-}
-
-func (s *Signup) IsValid() bool {
-	config := conf.Get()
-	return ValidateUsername(s.Username) &&
-		ValidateEmail(s.Email) &&
-		ValidatePassword(s.Password) &&
-		(!config.Security.SignupCaptcha || ValidateCaptcha(s.CaptchaId, s.Captcha)) &&
-		s.Password == s.PasswordRepeat
-}
-
 func (r *UserDataUpdate) IsValid() bool {
 	return ValidateEmail(r.Email) && ValidateTimezone(r.Location)
 }
 
 func ValidateUsername(username string) bool {
 	return len(username) >= 1 && username != "current" && !strings.Contains(username, " ")
-}
-
-func ValidatePassword(password string) bool {
-	return len(password) >= 6
-}
-
-func ValidateCaptcha(captchaId, captchaValue string) bool {
-	return captcha.VerifyString(captchaId, captchaValue)
 }
 
 // ValidateEmail checks that, if an email address is given, it has proper syntax and (if not in dev mode) an MX record exists for the domain

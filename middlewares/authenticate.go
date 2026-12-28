@@ -217,8 +217,5 @@ func (m *AuthenticateMiddleware) tryGetUserByCookie(r *http.Request) (*models.Us
 		return nil, err
 	}
 
-	// no need to check password here, as securecookie decoding will fail anyway,
-	// if cookie is not properly signed
-
 	return user, nil
 }

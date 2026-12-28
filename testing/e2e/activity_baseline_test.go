@@ -121,7 +121,7 @@ func TestActivityBaseline(t *testing.T) {
 	// part of the capture while replaying against a server running today.
 	client, db, _ := startAPI(t, nil, "WAKAPI_HEARTBEAT_MAX_AGE=876000h", "WAKAPI_DB_MAX_CONNECTIONS=1")
 	client.Timeout = 15 * time.Second
-	userID, key := registerHeartbeatUser(t, client, "activity-baseline@example.test")
+	userID, key := seedUser(t, db, "activity-baseline@example.test")
 	replayActivity(t, client, key, capture, &snapshot)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

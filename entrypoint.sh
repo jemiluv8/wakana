@@ -18,7 +18,6 @@ file_env() {
 	unset "$fileVar"
 }
 
-file_env "WAKAPI_PASSWORD_SALT"
 file_env "WAKAPI_DB_PASSWORD"
 file_env "WAKAPI_MAIL_SMTP_PASS"
 

@@ -15,9 +15,9 @@ func TestOrganizationInvitation(t *testing.T) {
 	smtp, inbox := startSMTPCapture(t)
 	client, db, _ := startAPI(t, smtp, "FRONTEND_URI=https://app.example.test")
 	const email = "member@example.test"
-	_, owner := registerHeartbeatUser(t, client, "owner@example.test")
-	memberID, member := registerHeartbeatUser(t, client, email)
-	_, stranger := registerHeartbeatUser(t, client, "stranger@example.test")
+	_, owner := seedUser(t, db, "owner@example.test")
+	memberID, member := seedUser(t, db, email)
+	_, stranger := seedUser(t, db, "stranger@example.test")
 	const root = "/api/v1/organizations"
 	const org = root + "/acme"
 	const invite = org + "/invitations"
@@ -55,7 +55,7 @@ func TestOrganizationInvitation(t *testing.T) {
 		}
 	}
 	token := readToken(call("POST", invite, owner, payload, 201))
-	adminID, admin := registerHeartbeatUser(t, client, "admin@example.test")
+	adminID, admin := seedUser(t, db, "admin@example.test")
 	_, err := db.Exec(context.Background(), "INSERT INTO organization_members (organization_id,user_id,role) VALUES ($1,$2,'admin')", result.Data["id"], adminID)
 	require.NoError(t, err)
 	list := call("GET", invite, owner, "", 200)
@@ -149,7 +149,7 @@ func TestOrganizationInvitation(t *testing.T) {
 	fresh := pattern.FindStringSubmatch(renewed.data)
 	require.Len(t, fresh, 2)
 	call("POST", accept, stranger, authJSON(t, map[string]string{"token": fresh[1]}), 200)
-	_, decliner := registerHeartbeatUser(t, client, "decline@example.test")
+	_, decliner := seedUser(t, db, "decline@example.test")
 	call("POST", invite, owner, `{"email":"decline@example.test"}`, 201)
 	require.NotEmpty(t, inbox)
 	declined := pattern.FindStringSubmatch((<-inbox).data)
@@ -160,7 +160,7 @@ func TestOrganizationInvitation(t *testing.T) {
 	call("POST", accept, decliner, body, 404)
 	call("GET", org, decliner, "", 404)
 	require.Contains(t, call("GET", invite, owner, "", 200), "declined")
-	registerHeartbeatUser(t, client, rejectedMailRecipient)
+	seedUser(t, db, rejectedMailRecipient)
 	call("POST", invite, owner, authJSON(t, map[string]string{"email": rejectedMailRecipient}), 502)
 	require.NoError(t, db.QueryRow(context.Background(), "SELECT count(*) FROM organization_invitations WHERE expires_at>now() AND declined_at IS NULL").Scan(&count))
 	require.Zero(t, count)

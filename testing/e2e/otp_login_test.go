@@ -104,16 +104,21 @@ func TestOTPLogin(t *testing.T) {
 		req.Header.Set("token", result.Data.Token)
 		requireAuthenticatedUser(t, client, req, result.Data.User, true)
 
+		req = authRequest(t, http.MethodGet, "/api-key", "")
+		req.Header.Set("token", result.Data.Token)
+		_, body = doAuth(t, client, req, http.StatusAccepted)
+		var credentials struct {
+			APIKey string `json:"apiKey"`
+		}
+		require.NoError(t, json.Unmarshal(body, &credentials))
+		require.NotEmpty(t, credentials.APIKey)
+
 		requireAuthError(t, client, verifyOTP, authJSON(t, login), "User not found")
 	})
 
 	t.Run("existing user with plain challenge and cookie", func(t *testing.T) {
 		const email = "returning-otp@example.test"
-		_, body := postAuth(t, client, "/signup", `{"email":"returning-otp@example.test","password":"test-password","password_repeat":"test-password"}`, http.StatusCreated)
-		var signup authResult
-		require.NoError(t, json.Unmarshal(body, &signup))
-		require.NotEmpty(t, signup.Data.User.ID)
-
+		userID, _ := seedUser(t, db, email)
 		create := models.InitiateOTPRequest{
 			Email: email, CodeChallenge: verifier, ChallengeMethod: "plain", SetCookie: true,
 		}
@@ -144,7 +149,7 @@ func TestOTPLogin(t *testing.T) {
 
 		response, body := postAuth(t, client, verifyOTP, authJSON(t, login), http.StatusCreated)
 		result := readOTPLogin(t, body, email, false)
-		require.Equal(t, signup.Data.User.ID, result.Data.User.ID)
+		require.Equal(t, userID, result.Data.User.ID)
 		cookies := response.Cookies()
 		require.Len(t, cookies, 1)
 		cookie := cookies[0]

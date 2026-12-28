@@ -15,7 +15,6 @@ import (
 	"github.com/muety/wakapi/internal/mail"
 	"github.com/muety/wakapi/models"
 	"github.com/muety/wakapi/repositories"
-	"github.com/muety/wakapi/utils"
 	"github.com/patrickmn/go-cache"
 	"gorm.io/gorm"
 )
@@ -107,13 +106,6 @@ func (srv *UserService) GetUserByEmail(email string) (*models.User, error) {
 	return srv.repository.FindOne(models.User{Email: email})
 }
 
-func (srv *UserService) GetUserByResetToken(resetToken string) (*models.User, error) {
-	if resetToken == "" {
-		return nil, errors.New("reset token must not be empty")
-	}
-	return srv.repository.FindOne(models.User{ResetToken: resetToken})
-}
-
 func (srv *UserService) GetAll() ([]*models.User, error) {
 	return srv.repository.GetAll()
 }
@@ -175,45 +167,6 @@ func (srv *UserService) MakeApiKey() string {
 	return fmt.Sprintf("%s", uuid.Must(uuid.NewV4()).String())
 }
 
-func (srv *UserService) Create(signup *models.Signup) (*models.User, error) {
-	u := &models.User{
-		ID:        uuid.Must(uuid.NewV4()).String(),
-		ApiKey:    srv.MakeApiKey(),
-		Email:     signup.Email,
-		Location:  signup.Location,
-		Password:  signup.Password,
-		InvitedBy: signup.InvitedBy,
-	}
-
-	if hash, err := utils.HashPassword(u.Password, srv.config.Security.PasswordSalt); err != nil {
-		return nil, err
-	} else {
-		u.Password = hash
-	}
-
-	return srv.repository.Create(u)
-}
-
-func (srv *UserService) CreateOrGet(signup *models.Signup, isAdmin bool) (*models.User, bool, error) {
-	u := &models.User{
-		ID:        uuid.Must(uuid.NewV4()).String(),
-		ApiKey:    fmt.Sprintf("wakana_%s", uuid.Must(uuid.NewV4()).String()),
-		Email:     signup.Email,
-		Location:  signup.Location,
-		Password:  signup.Password,
-		IsAdmin:   isAdmin,
-		InvitedBy: signup.InvitedBy,
-	}
-
-	if hash, err := utils.HashPassword(u.Password, srv.config.Security.PasswordSalt); err != nil {
-		return nil, false, err
-	} else {
-		u.Password = hash
-	}
-
-	return srv.repository.InsertOrGet(u)
-}
-
 func (srv *UserService) Update(user *models.User) (*models.User, error) {
 	srv.FlushUserCache(user.ID)
 	srv.notifyUpdate(user)
@@ -242,10 +195,6 @@ func (srv *UserService) SetWakatimeApiCredentials(user *models.User, apiKey stri
 	return user, nil
 }
 
-func (srv *UserService) GenerateResetToken(user *models.User) (*models.User, error) {
-	return srv.repository.UpdateField(user, "reset_token", uuid.Must(uuid.NewV4()))
-}
-
 func (srv *UserService) MapUsersById(users []*models.User) map[string]*models.User {
 	return convertor.ToMap[*models.User, string, *models.User](users, func(u *models.User) (string, *models.User) {
 		return u.ID, u
@@ -271,7 +220,6 @@ type IUserService interface {
 	GetUserById(string) (*models.User, error)
 	GetUserByKey(string) (*models.User, error)
 	GetUserByEmail(string) (*models.User, error)
-	GetUserByResetToken(string) (*models.User, error)
 	GetAll() ([]*models.User, error)
 	GetAllMapped() (map[string]*models.User, error)
 	GetMany([]string) ([]*models.User, error)
@@ -280,13 +228,10 @@ type IUserService interface {
 	GetAllByLeaderboard(bool) ([]*models.User, error)
 	GetActive(bool) ([]*models.User, error)
 	Count() (int64, error)
-	CreateOrGet(*models.Signup, bool) (*models.User, bool, error)
 	Update(*models.User) (*models.User, error)
 	ResetApiKey(*models.User) (*models.User, error)
 	SetWakatimeApiCredentials(*models.User, string, string) (*models.User, error)
-	GenerateResetToken(*models.User) (*models.User, error)
 	FlushCache()
 	FlushUserCache(string)
-	Create(signup *models.Signup) (*models.User, error)
 	MakeApiKey() string
 }

@@ -18,7 +18,6 @@ const (
 	ErrorCodeNoAuthorization    ErrorCode = "no_authorization"
 	ErrorCodeUserNotFound       ErrorCode = "user_not_found"
 	ErrorCodeSessionExpired     ErrorCode = "session_expired"
-	ErrorCodeSignupDisabled     ErrorCode = "signup_disabled"
 	ErrorCodeUserBanned         ErrorCode = "user_banned"
 	ErrorCodeBadOAuthState      ErrorCode = "bad_oauth_state"
 	ErrorCodeBadOAuthCallback   ErrorCode = "bad_oauth_callback"

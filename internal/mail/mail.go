@@ -15,12 +15,10 @@ import (
 )
 
 const (
-	tplNamePasswordReset               = "reset_password"
 	tplNameImportNotification          = "import_finished"
 	tplNameWakatimeFailureNotification = "wakatime_connection_failure"
 	tplNameReport                      = "report"
 	tplOtp                             = "otp"
-	subjectPasswordReset               = "Wakana - Password Reset"
 	subjectWakanaOtp                   = "Wakana - OTP"
 	subjectImportNotification          = "Wakana - Data Import Finished"
 	subjectWakatimeFailureNotification = "Wakana - WakaTime Connection Failure"
@@ -32,7 +30,6 @@ var TemplateFiles embed.FS
 
 type IMailService interface {
 	SendOrganizationInvitation(recipient, name, slug, token string, expires time.Time) error
-	SendPasswordReset(*models.User, string) error
 	SendWakatimeFailureNotification(*models.User, int) error
 	SendImportNotification(*models.User, time.Duration, int) error
 	SendReport(*models.User, *models.Report) error
@@ -80,20 +77,6 @@ func (m *MailService) SendLoginOtp(recipient string, otp string, expiryTime time
 		From:    models.MailAddress(m.config.Mail.Sender),
 		To:      models.MailAddresses([]models.MailAddress{models.MailAddress(recipient)}),
 		Subject: subjectWakanaOtp,
-	}
-	mail.WithHTML(tpl.String())
-	return m.sendingService.Send(mail)
-}
-
-func (m *MailService) SendPasswordReset(recipient *models.User, resetLink string) error {
-	tpl, err := m.getPasswordResetTemplate(PasswordResetTplData{ResetLink: resetLink})
-	if err != nil {
-		return err
-	}
-	mail := &models.Mail{
-		From:    models.MailAddress(m.config.Mail.Sender),
-		To:      models.MailAddresses([]models.MailAddress{models.MailAddress(recipient.Email)}),
-		Subject: subjectPasswordReset,
 	}
 	mail.WithHTML(tpl.String())
 	return m.sendingService.Send(mail)
@@ -152,14 +135,6 @@ func (m *MailService) SendReport(recipient *models.User, report *models.Report) 
 	}
 	mail.WithHTML(tpl.String())
 	return m.sendingService.Send(mail)
-}
-
-func (m *MailService) getPasswordResetTemplate(data PasswordResetTplData) (*bytes.Buffer, error) {
-	var rendered bytes.Buffer
-	if err := m.templates[m.fmtName(tplNamePasswordReset)].Execute(&rendered, data); err != nil {
-		return nil, err
-	}
-	return &rendered, nil
 }
 
 func (m *MailService) getOtpTemplate(data LoginOtpTplData) (*bytes.Buffer, error) {

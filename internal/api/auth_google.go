@@ -13,14 +13,12 @@ import (
 	"github.com/muety/wakapi/helpers"
 	"github.com/muety/wakapi/integrations/google"
 	"github.com/muety/wakapi/models"
-	"github.com/muety/wakapi/utils"
 	"gorm.io/gorm"
 )
 
 var (
 	googleCodeVerifier = regexp.MustCompile("^[A-Za-z0-9._~-]{43,128}$")
 	errGoogleEmail     = errors.New("Sign in with your email code to use this address")
-	errGoogleSignup    = errors.New("Registration is disabled on this server")
 )
 
 func (a *APIv1) GoogleOauth(w http.ResponseWriter, r *http.Request) {
@@ -100,14 +98,7 @@ func (a *APIv1) GoogleOauth(w http.ResponseWriter, r *http.Request) {
 		err = tx.Where("email = ?", profile.Email).First(&user).Error
 		switch {
 		case errors.Is(err, gorm.ErrRecordNotFound):
-			if !a.config.IsDev() && !security.AllowSignup {
-				return errGoogleSignup
-			}
-			password, err := utils.GenerateRandomPassword(24)
-			if err != nil {
-				return err
-			}
-			created, err := createOAuthUser(tx, profile.Email, password, security.PasswordSalt)
+			created, err := createOAuthUser(tx, profile.Email)
 			if err != nil {
 				return err
 			}
@@ -139,7 +130,7 @@ func (a *APIv1) GoogleOauth(w http.ResponseWriter, r *http.Request) {
 		}).Error
 	})
 	if err != nil {
-		if errors.Is(err, errGoogleEmail) || errors.Is(err, errGoogleSignup) {
+		if errors.Is(err, errGoogleEmail) {
 			fail(http.StatusForbidden, err.Error())
 		} else {
 			fail(http.StatusInternalServerError, "Could not sign in with Google")

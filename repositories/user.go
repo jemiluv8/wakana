@@ -141,7 +141,6 @@ func (r *UserRepository) Create(user *models.User) (*models.User, error) {
 func (r *UserRepository) Update(user *models.User) (*models.User, error) {
 	updateMap := map[string]interface{}{
 		"api_key":                  user.ApiKey,
-		"password":                 user.Password,
 		"email":                    user.Email,
 		"last_logged_in_at":        user.LastLoggedInAt,
 		"share_data_max_days":      user.ShareDataMaxDays,
@@ -153,7 +152,6 @@ func (r *UserRepository) Update(user *models.User) (*models.User, error) {
 		"share_labels":             user.ShareLabels,
 		"wakatime_api_key":         user.WakatimeApiKey,
 		"wakatime_api_url":         user.WakatimeApiUrl,
-		"reset_token":              user.ResetToken,
 		"location":                 user.Location,
 		"reports_weekly":           user.ReportsWeekly,
 		"public_leaderboard":       user.PublicLeaderboard,
