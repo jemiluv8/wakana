@@ -67,7 +67,6 @@ func setupGlobalMiddleware(r *chi.Mux, globalConfig *conf.Config) {
 	r.Use(middlewares.NewPrincipalMiddleware())
 	r.Use(
 		middlewares.NewLoggingMiddleware(slog.Info, []string{
-			"/assets",
 			"/favicon",
 			"/service-worker.js",
 			"/api/health",
@@ -240,7 +239,6 @@ func StartApi(config *conf.Config) {
 		mw.Recoverer,
 		middlewares.NewPrincipalMiddleware(),
 		middlewares.NewLoggingMiddleware(slog.Info, []string{
-			"/assets",
 			"/favicon",
 			"/service-worker.js",
 			"/api/health",

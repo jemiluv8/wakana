@@ -142,10 +142,7 @@ func (s *ActivityService) getChartPastYear(user *models.User, darkTheme, hideAtt
 	}
 
 	if !hideAttribution {
-		canvas.Group()
-		canvas.Title("Wakana.io")
-		canvas.Image(w-60, h-24, 60, 24, "https://wakana.io/assets/images/logo-gh.svg")
-		canvas.Gend()
+		canvas.Text(w-2, h-7, "Wakana.io", "text-anchor:end")
 	}
 
 	canvas.End()

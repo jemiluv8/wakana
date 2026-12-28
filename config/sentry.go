@@ -67,7 +67,6 @@ func (l *SentryLogger) Request(r *http.Request) *slog.Logger {
 }
 
 var excludedRoutes = []string{
-	"GET /assets",
 	"GET /api/health",
 	"GET /swagger-ui",
 	"GET /docs",
