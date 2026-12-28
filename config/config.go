@@ -84,7 +84,6 @@ type appConfig struct {
 	InactiveDays              int               `yaml:"inactive_days" default:"7" env:"WAKAPI_INACTIVE_DAYS"`
 	HeartbeatMaxAge           string            `yaml:"heartbeat_max_age" default:"4320h" env:"WAKAPI_HEARTBEAT_MAX_AGE"`
 	CountCacheTTLMin          int               `yaml:"count_cache_ttl_min" default:"30" env:"WAKAPI_COUNT_CACHE_TTL_MIN"`
-	MaxInactiveMonths         int               `yaml:"max_inactive_months" default:"-1" env:"WAKAPI_MAX_INACTIVE_MONTHS"`
 	AvatarURLTemplate         string            `yaml:"avatar_url_template" default:"api/avatar/{username_hash}.svg" env:"WAKAPI_AVATAR_URL_TEMPLATE"`
 	WakanaApiKey              string            `yaml:"wakana_api_key" default:"b545546f-69f1-4459-9248-cf3a2fa88cba" env:"WAKAPI_API_KEY"`
 	SupportContact            string            `yaml:"support_contact" default:"hostmaster@wakana.io" env:"WAKAPI_SUPPORT_CONTACT"`

@@ -463,15 +463,9 @@ func TestHeartbeatAPI(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
-		// Fail the post-insert user update for just this account.
-		_, err := db.Exec(ctx, `ALTER TABLE users ADD CONSTRAINT heartbeat_test_reject_has_data
-			CHECK (email <> 'heartbeat-db-errors@example.test' OR has_data IS NOT TRUE)`)
-		require.NoError(t, err)
-		heartbeatRequest(t, client, http.MethodPost, singleHeartbeatPath, key, body, http.StatusInternalServerError)
-
 		// Make the heartbeat table unavailable to exercise both database error
 		// responses. This is the last scenario against this disposable database.
-		_, err = db.Exec(ctx, `ALTER TABLE heartbeats RENAME TO heartbeat_test_unavailable`)
+		_, err := db.Exec(ctx, `ALTER TABLE heartbeats RENAME TO heartbeat_test_unavailable`)
 		require.NoError(t, err)
 		heartbeatRequest(t, client, http.MethodPost, singleHeartbeatPath, key, body, http.StatusInternalServerError)
 		heartbeatRequest(t, client, http.MethodGet, readHeartbeatPath+"?date="+day.Format(time.DateOnly), key, "", http.StatusInternalServerError)

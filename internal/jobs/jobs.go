@@ -27,7 +27,6 @@ const (
 var EVERY_MONDAY_MORNING, _ = cron.ParseStandard("CRON_TZ=UTC 0 6 * * 1")  // Monday 6 AM
 var EVERY_SUNDAY_MIDNIGHT, _ = cron.ParseStandard("CRON_TZ=UTC 0 0 * * 0") // Sunday midnight
 var DAILY_AGGREGATION, _ = cron.ParseStandard("CRON_TZ=UTC 15 2 * * *")    // 2:15 AM daily
-var WEEKLY_HOUSEKEEPING, _ = cron.ParseStandard("CRON_TZ=UTC 0 6 * * 0")   // 6 AM Sunday
 
 type Jobs struct {
 	DB *gorm.DB

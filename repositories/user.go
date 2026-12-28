@@ -7,7 +7,6 @@ import (
 
 	"github.com/duke-git/lancet/v2/condition"
 
-	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/models"
 	"gorm.io/gorm"
 )
@@ -154,7 +153,6 @@ func (r *UserRepository) Update(user *models.User) (*models.User, error) {
 		"share_labels":             user.ShareLabels,
 		"wakatime_api_key":         user.WakatimeApiKey,
 		"wakatime_api_url":         user.WakatimeApiUrl,
-		"has_data":                 user.HasData,
 		"reset_token":              user.ResetToken,
 		"location":                 user.Location,
 		"reports_weekly":           user.ReportsWeekly,
@@ -185,15 +183,6 @@ func (r *UserRepository) UpdateField(user *models.User, key string, value interf
 	return user, nil
 }
 
-func (r *UserRepository) Delete(user *models.User) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Delete(user).Error; err != nil {
-			return err
-		}
-		return tx.Delete(&models.KeyStringValue{Key: config.KeyInsightsPrefix + user.ID}).Error
-	})
-}
-
 func (r *UserRepository) getByLoggedIn(t time.Time, after bool) ([]*models.User, error) {
 	var users []*models.User
 	comparator := condition.TernaryOperator[bool, string](after, ">=", "<=")
@@ -219,6 +208,5 @@ type IUserRepository interface {
 	InsertOrGet(*models.User) (*models.User, bool, error)
 	Update(*models.User) (*models.User, error)
 	UpdateField(*models.User, string, interface{}) (*models.User, error)
-	Delete(*models.User) error
 	Create(user *models.User) (*models.User, error)
 }

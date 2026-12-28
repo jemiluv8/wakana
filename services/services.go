@@ -115,10 +115,6 @@ type IReportService interface {
 	SendWeeklyReports() error
 }
 
-type IHousekeepingService interface {
-	CleanInactiveUsers(time.Time) error
-}
-
 type ILeaderboardService interface {
 	GetDefaultScope() *models.IntervalKey
 	GenerateLeaderboards() error
@@ -148,7 +144,6 @@ type IServices interface {
 	Report() IReportService
 	Activity() IActivityService
 	Diagnostics() IDiagnosticsService
-	HouseKeeping() IHousekeepingService
 	Misc() IMiscService
 	OAuth() IUserOauthService
 	UserAgentPlugin() IPluginUserAgentService
@@ -171,7 +166,6 @@ type Services struct {
 	report          IReportService
 	activity        IActivityService
 	diagnostics     IDiagnosticsService
-	houseKeeping    IHousekeepingService
 	misc            IMiscService
 	oauth           IUserOauthService
 	userAgentPlugin IPluginUserAgentService
@@ -230,10 +224,6 @@ func (s *Services) Diagnostics() IDiagnosticsService {
 	return s.diagnostics
 }
 
-func (s *Services) HouseKeeping() IHousekeepingService {
-	return s.houseKeeping
-}
-
 func (s *Services) Misc() IMiscService {
 	return s.misc
 }
@@ -275,7 +265,6 @@ func NewServices(db *gorm.DB) IServices {
 		report:          NewReportService(db),
 		activity:        NewActivityService(db),
 		diagnostics:     NewDiagnosticsService(db),
-		houseKeeping:    NewHousekeepingService(db),
 		misc:            NewMiscService(db),
 		oauth:           NewUserOauthService(db),
 		userAgentPlugin: NewPluginUserAgentService(db),

@@ -135,16 +135,6 @@ func (a *APIv1) ProcessHeartBeat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !user.HasData {
-		user.HasData = true
-		if _, err := a.services.Users().Update(user); err != nil {
-			w.WriteHeader(http.StatusInternalServerError)
-			w.Write([]byte(conf.ErrInternalServerError))
-			conf.Log().Request(r).Error("failed to update user", "userID", user.ID, "error", err)
-			return
-		}
-	}
-
 	go func() {
 		_, err := a.services.UserAgentPlugin().CreateOrUpdate(userAgent, user.ID) // fire and forget
 		if err != nil {

@@ -52,9 +52,8 @@ type User struct {
 	ShareMachines          bool       `json:"-" gorm:"default:false; type:bool"`
 	ShareLabels            bool       `json:"-" gorm:"default:false; type:bool"`
 	IsAdmin                bool       `json:"-" gorm:"default:false; type:bool"` // this is crap. careful with this
-	HasData                bool       `json:"-" gorm:"default:false; type:bool"`
-	WakatimeApiKey         string     `json:"-"` // for relay middleware and imports
-	WakatimeApiUrl         string     `json:"-"` // for relay middleware and imports
+	WakatimeApiKey         string     `json:"-"`                                 // for relay middleware and imports
+	WakatimeApiUrl         string     `json:"-"`                                 // for relay middleware and imports
 	ResetToken             string     `json:"-"`
 	ReportsWeekly          bool       `json:"-" gorm:"default:false; type:bool"`
 	InvitedBy              string     `json:"-"`

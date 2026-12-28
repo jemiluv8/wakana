@@ -14,8 +14,11 @@ func init() {
 				return nil
 			}
 
-			if err := db.Exec("UPDATE users SET has_data = TRUE").Error; err != nil {
-				return err
+			// Fresh databases no longer have the inactive-account cleanup field.
+			if db.Migrator().HasColumn("users", "has_data") {
+				if err := db.Exec("UPDATE users SET has_data = TRUE").Error; err != nil {
+					return err
+				}
 			}
 
 			setHasRun(name, db)

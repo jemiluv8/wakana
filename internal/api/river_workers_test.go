@@ -37,14 +37,6 @@ func (s aggregationWorkerService) AggregateSummaries(_ context.Context, users da
 	return s(users)
 }
 
-type housekeepingWorkerService struct {
-	cleanInactive func(time.Time) error
-}
-
-func (s housekeepingWorkerService) CleanInactiveUsers(cutoff time.Time) error {
-	return s.cleanInactive(cutoff)
-}
-
 func TestRiverWorkersDelegation(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -86,45 +78,16 @@ func TestRiverWorkersDelegation(t *testing.T) {
 	}
 }
 
-func TestRiverInactiveUsersWorker(t *testing.T) {
-	cfg := config.Empty()
-	api := &APIv1{config: cfg}
-	ctx := context.Background()
-	job := &river.Job[HousekeepingInactiveUsersArgs]{}
-
-	for _, disabled := range []int{0, -1} {
-		cfg.App.MaxInactiveMonths = disabled
-		require.NoError(t, api.housekeepingInactiveUsersWorker(ctx, job))
-	}
-
-	cfg.App.MaxInactiveMonths = 6
-	for _, cleanupErr := range []error{nil, errors.New("cleanup failed")} {
-		calls := 0
-		api.services = &services.ServicesMock{
-			HouseKeepingFunc: func() services.IHousekeepingService {
-				return housekeepingWorkerService{cleanInactive: func(cutoff time.Time) error {
-					calls++
-					require.WithinDuration(t, time.Now().AddDate(0, -6, 0), cutoff, time.Second)
-					return cleanupErr
-				}}
-			},
-		}
-		require.ErrorIs(t, api.housekeepingInactiveUsersWorker(ctx, job), cleanupErr)
-		require.Equal(t, 1, calls)
-	}
-}
-
 func TestRiverJobKinds(t *testing.T) {
 	for want, args := range map[string]river.JobArgs{
-		"weekly_reports":              WeeklyReportArgs{},
-		"leaderboard_generation":      LeaderboardArgs{},
-		"aggregation":                 AggregationArgs{},
-		"regenerate_summaries":        RegenerateSummaryArgs{},
-		"count_total_time":            CountTotalTimeArgs{},
-		"compute_oldest_heartbeats":   ComputeOldestHeartbeatsArgs{},
-		"wakatime_import":             WakatimeImportArgs{},
-		"housekeeping_inactive_users": HousekeepingInactiveUsersArgs{},
-		"refresh_insights":            RefreshInsightsArgs{},
+		"weekly_reports":            WeeklyReportArgs{},
+		"leaderboard_generation":    LeaderboardArgs{},
+		"aggregation":               AggregationArgs{},
+		"regenerate_summaries":      RegenerateSummaryArgs{},
+		"count_total_time":          CountTotalTimeArgs{},
+		"compute_oldest_heartbeats": ComputeOldestHeartbeatsArgs{},
+		"wakatime_import":           WakatimeImportArgs{},
+		"refresh_insights":          RefreshInsightsArgs{},
 	} {
 		require.Equal(t, want, args.Kind())
 	}

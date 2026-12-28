@@ -60,10 +60,8 @@ func TestCLICommands(t *testing.T) {
 	require.True(t, exists)
 
 	_, err = db.Exec(ctx, `INSERT INTO users
-		(id, email, location, public_leaderboard, reports_weekly, has_data, last_logged_in_at)
-		VALUES ($1, $2, 'UTC', false, true, true, now() - interval '4 months'),
-		       ('inactive-user', 'inactive@example.test', 'UTC', false, false, false, now() - interval '4 months'),
-		       ('recent-user', 'recent@example.test', 'UTC', false, false, false, now())`,
+		(id, email, location, public_leaderboard, reports_weekly, last_logged_in_at)
+		VALUES ($1, $2, 'UTC', false, true, now() - interval '4 months')`,
 		commandTestUser, commandTestEmail)
 	require.NoError(t, err)
 

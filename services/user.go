@@ -246,16 +246,6 @@ func (srv *UserService) GenerateResetToken(user *models.User) (*models.User, err
 	return srv.repository.UpdateField(user, "reset_token", uuid.Must(uuid.NewV4()))
 }
 
-func (srv *UserService) Delete(user *models.User) error {
-	srv.FlushUserCache(user.ID)
-
-	user.ReportsWeekly = false
-	srv.notifyUpdate(user)
-	srv.notifyDelete(user)
-
-	return srv.repository.Delete(user)
-}
-
 func (srv *UserService) MapUsersById(users []*models.User) map[string]*models.User {
 	return convertor.ToMap[*models.User, string, *models.User](users, func(u *models.User) (string, *models.User) {
 		return u.ID, u
@@ -277,13 +267,6 @@ func (srv *UserService) notifyUpdate(user *models.User) {
 	})
 }
 
-func (srv *UserService) notifyDelete(user *models.User) {
-	srv.eventBus.Publish(hub.Message{
-		Name:   config.EventUserDelete,
-		Fields: map[string]interface{}{config.FieldPayload: user},
-	})
-}
-
 type IUserService interface {
 	GetUserById(string) (*models.User, error)
 	GetUserByKey(string) (*models.User, error)
@@ -299,7 +282,6 @@ type IUserService interface {
 	Count() (int64, error)
 	CreateOrGet(*models.Signup, bool) (*models.User, bool, error)
 	Update(*models.User) (*models.User, error)
-	Delete(*models.User) error
 	ResetApiKey(*models.User) (*models.User, error)
 	SetWakatimeApiCredentials(*models.User, string, string) (*models.User, error)
 	GenerateResetToken(*models.User) (*models.User, error)

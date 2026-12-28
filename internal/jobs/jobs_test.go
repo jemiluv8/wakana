@@ -23,7 +23,6 @@ func TestRiverSchedules(t *testing.T) {
 		{"weekly reports", EVERY_MONDAY_MORNING, time.Date(2026, time.December, 28, 6, 0, 0, 0, time.UTC)},
 		{"leaderboards", EVERY_SUNDAY_MIDNIGHT, time.Date(2026, time.December, 27, 0, 0, 0, 0, time.UTC)},
 		{"aggregation", DAILY_AGGREGATION, time.Date(2026, time.December, 27, 2, 15, 0, 0, time.UTC)},
-		{"housekeeping", WEEKLY_HOUSEKEEPING, time.Date(2026, time.December, 27, 6, 0, 0, 0, time.UTC)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			require.Equal(t, tc.next, tc.schedule.Next(start).UTC())
