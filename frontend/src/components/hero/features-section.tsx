@@ -15,6 +15,14 @@ import { StatCard } from "./start-card";
 
 const features = [
   {
+    icon: Users,
+    title: "Organizations",
+    description:
+      "Invite teammates by email and switch between personal and organization dashboards. Pick a date range to see team coding time by project and contributor.",
+    iconColor: "text-blue-400",
+    iconBgColor: "bg-blue-900/30",
+  },
+  {
     icon: FileText,
     title: "Invoices",
     description:
@@ -74,21 +82,17 @@ export default function FeaturesSection() {
         <FadeOnView>
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              Features for Developers and Freelancers
+              For developers, freelancers, and teams
             </h2>
             <p className="text-gray-400 max-w-2xl mx-auto">
-              Observe your coding activity, track projects, generate invoices,
-              and gain insights into your productivity effortlessly.
-            </p>
-            <p className="text-gray-400 max-w-2xl mx-auto sr-only">
-              Observe your coding activity, track projects, generate invoices
-              and observe your work with ease.
+              See how you spend your coding time, bill clients for project work,
+              and explore activity across your organization.
             </p>
           </div>
         </FadeOnView>
 
         <FadeOnView>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {features.map((feature, index) => (
               <FeatureCard key={index} {...feature} />
             ))}

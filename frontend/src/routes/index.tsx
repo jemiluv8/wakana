@@ -9,11 +9,12 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       {
-        title: "Homepage",
+        title: "Wakana | Coding activity for developers and teams",
       },
       {
         name: "description",
-        content: "Wakana homepage",
+        content:
+          "Track personal coding time and explore projects and contributor activity in your organization’s dashboard.",
       },
     ],
   }),

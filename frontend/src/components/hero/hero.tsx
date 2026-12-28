@@ -42,13 +42,13 @@ export function Hero() {
         <FadeOnView>
           <Badge variant="secondary" className="mx-auto w-fit">
             <SparklesIcon className="mr-2 size-4" />
-            Beta Testing
+            Alpha Testing
           </Badge>
         </FadeOnView>
         <FadeOnView delay={0.2}>
           <h1
             className={cn(
-              "sm:flex-center gap-4 py-4 sm:gap-4 md:py-6 font-semibold tracking-tighter text-secondary-foreground text-4xl leading-snug sm:text-5xl md:text-6xl lg:text-7xl"
+              "sm:flex-center gap-4 py-4 sm:gap-4 md:py-6 font-semibold tracking-tighter text-secondary-foreground text-4xl leading-snug sm:text-5xl md:text-6xl lg:text-7xl",
             )}
           >
             Observe your work in real time
@@ -74,7 +74,7 @@ export function Hero() {
         delay={1}
         className={cn(
           styles.heroPreviewPerspective,
-          "mx-auto mt-16 max-w-screen-xl"
+          "mx-auto mt-16 max-w-screen-xl",
         )}
       >
         <div
@@ -85,7 +85,7 @@ export function Hero() {
             <div className="z-10">
               <img
                 src="/neo-dashboard.png"
-                alt="App img"
+                alt="Personal dashboard showing coding activity"
                 width={1920}
                 height={1080}
                 className="relative z-10 overflow-hidden rounded-[12px] border"
