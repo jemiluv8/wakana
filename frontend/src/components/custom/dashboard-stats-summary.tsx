@@ -121,6 +121,7 @@ export function DashboardStatsCards({
   baseUrl,
   showToday,
   timeZone,
+  reportingToday,
   dayBaseUrl,
 }: {
   metrics: DashboardStatsMetric[];
@@ -128,6 +129,7 @@ export function DashboardStatsCards({
   baseUrl?: string;
   showToday?: boolean;
   timeZone?: string;
+  reportingToday?: string;
   dayBaseUrl?: string;
 }) {
   return (
@@ -137,6 +139,7 @@ export function DashboardStatsCards({
         baseUrl={baseUrl}
         showToday={showToday}
         timeZone={timeZone}
+        reportingToday={reportingToday}
         dayBaseUrl={dayBaseUrl}
       />
       <div

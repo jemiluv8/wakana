@@ -124,6 +124,9 @@ func TestOrganizationSummary(t *testing.T) {
 	require.Equal(t, day.Format(time.DateOnly), memberReport.Data.Start)
 	require.Equal(t, next.Format(time.DateOnly), memberReport.Data.End)
 	require.Equal(t, "UTC", memberReport.Data.Timezone)
+	require.Len(t, memberReport.Data.Summaries.Data, 2)
+	require.Equal(t, day.Format(time.DateOnly), memberReport.Data.Summaries.Data[0].Range.Date)
+	require.Equal(t, next.Format(time.DateOnly), memberReport.Data.Summaries.Data[1].Range.Date)
 	require.Equal(t, shared.DailyLineChanges, memberReport.Data.DailyLineChanges)
 
 	var personalSeconds, personalActiveSeconds float64
@@ -158,7 +161,6 @@ func TestOrganizationSummary(t *testing.T) {
 		require.Equal(t, contributor.ID, memberSummary.Contributors[i].ID)
 	}
 	require.Equal(t, shared.Activity, memberSummary.Activity)
-	require.Equal(t, "UTC", shared.Organization.Timezone)
 
 	durationQuery := "?date=" + day.Format(time.DateOnly)
 	memberDurations := item + "/members/" + memberID + "/durations"
@@ -173,10 +175,8 @@ func TestOrganizationSummary(t *testing.T) {
 		require.JSONEq(t, string(personal), string(scoped))
 	}
 
-	const timezone = item + "/timezone"
-	heartbeatRequest(t, client, http.MethodPut, timezone, owner, `{"timezone":"Invalid/Zone"}`, 400)
-	heartbeatRequest(t, client, http.MethodPut, timezone, member, `{"timezone":"Asia/Tokyo"}`, 403)
-	heartbeatRequest(t, client, http.MethodPut, timezone, owner, `{"timezone":"Asia/Tokyo"}`, 204)
+	_, err = db.Exec(context.Background(), "UPDATE users SET location=$1 WHERE id=$2", "Asia/Tokyo", memberID)
+	require.NoError(t, err)
 	_, scoped := heartbeatRequest(t, client, http.MethodGet, memberDurations+"?date="+next.Format(time.DateOnly)+"&timezone=UTC", owner, "", 200)
 	var memberDay struct {
 		Start    time.Time
@@ -186,9 +186,15 @@ func TestOrganizationSummary(t *testing.T) {
 	require.Equal(t, "Asia/Tokyo", memberDay.Timezone)
 	require.True(t, memberDay.Start.Equal(next.Add(-9*time.Hour)))
 
+	_, shiftedReport := heartbeatRequest(t, client, http.MethodGet, memberPath, owner, "", 200)
+	require.NoError(t, json.Unmarshal(shiftedReport, &memberReport))
+	require.Equal(t, "Asia/Tokyo", memberReport.Data.Timezone)
+	require.Equal(t, day.Format(time.DateOnly), memberReport.Data.Summaries.Data[0].Range.Date)
+	require.True(t, memberReport.Data.Summaries.Data[0].Range.Start.Equal(day.Add(-9*time.Hour)))
+
 	shifted := read(member)
-	require.Equal(t, "Asia/Tokyo", shifted.Organization.Timezone)
-	require.Equal(t, []services.OrganizationActivity{
+	require.ElementsMatch(t, []services.OrganizationActivity{
+		{Date: day.Format(time.DateOnly), MemberID: ownerID, Projects: map[string]float64{"stored": 45}, Categories: map[string]float64{"coding": 45}, Seconds: 45},
 		{Date: next.Format(time.DateOnly), MemberID: memberID, Projects: map[string]float64{"work": 120}, Categories: map[string]float64{"ai coding": 120}, Seconds: 120},
 	}, shifted.Activity)
 	require.Equal(t, map[string]services.LineChanges{

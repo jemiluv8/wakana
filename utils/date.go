@@ -43,19 +43,38 @@ func CeilDate(date time.Time) time.Time {
 	return floored.AddDate(0, 0, 1)
 }
 
-// SplitRangeByDays creates a slice of intervals between from and to, each of which is at max of 24 hours length and has its split at midnight
+// ReportingMidnight maps the given calendar date to its start in location.
+// If clocks advance at midnight, the day starts at the transition instead.
+func ReportingMidnight(date time.Time, location *time.Location) time.Time {
+	year, month, day := date.Date()
+	midnight := time.Date(year, month, day, 0, 0, 0, 0, location)
+	noon := time.Date(year, month, day, 12, 0, 0, 0, location)
+	transition, _ := noon.ZoneBounds()
+	if midnight.Day() != day && transition.After(midnight) && !transition.After(noon) {
+		return transition
+	}
+	return midnight
+}
+
+// SplitRangeByDays splits the range at calendar day boundaries in from's time zone.
 func SplitRangeByDays(from time.Time, to time.Time) []*Interval {
 	intervals := make([]*Interval, 0)
-
-	for t1 := from; t1.Before(to); {
-		t2 := datetime.BeginOfDay(t1).AddDate(0, 0, 1)
-		if t2.After(to) {
-			t2 = to
+	location := from.Location()
+	year, month, day := from.Date()
+	// Advance calendar dates in UTC so a skipped local midnight cannot repeat a date.
+	date := time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+	for start := from; start.Before(to); {
+		date = date.AddDate(0, 0, 1)
+		end := ReportingMidnight(date, location)
+		if !end.After(start) {
+			continue
 		}
-		intervals = append(intervals, &Interval{Start: t1, End: t2})
-		t1 = t2
+		if end.After(to) {
+			end = to
+		}
+		intervals = append(intervals, &Interval{Start: start, End: end})
+		start = end
 	}
-
 	return intervals
 }
 

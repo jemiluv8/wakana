@@ -13,6 +13,7 @@ import (
 	"github.com/muety/wakapi/models"
 	v1 "github.com/muety/wakapi/models/compat/wakatime/v1"
 	"github.com/muety/wakapi/services"
+	"github.com/muety/wakapi/utils"
 )
 
 // TODO: Support parameters: project, branches, timeout, writes_only
@@ -73,7 +74,8 @@ func (a *APIv1) GetSummaries(w http.ResponseWriter, r *http.Request) {
 func (a *APIv1) dashboardSummaries(r *http.Request, user *models.User, from, to time.Time) (*v1.SummariesViewModel, error) {
 	filters := helpers.ParseSummaryFilters(r)
 	service := a.services.Summary()
-	summaries, err := services.DailySummaries(r.Context(), service, user, from, to, filters, time.Now())
+	now := time.Now()
+	summaries, err := services.DailySummaries(r.Context(), service, user, from, to, filters, now)
 	if err != nil {
 		return nil, err
 	}
@@ -86,6 +88,9 @@ func (a *APIv1) dashboardSummaries(r *http.Request, user *models.User, from, to 
 		return nil, err
 	}
 	vm := v1.NewSummariesFrom(summaries)
+	vm.ReportingStart = from.Format(time.DateOnly)
+	vm.ReportingEnd = to.Add(-time.Nanosecond).In(from.Location()).Format(time.DateOnly)
+	vm.ReportingToday = now.In(from.Location()).Format(time.DateOnly)
 	vm.LineAdditions = lineAdditions
 	vm.WritePercentage = writePercentage
 	return vm, nil
@@ -102,6 +107,25 @@ func (a *APIv1) ComputeTimeRange(r *http.Request, user *models.User) (time.Time,
 		if tz, err := time.LoadLocation(tzParam); err == nil {
 			timezone = tz
 		}
+	}
+
+	if params.Get("dashboard") == "true" && rangeParam == "" {
+		if endParam == "" {
+			endParam = time.Now().In(timezone).Format(time.DateOnly)
+		}
+		last, err := time.Parse(time.DateOnly, endParam)
+		if err != nil {
+			return time.Time{}, time.Time{}, errors.New("invalid 'end' date"), http.StatusBadRequest
+		}
+		if startParam == "" {
+			startParam = last.AddDate(0, 0, -6).Format(time.DateOnly)
+		}
+		first, err := time.Parse(time.DateOnly, startParam)
+		if err != nil || first.After(last) {
+			return time.Time{}, time.Time{}, errors.New("invalid 'start' date"), http.StatusBadRequest
+		}
+		return utils.ReportingMidnight(first, timezone),
+			utils.ReportingMidnight(last.AddDate(0, 0, 1), timezone).Add(-time.Nanosecond), nil, http.StatusOK
 	}
 
 	var start, end time.Time

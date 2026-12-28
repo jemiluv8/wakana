@@ -591,7 +591,7 @@ export function OrganizationDashboard({
         searchParams={searchParams}
         baseUrl="/dashboard"
         showToday={false}
-        timeZone={summary.organization.timezone}
+        reportingToday={summary.reporting_today}
       />
 
       <DashboardSection

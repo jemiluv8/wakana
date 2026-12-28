@@ -21,9 +21,7 @@ export function useOrganizationAction() {
           ? "Organization created"
           : data.action === "invite"
             ? "Invitation sent"
-            : data.action === "timezone"
-              ? "Reporting time zone saved"
-              : "Invitation resent"
+            : "Invitation resent"
       );
       await Promise.all([
         router.invalidate(),

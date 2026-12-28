@@ -17,6 +17,9 @@ import (
 // https://pastr.de/v/736450
 
 type SummariesViewModel struct {
+	ReportingStart  string                    `json:"reporting_start,omitempty"`
+	ReportingEnd    string                    `json:"reporting_end,omitempty"`
+	ReportingToday  string                    `json:"reporting_today,omitempty"`
 	Data            []*SummariesData          `json:"data"`
 	End             time.Time                 `json:"end"`
 	Start           time.Time                 `json:"start"`
@@ -153,7 +156,7 @@ func NewSummariesFrom(summaries []*models.Summary) *SummariesViewModel {
 }
 
 func newDataFrom(s *models.Summary) *SummariesData {
-	zone, _ := time.Now().Zone()
+	start := s.FromTime.T()
 	total := s.TotalTime()
 	totalHrs, totalMins := int(total.Hours()), int((total - time.Duration(total.Hours())*time.Hour).Minutes())
 
@@ -175,11 +178,11 @@ func newDataFrom(s *models.Summary) *SummariesData {
 			TotalSeconds: total.Seconds(),
 		},
 		Range: &SummariesRange{
-			Date:     time.Now().Format(time.RFC3339),
+			Date:     start.Format(time.DateOnly),
 			End:      s.ToTime.T(),
-			Start:    s.FromTime.T(),
+			Start:    start,
 			Text:     "",
-			Timezone: zone,
+			Timezone: start.Location().String(),
 		},
 	}
 

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"strconv"
 	"strings"
-	"time"
 	_ "time/tzdata"
 
 	"github.com/google/uuid"
@@ -16,7 +15,6 @@ import (
 var (
 	ErrOrganizationSlugTaken          = errors.New("organization slug already exists")
 	ErrOrganizationSlugInvalid        = errors.New("organization name cannot produce a valid slug")
-	ErrOrganizationTimezoneInvalid    = errors.New("use an IANA time zone such as UTC or Africa/Accra")
 	ErrOrganizationSupervisorRequired = errors.New("organization owner or admin required")
 	ErrOrganizationOwnerRequired      = errors.New("organization owner required")
 )
@@ -26,7 +24,6 @@ type OrganizationView struct {
 	Name        string `json:"name"`
 	Slug        string `json:"slug"`
 	Description string `json:"description"`
-	Timezone    string `json:"timezone"`
 	Role        string `json:"role"`
 }
 
@@ -48,7 +45,7 @@ func (s *OrganizationService) Create(name, slug, description string) (Organizati
 			return OrganizationView{}, ErrOrganizationSlugInvalid
 		}
 	}
-	org := models.Organization{ID: uuid.NewString(), CreatedBy: s.userID, Name: name, Slug: slug, Description: description, Timezone: models.OrganizationDefaultTimezone}
+	org := models.Organization{ID: uuid.NewString(), CreatedBy: s.userID, Name: name, Slug: slug, Description: description}
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		for suffix := 1; suffix <= 1000; suffix++ {
 			candidate := slug
@@ -74,7 +71,7 @@ func (s *OrganizationService) Create(name, slug, description string) (Organizati
 		}
 		return ErrOrganizationSlugTaken
 	})
-	return OrganizationView{ID: org.ID, Name: name, Slug: org.Slug, Description: description, Timezone: org.Timezone, Role: models.OrganizationOwner}, err
+	return OrganizationView{ID: org.ID, Name: name, Slug: org.Slug, Description: description, Role: models.OrganizationOwner}, err
 }
 
 func organizationSlugFromName(name string) string {
@@ -97,7 +94,7 @@ func organizationSlugFromName(name string) string {
 
 func (s *OrganizationService) visible(db *gorm.DB) *gorm.DB {
 	return db.Model(&models.Organization{}).
-		Select("organizations.id, organizations.name, organizations.slug, organizations.description, organizations.timezone, m.role").
+		Select("organizations.id, organizations.name, organizations.slug, organizations.description, m.role").
 		Joins("JOIN organization_members AS m ON m.organization_id = organizations.id").
 		Where("m.user_id = ?", s.userID)
 }
@@ -148,18 +145,6 @@ func (s *OrganizationService) Update(slug, name, description string) (Organizati
 func (s *OrganizationService) Delete(slug string) error {
 	return s.asOwner(slug, func(tx *gorm.DB, org *OrganizationView) error {
 		return tx.Delete(&models.Organization{ID: org.ID}).Error
-	})
-}
-
-func (s *OrganizationService) UpdateTimezone(slug, timezone string) error {
-	if timezone == "" || timezone == "Local" || len(timezone) > 255 {
-		return ErrOrganizationTimezoneInvalid
-	}
-	if _, err := time.LoadLocation(timezone); err != nil {
-		return ErrOrganizationTimezoneInvalid
-	}
-	return s.asOwner(slug, func(tx *gorm.DB, org *OrganizationView) error {
-		return tx.Model(&models.Organization{ID: org.ID}).Update("timezone", timezone).Error
 	})
 }
 

@@ -205,6 +205,16 @@ func (srv *UserService) FlushCache() {
 	srv.cache.Flush()
 }
 
+// InitializeUserTimezone records the browser default for accounts without a preference.
+func InitializeUserTimezone(db *gorm.DB, user *models.User, timezone string) error {
+	if (user.Location != "" && user.Location != "Local") || !models.IsReportingTimezone(timezone) {
+		return nil
+	}
+	return db.Model(user).
+		Where("(location IS NULL OR location IN ?)", []string{"", "Local"}).
+		Update("location", timezone).Error
+}
+
 func (srv *UserService) FlushUserCache(userId string) {
 	srv.cache.Delete(userId)
 }

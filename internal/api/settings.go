@@ -7,12 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/muety/wakapi/config"
 	"github.com/muety/wakapi/helpers"
 	"github.com/muety/wakapi/internal/jobs"
 	"github.com/muety/wakapi/middlewares"
 	"github.com/muety/wakapi/models"
+	"github.com/muety/wakapi/services"
 	"github.com/muety/wakapi/utils"
 	"gorm.io/gorm"
 )
@@ -59,13 +61,14 @@ func (a *APIv1) SaveProfile(w http.ResponseWriter, r *http.Request) {
 
 	var request struct {
 		models.Profile
-		ShareDataMaxDays *int  `json:"share_data_max_days"`
-		ShareLanguages   *bool `json:"share_languages"`
-		ShareEditors     *bool `json:"share_editors"`
-		ShareOSs         *bool `json:"share_oss"`
-		ShareProjects    *bool `json:"share_projects"`
-		ShowEmail        *bool `json:"show_email_in_public"`
-		Hireable         *bool `json:"hireable"`
+		Location         *string `json:"location"`
+		ShareDataMaxDays *int    `json:"share_data_max_days"`
+		ShareLanguages   *bool   `json:"share_languages"`
+		ShareEditors     *bool   `json:"share_editors"`
+		ShareOSs         *bool   `json:"share_oss"`
+		ShareProjects    *bool   `json:"share_projects"`
+		ShowEmail        *bool   `json:"show_email_in_public"`
+		Hireable         *bool   `json:"hireable"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 		a.respondWithError(w, r, http.StatusBadRequest, "Invalid request payload")
@@ -73,6 +76,14 @@ func (a *APIv1) SaveProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	updates := make(map[string]any)
+	if request.Location != nil {
+		location := strings.TrimSpace(*request.Location)
+		if !models.IsReportingTimezone(location) {
+			a.respondWithError(w, r, http.StatusBadRequest, "Use an IANA time zone such as UTC or Africa/Accra")
+			return
+		}
+		updates["location"] = location
+	}
 	if days := request.ShareDataMaxDays; days != nil {
 		if *days < 0 || *days > maxPublicProfileDays {
 			a.respondWithError(w, r, http.StatusBadRequest, "Invalid public activity range")
@@ -108,6 +119,23 @@ func (a *APIv1) SaveProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	a.services.Users().FlushCache()
 	a.GetProfile(w, r)
+}
+
+func (a *APIv1) InitializeReportingTimezone(w http.ResponseWriter, r *http.Request) {
+	var request struct {
+		Timezone string `json:"timezone"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil || !models.IsReportingTimezone(request.Timezone) {
+		a.respondWithError(w, r, http.StatusBadRequest, "Use an IANA time zone such as UTC or Africa/Accra")
+		return
+	}
+	user := *middlewares.GetPrincipal(r)
+	if err := services.InitializeUserTimezone(a.db.WithContext(r.Context()), &user, request.Timezone); err != nil {
+		a.respondWithError(w, r, http.StatusInternalServerError, "Could not save reporting time zone")
+		return
+	}
+	a.services.Users().FlushUserCache(user.ID)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (a *APIv1) GetProfile(w http.ResponseWriter, r *http.Request) {

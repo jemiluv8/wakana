@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/muety/wakapi/models"
+	v1 "github.com/muety/wakapi/models/compat/wakatime/v1"
 	"github.com/stretchr/testify/require"
 )
 
@@ -96,9 +97,46 @@ func TestOTPLogin(t *testing.T) {
 		}, email)
 
 		login := models.ValidateOTPRequest{Email: " NEW-OTP@example.test ", OTP: code, CodeVerifier: verifier}
-		response, body := postAuth(t, client, verifyOTP, authJSON(t, login), http.StatusCreated)
+		loginWithTimezone := struct {
+			models.ValidateOTPRequest
+			Timezone string `json:"timezone"`
+		}{ValidateOTPRequest: login, Timezone: "Asia/Tokyo"}
+		response, body := postAuth(t, client, verifyOTP, authJSON(t, loginWithTimezone), http.StatusCreated)
 		result := readOTPLogin(t, body, email, true)
 		require.Empty(t, response.Cookies())
+		var location string
+		require.NoError(t, db.QueryRow(context.Background(), "SELECT location FROM users WHERE id = $1", result.Data.User.ID).Scan(&location))
+		require.Empty(t, location, "OTP verification does not set a reporting time zone")
+
+		const defaultTimezone = "/api/v1/profile/reporting-timezone/default"
+		req = newHeartbeatRequest(t, http.MethodPut, defaultTimezone, "", `{"timezone":"Asia/Tokyo"}`)
+		doAuth(t, client, req, http.StatusUnauthorized)
+		req = newHeartbeatRequest(t, http.MethodPut, defaultTimezone, "", `{"timezone":"Asia/Tokyo"}`)
+		req.Header.Set("token", result.Data.Token)
+		doAuth(t, client, req, http.StatusNoContent)
+		require.NoError(t, db.QueryRow(context.Background(), "SELECT location FROM users WHERE id = $1", result.Data.User.ID).Scan(&location))
+		require.Equal(t, "Asia/Tokyo", location)
+
+		const profile = "/api/v1/profile"
+		for _, change := range []struct {
+			location string
+			status   int
+		}{
+			{"Invalid/Zone", http.StatusBadRequest},
+			{"America/Los_Angeles", http.StatusOK},
+		} {
+			req = newHeartbeatRequest(t, http.MethodPut, profile, "", authJSON(t, map[string]string{"location": change.location}))
+			req.Header.Set("token", result.Data.Token)
+			doAuth(t, client, req, change.status)
+		}
+		require.NoError(t, db.QueryRow(context.Background(), "SELECT location FROM users WHERE id = $1", result.Data.User.ID).Scan(&location))
+		require.Equal(t, "America/Los_Angeles", location)
+
+		req = newHeartbeatRequest(t, http.MethodPut, defaultTimezone, "", `{"timezone":"Asia/Tokyo"}`)
+		req.Header.Set("token", result.Data.Token)
+		doAuth(t, client, req, http.StatusNoContent)
+		require.NoError(t, db.QueryRow(context.Background(), "SELECT location FROM users WHERE id = $1", result.Data.User.ID).Scan(&location))
+		require.Equal(t, "America/Los_Angeles", location, "the browser default preserves a saved time zone")
 
 		req = authRequest(t, http.MethodGet, "/me", "")
 		req.Header.Set("token", result.Data.Token)
@@ -112,6 +150,19 @@ func TestOTPLogin(t *testing.T) {
 		}
 		require.NoError(t, json.Unmarshal(body, &credentials))
 		require.NotEmpty(t, credentials.APIKey)
+
+		_, body = heartbeatRequest(t, client, http.MethodGet, "/api/v1/users/current/summaries?dashboard=true",
+			credentials.APIKey, "", http.StatusOK)
+		var report v1.SummariesViewModel
+		require.NoError(t, json.Unmarshal(body, &report))
+		reportingLocation, err := time.LoadLocation(location)
+		require.NoError(t, err)
+		require.Equal(t, time.Now().In(reportingLocation).Format(time.DateOnly), report.ReportingToday)
+		require.Len(t, report.Data, 7)
+		require.Equal(t, report.ReportingToday, report.Data[6].Range.Date)
+		_, offset := report.Data[6].Range.Start.Zone()
+		_, expectedOffset := report.Data[6].Range.Start.In(reportingLocation).Zone()
+		require.Equal(t, expectedOffset, offset)
 
 		requireAuthError(t, client, verifyOTP, authJSON(t, login), "User not found")
 	})

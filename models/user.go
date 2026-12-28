@@ -92,7 +92,7 @@ func (u *User) Identity() string {
 
 func (u *User) TZ() *time.Location {
 	if u.Location == "" {
-		u.Location = "Local"
+		return time.Local
 	}
 	tz, err := time.LoadLocation(u.Location)
 	if err != nil {
@@ -154,6 +154,11 @@ func ValidateEmail(email string) bool {
 
 func ValidateIsValidEmail(email string) bool {
 	return mailRegex.MatchString(email)
+}
+
+// IsReportingTimezone accepts explicit IANA time zones, including UTC.
+func IsReportingTimezone(tz string) bool {
+	return tz != "" && tz != "Local" && len(tz) <= 255 && ValidateTimezone(tz)
 }
 
 func ValidateTimezone(tz string) bool {

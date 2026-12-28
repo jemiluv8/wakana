@@ -95,6 +95,7 @@ export function DashboardPeriodSelectorV2({
   searchParams,
   baseUrl = "/dashboard",
   showToday = true,
+  reportingToday,
   timeZone,
   dayBaseUrl,
 }: {
@@ -102,26 +103,30 @@ export function DashboardPeriodSelectorV2({
   baseUrl?: string;
   showToday?: boolean;
   timeZone?: string;
+  reportingToday?: string;
   dayBaseUrl?: string;
 }) {
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 639px)");
   const today = new Date();
-  const parts = timeZone
-    ? new Intl.DateTimeFormat("en", {
-        timeZone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).formatToParts(today)
-    : [];
-  const now = timeZone
-    ? parseISO(
-        ["year", "month", "day"]
-          .map((type) => parts.find((part) => part.type === type)?.value)
-          .join("-")
-      )
-    : today;
+  const parts =
+    timeZone && timeZone !== "Local"
+      ? new Intl.DateTimeFormat("en", {
+          timeZone,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).formatToParts(today)
+      : [];
+  const now = reportingToday
+    ? parseISO(reportingToday)
+    : parts.length
+      ? parseISO(
+          ["year", "month", "day"]
+            .map((type) => parts.find((part) => part.type === type)?.value)
+            .join("-")
+        )
+      : today;
   const singleDayUrl = (date: string) => {
     if (dayBaseUrl) return `${dayBaseUrl}/${date}`;
     if (baseUrl === "/dashboard" && !searchParams.organization) {

@@ -15,7 +15,6 @@ export const Route = createFileRoute("/settings/organizations/$slug")({
 function Organization() {
   const { org, members, invitations } = Route.useLoaderData();
   const action = useOrganizationAction();
-  const timezones = Intl.supportedValuesOf("timeZone");
   const rows = [
     ...members.map((m) => ({ ...m, status: "accepted", id: "" })),
     ...invitations.map((i) => ({ ...i, role: "member" })),
@@ -39,62 +38,6 @@ function Organization() {
             <p className="break-words text-sm">{org.description}</p>
           )}
         </div>
-        {org.role === "owner" ? (
-          <form
-            key={org.timezone}
-            className="grid gap-2 border-t p-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const timezone = String(
-                new FormData(event.currentTarget).get("timezone")
-              ).trim();
-              action.mutate({
-                data: { action: "timezone", slug: org.slug, timezone },
-              });
-            }}
-          >
-            <label
-              htmlFor="organization-timezone"
-              className="text-sm font-medium"
-            >
-              Reporting time zone
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <select
-                id="organization-timezone"
-                name="timezone"
-                defaultValue={org.timezone}
-                className="h-9 min-w-40 flex-1 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
-                required
-                aria-describedby="organization-timezone-help"
-              >
-                <option value="UTC">UTC</option>
-                {org.timezone !== "UTC" &&
-                  !timezones.includes(org.timezone) && (
-                    <option value={org.timezone}>{org.timezone}</option>
-                  )}
-                {timezones
-                  .filter((zone) => zone !== "UTC")
-                  .map((zone) => (
-                    <option key={zone} value={zone}>
-                      {zone}
-                    </option>
-                  ))}
-              </select>
-              <Button disabled={action.isPending}>Save time zone</Button>
-            </div>
-            <p
-              id="organization-timezone-help"
-              className="text-xs text-muted-foreground"
-            >
-              Sets the day boundaries for organization reports.
-            </p>
-          </form>
-        ) : (
-          <p className="border-t p-5 text-sm">
-            Reporting time zone · {org.timezone}
-          </p>
-        )}
         {org.role === "owner" && (
           <form
             className="grid gap-2 border-t p-5"

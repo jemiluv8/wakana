@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/muety/wakapi/models"
+	"github.com/muety/wakapi/utils"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -30,6 +31,7 @@ var (
 )
 
 type OrganizationSummary struct {
+	ReportingToday   string                    `json:"reporting_today"`
 	Start            string                    `json:"start"`
 	End              string                    `json:"end"`
 	Organization     OrganizationView          `json:"organization"`
@@ -52,16 +54,17 @@ func (s *OrganizationService) Summary(slug, start, end string, now time.Time, su
 		return result, err
 	}
 	result.Organization = org
-	from, to, err := org.ReportingRange(start, end, now)
+	from, to, err := ReportingDates(start, end, now)
 	if err != nil {
 		return result, err
 	}
+	result.ReportingToday = now.Format(time.DateOnly)
 	result.Start = from.Format(time.DateOnly)
 	result.End = to.Add(-time.Nanosecond).Format(time.DateOnly)
 
 	var members []models.User
 	err = s.db.Model(&models.User{}).
-		Select("users.id, users.name, users.email, users.heartbeats_timeout_sec, users.exclude_unknown_projects").
+		Select("users.id, users.name, users.email, users.location, users.heartbeats_timeout_sec, users.exclude_unknown_projects").
 		Joins("JOIN organization_members AS m ON m.user_id = users.id").
 		Where("m.organization_id = ?", org.ID).
 		Where("EXISTS (SELECT 1 FROM organization_members AS viewer WHERE viewer.organization_id = m.organization_id AND viewer.user_id = ?)", s.userID).
@@ -79,7 +82,7 @@ func (s *OrganizationService) Summary(slug, start, end string, now time.Time, su
 			break
 		}
 		group.Go(func() error {
-			memberSummary, err := s.summarizeMember(ctx, &members[index], from, to, now, summaryService)
+			memberSummary, err := s.summarizeMember(ctx, &members[index], utils.ReportingMidnight(from, members[index].TZ()), utils.ReportingMidnight(to, members[index].TZ()), now, summaryService)
 			memberSummaries[index] = memberSummary
 			return err
 		})
@@ -171,13 +174,10 @@ func (s *OrganizationService) summarizeMember(ctx context.Context, member *model
 	return result, nil
 }
 
-func (org OrganizationView) ReportingRange(start, end string, now time.Time) (time.Time, time.Time, error) {
-	location, err := time.LoadLocation(org.Timezone)
-	if err != nil {
-		return time.Time{}, time.Time{}, err
-	}
+// ReportingDates returns civil dates with an exclusive end for conversion to local midnights.
+func ReportingDates(start, end string, now time.Time) (time.Time, time.Time, error) {
 	if end == "" {
-		end = now.In(location).Format(time.DateOnly)
+		end = now.Format(time.DateOnly)
 	}
 	last, err := time.Parse(time.DateOnly, end)
 	if err != nil {
@@ -193,7 +193,7 @@ func (org OrganizationView) ReportingRange(start, end string, now time.Time) (ti
 	if last.After(first.AddDate(0, 0, 365)) {
 		return time.Time{}, time.Time{}, ErrOrganizationSummaryRange
 	}
-	return reportingMidnight(first, location), reportingMidnight(last.AddDate(0, 0, 1), location), nil
+	return first, last.AddDate(0, 0, 1), nil
 }
 
 func summarySecondsByName(items []*models.SummaryItem) map[string]float64 {
@@ -202,17 +202,4 @@ func summarySecondsByName(items []*models.SummaryItem) map[string]float64 {
 		values[item.Key] += float64(item.Total)
 	}
 	return values
-}
-
-// Some time zones advance the clock at midnight, so the first instant of
-// a calendar day can have a wall-clock time later than 00:00.
-func reportingMidnight(date time.Time, location *time.Location) time.Time {
-	year, month, day := date.Date()
-	midnight := time.Date(year, month, day, 0, 0, 0, 0, location)
-	noon := time.Date(year, month, day, 12, 0, 0, 0, location)
-	transition, _ := noon.ZoneBounds()
-	if midnight.Day() != day && transition.After(midnight) && !transition.After(noon) {
-		return transition
-	}
-	return midnight
 }

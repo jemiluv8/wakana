@@ -109,7 +109,6 @@ type Organization struct {
 
 type OrganizationSettings struct {
     HeartbeatsTimeoutSec int    `json:"heartbeats_timeout_sec"`
-    Timezone            string  `json:"timezone"`
     WeekStartDay        int     `json:"week_start_day"` // 0 = Sunday, 1 = Monday
     ShareLanguages      bool    `json:"share_languages"`
     ShareEditors        bool    `json:"share_editors"`
@@ -473,7 +472,6 @@ func (c *OrganizationStatsCache) calculateTTL(from, to time.Time) time.Duration 
 │ │ URL Slug:         [acme-corp                            ]  ││
 │ │ Description:      [Building awesome products together    ]  ││
 │ │                  [                                      ]  ││
-│ │ Timezone:         [America/New_York               ▼]       ││
 │ │                                          [Save Changes]     ││
 │ └─────────────────────────────────────────────────────────────┘│
 │                                                                 │

@@ -12,6 +12,24 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestOrganizationTimezoneMigration(t *testing.T) {
+	app := prepareApp(t, nil)
+	app.run(t, "migrate")
+	db := app.connect(t)
+	ctx := context.Background()
+	ownerID, _ := seedUser(t, db, "existing-owner@example.test")
+	_, err := db.Exec(ctx, "ALTER TABLE organizations ADD COLUMN timezone text NOT NULL DEFAULT 'UTC'")
+	require.NoError(t, err)
+	_, err = db.Exec(ctx, "INSERT INTO organizations (id, slug, name, description, created_by, timezone) VALUES ($1, 'existing', 'Existing', '', $2, 'Asia/Tokyo')", "11111111-1111-4111-8111-111111111111", ownerID)
+	require.NoError(t, err)
+
+	app.run(t, "migrate")
+	var organization map[string]any
+	require.NoError(t, db.QueryRow(ctx, "SELECT to_jsonb(o) FROM organizations o WHERE slug = 'existing'").Scan(&organization))
+	require.Equal(t, ownerID, organization["created_by"])
+	require.NotContains(t, organization, "timezone")
+}
+
 func TestOrganizationCRUD(t *testing.T) {
 	client, db, _ := startAPI(t, nil)
 	ownerID, owner := seedUser(t, db, "owner@example.test")
@@ -38,6 +56,7 @@ func TestOrganizationCRUD(t *testing.T) {
 	require.JSONEq(t, "[]", call("GET", path, owner, "", 200))
 	call("POST", path, owner, `{"name":"   ","slug":"bad"}`, 400)
 	call("POST", path, owner, `{"name":"Test","slug":"a/b"}`, 400)
+	call("POST", path, owner, `{"name":"Invalid Zone","timezone":"Invalid/Zone"}`, 400)
 	created := call("POST", path, owner, create, 201)
 	var org map[string]string
 	require.NoError(t, json.Unmarshal([]byte(created), &org))
@@ -51,7 +70,7 @@ func TestOrganizationCRUD(t *testing.T) {
 		require.ErrorAs(t, err, &violation)
 		require.Equal(t, "23502", violation.Code)
 	})
-	require.Equal(t, map[string]string{"id": org["id"], "slug": "acme", "name": "Acme", "description": "Team", "timezone": "UTC", "role": "owner"}, org)
+	require.Equal(t, map[string]string{"id": org["id"], "slug": "acme", "name": "Acme", "description": "Team", "role": "owner"}, org)
 	call("POST", path, other, `{"name":"Duplicate","slug":"acme"}`, 409)
 	require.JSONEq(t, created, call("GET", item, owner, "", 200))
 	require.JSONEq(t, "["+created+"]", call("GET", path, owner, "", 200))

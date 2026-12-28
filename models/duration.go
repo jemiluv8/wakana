@@ -73,11 +73,12 @@ type SummariesGrandTotal struct {
 }
 
 type DurationResult struct {
-	Data       Durations            `json:"data"`
-	Start      time.Time            `json:"start"`
-	End        time.Time            `json:"end"`
-	Timezone   string               `json:"timezone"`
-	GrandTotal *SummariesGrandTotal `json:"grand_total"`
+	ReportingToday string               `json:"reporting_today"`
+	Data           Durations            `json:"data"`
+	Start          time.Time            `json:"start"`
+	End            time.Time            `json:"end"`
+	Timezone       string               `json:"timezone"`
+	GrandTotal     *SummariesGrandTotal `json:"grand_total"`
 }
 
 func (d *DurationResult) TotalTime() time.Duration {

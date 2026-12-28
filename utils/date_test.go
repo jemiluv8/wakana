@@ -1,10 +1,12 @@
 package utils
 
 import (
-	"github.com/duke-git/lancet/v2/datetime"
-	"github.com/stretchr/testify/assert"
 	"testing"
 	"time"
+
+	"github.com/duke-git/lancet/v2/datetime"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var (
@@ -55,4 +57,17 @@ func TestDate_SplitRangeByDays(t *testing.T) {
 	assert.Equal(t, result3[0].End, dt3)
 
 	assert.Len(t, result4, 0)
+}
+
+func TestDate_SplitRangeByDaysSkippedMidnight(t *testing.T) {
+	location, err := time.LoadLocation("America/Sao_Paulo")
+	require.NoError(t, err)
+	start := time.Date(2018, time.November, 3, 0, 0, 0, 0, location)
+	transition := time.Date(2018, time.November, 4, 1, 0, 0, 0, location)
+	end := time.Date(2018, time.November, 5, 0, 0, 0, 0, location)
+
+	require.Equal(t, []*Interval{
+		{Start: start, End: transition},
+		{Start: transition, End: end},
+	}, SplitRangeByDays(start, end))
 }

@@ -123,7 +123,6 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 			r.Post("/organizations", api.CreateOrganization)
 			r.Get("/organizations/{slug}", api.GetOrganization)
 			r.Put("/organizations/{slug}", api.UpdateOrganization)
-			r.Put("/organizations/{slug}/timezone", api.UpdateOrganizationTimezone)
 			r.Delete("/organizations/{slug}", api.DeleteOrganization)
 			r.Get("/organizations/{slug}/members", api.OrganizationMembers)
 			r.Get("/organizations/{slug}/summary", api.GetOrganizationSummary)
@@ -139,6 +138,7 @@ func (api *APIv1) RegisterApiV1Routes(r *chi.Mux) {
 			r.Get("/insights", api.GetInsights)
 			r.Get("/insights/line-changes", api.GetDailyLineChanges)
 			r.Put("/profile", api.SaveProfile)
+			r.Put("/profile/reporting-timezone/default", api.InitializeReportingTimezone)
 			r.Get("/summary", api.GetSummary)
 
 			if api.config.Security.ExposeMetrics {

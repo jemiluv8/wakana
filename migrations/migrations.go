@@ -54,7 +54,8 @@ func migrateSchema(db *gorm.DB, cfg *config.Config) error {
 			return err
 		}
 	}
-	return nil
+	// AutoMigrate leaves removed model fields in existing tables.
+	return db.Exec("ALTER TABLE organizations DROP COLUMN IF EXISTS timezone").Error
 }
 
 func registerPreMigration(f migrationFunc) {

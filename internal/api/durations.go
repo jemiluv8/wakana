@@ -10,6 +10,7 @@ import (
 	"github.com/muety/wakapi/internal/utilities"
 	"github.com/muety/wakapi/models"
 	"github.com/muety/wakapi/services"
+	"github.com/muety/wakapi/utils"
 )
 
 func (a *APIv1) GetDurations(w http.ResponseWriter, r *http.Request) {
@@ -50,12 +51,13 @@ func (a *APIv1) durationsForUser(w http.ResponseWriter, r *http.Request, user *m
 		// The focus dashboard needs a timezone name supported by Intl.
 		timezone = time.UTC
 	}
-	from, err := time.ParseInLocation(time.DateOnly, params.Get("date"), timezone)
+	date, err := time.Parse(time.DateOnly, params.Get("date"))
 	if err != nil {
 		helpers.RespondJSON(w, r, http.StatusBadRequest, map[string]string{"error": "invalid date"})
 		return
 	}
-	to := from.AddDate(0, 0, 1)
+	from := utils.ReportingMidnight(date, timezone)
+	to := utils.ReportingMidnight(date.AddDate(0, 0, 1), timezone)
 	if sliceBy == "" {
 		sliceBy = services.SliceByEntity
 		if compat {
@@ -95,5 +97,6 @@ func (a *APIv1) durationsForUser(w http.ResponseWriter, r *http.Request, user *m
 	}
 	helpers.RespondJSON(w, r, http.StatusOK, models.DurationResult{
 		Data: blocks, Start: from.UTC(), End: to.UTC(), Timezone: timezone.String(), GrandTotal: intervals.GrandTotal(),
+		ReportingToday: time.Now().In(timezone).Format(time.DateOnly),
 	})
 }
