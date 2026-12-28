@@ -84,7 +84,7 @@ func (m *MailService) SendLoginOtp(recipient string, otp string, expiryTime time
 
 func (m *MailService) SendWakatimeFailureNotification(recipient *models.User, numFailures int) error {
 	tpl, err := m.getWakatimeFailureNotificationTemplate(WakatimeFailureNotificationNotificationTplData{
-		PublicUrl:   m.config.Server.PublicUrl,
+		FrontendUri: m.config.Server.GetFrontendUri(),
 		NumFailures: numFailures,
 	})
 	if err != nil {
@@ -101,7 +101,7 @@ func (m *MailService) SendWakatimeFailureNotification(recipient *models.User, nu
 
 func (m *MailService) SendImportNotification(recipient *models.User, duration time.Duration, numHeartbeats int) error {
 	tpl, err := m.getImportNotificationTemplate(ImportNotificationTplData{
-		PublicUrl:     m.config.Server.PublicUrl,
+		FrontendUri:   m.config.Server.GetFrontendUri(),
 		Duration:      fmt.Sprintf("%.0f seconds", duration.Seconds()),
 		NumHeartbeats: numHeartbeats,
 	})
@@ -178,6 +178,9 @@ func (m *MailService) SendOrganizationInvitation(recipient, name, slug, token st
 		return fmt.Errorf("SMTP delivery is disabled")
 	}
 	var body bytes.Buffer
+	if m.config.Server.FrontendUri == "" {
+		return fmt.Errorf("organization invitations require server.frontend_uri or FRONTEND_URI")
+	}
 	link := fmt.Sprintf("%s/invitations/%s?token=%s", m.config.Server.GetFrontendUri(), slug, token)
 	data := struct{ Name, Link, Expires string }{name, link, expires.UTC().Format(time.RFC1123)}
 	if err := m.templates[m.fmtName("organization_invitation")].Execute(&body, data); err != nil {

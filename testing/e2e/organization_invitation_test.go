@@ -11,9 +11,23 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestInviteMissingFrontend(t *testing.T) {
+	smtp, inbox := startSMTPCapture(t)
+	client, db, _ := startAPI(t, smtp, "FRONTEND_URI=")
+	_, owner := seedUser(t, db, "owner@example.test")
+	seedUser(t, db, "member@example.test")
+	const root = "/api/v1/organizations"
+	heartbeatRequest(t, client, "POST", root, owner, `{"name":"Acme"}`, 201)
+	heartbeatRequest(t, client, "POST", root+"/acme/invitations", owner, `{"email":"member@example.test"}`, 502)
+	require.Empty(t, inbox)
+	var count int
+	require.NoError(t, db.QueryRow(context.Background(), "SELECT count(*) FROM organization_invitations").Scan(&count))
+	require.Zero(t, count)
+}
+
 func TestOrganizationInvitation(t *testing.T) {
 	smtp, inbox := startSMTPCapture(t)
-	client, db, _ := startAPI(t, smtp, "FRONTEND_URI=https://app.example.test")
+	client, db, _ := startAPI(t, smtp, "FRONTEND_URI=http://app.example.test")
 	const email = "member@example.test"
 	_, owner := seedUser(t, db, "owner@example.test")
 	memberID, member := seedUser(t, db, email)
@@ -36,7 +50,7 @@ func TestOrganizationInvitation(t *testing.T) {
 	call("POST", invite, stranger, payload, 404)
 	call("POST", invite, owner, `{"email":"bad"}`, 400)
 	require.Empty(t, inbox)
-	pattern := regexp.MustCompile(`href="https://app\.example\.test/invitations/acme\?token=([a-f0-9]{64})"`)
+	pattern := regexp.MustCompile(`href="http://app\.example\.test/invitations/acme\?token=([a-f0-9]{64})"`)
 	readToken := func(response string) string {
 		t.Helper()
 

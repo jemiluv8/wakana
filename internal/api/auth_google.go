@@ -6,7 +6,6 @@ import (
 	"log"
 	"net/http"
 	"regexp"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -28,10 +27,7 @@ func (a *APIv1) GoogleOauth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	security := a.config.Security
-	frontendURI := strings.TrimRight(security.FrontendUri, "/")
-	if frontendURI == "" {
-		frontendURI = a.config.Server.GetFrontendUri()
-	}
+	frontendURI := a.config.Server.GetFrontendUri()
 	if security.GoogleClientID == "" || security.GoogleClientSecret == "" || frontendURI == "" {
 		fail(http.StatusServiceUnavailable, "Google sign-in is unavailable")
 		return

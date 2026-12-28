@@ -86,7 +86,7 @@ func GetReferrer(r *http.Request, config *config.Config) string {
 		return reqref
 	}
 
-	return config.Server.FrontendUri
+	return config.Server.GetFrontendUri()
 }
 
 func IsRedirectURLValid(config *config.Config, redirectURL string) bool {
@@ -94,7 +94,7 @@ func IsRedirectURLValid(config *config.Config, redirectURL string) bool {
 		return false
 	}
 
-	base, berr := url.Parse(config.Server.FrontendUri)
+	base, berr := url.Parse(config.Server.GetFrontendUri())
 	refurl, rerr := url.Parse(redirectURL)
 
 	// As long as the referrer came from the site, we will redirect back there

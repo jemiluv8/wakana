@@ -39,7 +39,7 @@ func DefaultTemplateFuncs() template.FuncMap {
 			return date.Format("Mon")
 		},
 		"frontendUri": func() string {
-			return config.Get().Server.FrontendUri
+			return config.Get().Server.GetFrontendUri()
 		},
 		"isDev": func() bool {
 			return config.Get().IsDev()

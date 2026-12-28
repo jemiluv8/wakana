@@ -10,13 +10,13 @@ type LoginOtpTplData struct {
 }
 
 type ImportNotificationTplData struct {
-	PublicUrl     string
+	FrontendUri   string
 	Duration      string
 	NumHeartbeats int
 }
 
 type WakatimeFailureNotificationNotificationTplData struct {
-	PublicUrl   string
+	FrontendUri string
 	NumFailures int
 }
 

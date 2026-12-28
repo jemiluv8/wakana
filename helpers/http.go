@@ -111,7 +111,7 @@ type AuthSuccessResponse struct {
 func MakeAuthSuccessResponse(payload *AuthSuccessResponse) (map[string]interface{}, error) {
 	conf := conf.Get()
 	user := payload.User
-	avatar := conf.Server.PublicUrl + "/" + user.AvatarURL(conf.App.AvatarURLTemplate)
+	avatar := conf.Server.GetFrontendUri() + "/" + user.AvatarURL(conf.App.AvatarURLTemplate)
 
 	if payload.OauthUser != nil && payload.OauthUser.AvatarUrl != nil && *payload.OauthUser.AvatarUrl != "" {
 		avatar = *payload.OauthUser.AvatarUrl

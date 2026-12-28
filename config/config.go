@@ -97,13 +97,13 @@ type securityConfig struct {
 	GoogleClientID     string `yaml:"google_client_id" default:"" env:"GOOGLE_CLIENT_ID"`
 	GoogleClientSecret string `yaml:"google_client_secret" default:"" env:"GOOGLE_CLIENT_SECRET"`
 	FrontendUri        string `yaml:"frontend_uri" default:"" env:"FRONTEND_URI"`
-	ExposeMetrics      bool   `yaml:"expose_metrics" default:"false" env:"WAKAPI_EXPOSE_METRICS"`
+	ExposeMetrics      bool   `yaml:"expose_metrics" default:"false"`
 	EnableProxy        bool   `yaml:"enable_proxy" default:"false" env:"WAKAPI_ENABLE_PROXY"` // only intended for production instance at wakana.io
-	DisableFrontpage   bool   `yaml:"disable_frontpage" default:"false" env:"WAKAPI_DISABLE_FRONTPAGE"`
+	DisableFrontpage   bool   `yaml:"disable_frontpage" default:"false"`
 	// this is actually a pepper (https://en.wikipedia.org/wiki/Pepper_(cryptography))
 	JWT_SECRET                 string                     `yaml:"jwt_secret" default:"" env:"JWT_SECRET"`
-	InsecureCookies            bool                       `yaml:"insecure_cookies" default:"false" env:"WAKAPI_INSECURE_COOKIES"`
-	CookieMaxAgeSec            int                        `yaml:"cookie_max_age" default:"172800" env:"WAKAPI_COOKIE_MAX_AGE"`
+	InsecureCookies            bool                       `yaml:"insecure_cookies" default:"false"`
+	CookieMaxAgeSec            int                        `yaml:"cookie_max_age" default:"172800"`
 	TrustedHeaderAuth          bool                       `yaml:"trusted_header_auth" default:"false" env:"WAKAPI_TRUSTED_HEADER_AUTH"`
 	TrustedHeaderAuthKey       string                     `yaml:"trusted_header_auth_key" default:"Remote-User" env:"WAKAPI_TRUSTED_HEADER_AUTH_KEY"`
 	TrustReverseProxyIps       string                     `yaml:"trust_reverse_proxy_ips" default:"" env:"WAKAPI_TRUST_REVERSE_PROXY_IPS"` // comma-separated list of trusted reverse proxy ips
@@ -132,10 +132,9 @@ type serverConfig struct {
 	ListenSocketMode uint32 `yaml:"listen_socket_mode" default:"0666" env:"WAKAPI_LISTEN_SOCKET_MODE"`
 	TimeoutSec       int    `yaml:"timeout_sec" default:"30" env:"WAKAPI_TIMEOUT_SEC"`
 	BasePath         string `yaml:"base_path" default:"/" env:"WAKAPI_BASE_PATH"`
-	PublicUrl        string `yaml:"public_url" default:"http://localhost:3000" env:"WAKAPI_PUBLIC_URL"`
-	FrontendUri      string `yaml:"frontend_uri" default:"https://localhost:3000" env:"FRONTEND_URI"`
-	TlsCertPath      string `yaml:"tls_cert_path" default:"" env:"WAKAPI_TLS_CERT_PATH"`
-	TlsKeyPath       string `yaml:"tls_key_path" default:"" env:"WAKAPI_TLS_KEY_PATH"`
+	FrontendUri      string `yaml:"frontend_uri" env:"FRONTEND_URI"`
+	TlsCertPath      string `yaml:"tls_cert_path" default:""`
+	TlsKeyPath       string `yaml:"tls_key_path" default:""`
 }
 
 type mailConfig struct {
@@ -312,11 +311,10 @@ func (c *securityConfig) TrustReverseProxyIPs() []net.IPNet {
 	return c.trustReverseProxyIpsParsed
 }
 
-func (c *serverConfig) GetPublicUrl() string {
-	return strings.TrimSuffix(c.PublicUrl, "/")
-}
-
 func (c *serverConfig) GetFrontendUri() string {
+	if c.FrontendUri == "" {
+		return "https://localhost:3000"
+	}
 	return strings.TrimSuffix(c.FrontendUri, "/")
 }
 
@@ -340,6 +338,10 @@ func Load(configFlag string, version string) *Config {
 	config := &Config{}
 	if err := configor.New(&configor.Config{}).Load(config, configFlag); err != nil {
 		Log().Fatal("failed to read config", err)
+	}
+
+	if config.Security.FrontendUri == "" {
+		config.Security.FrontendUri = config.Server.FrontendUri
 	}
 
 	env = config.Env

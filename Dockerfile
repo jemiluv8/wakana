@@ -33,8 +33,7 @@ RUN addgroup -g 1000 app && \
 
 # See README.md and config.default.yml for all config options
 ENV ENVIRONMENT=prod \
-    WAKAPI_LISTEN_IPV4='0.0.0.0' \
-    WAKAPI_INSECURE_COOKIES='true'
+    WAKAPI_LISTEN_IPV4='0.0.0.0'
 
 COPY --from=build-env /staging /
 

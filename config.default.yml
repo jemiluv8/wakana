@@ -13,7 +13,7 @@ server:
   tls_key_path: # leave blank to not use https
   port: 3003
   base_path: /
-  public_url: http://localhost:3000 # required for links (e.g. invitations) in e-mail
+  frontend_uri: # public frontend URL, e.g. https://app.example.com
 
 app:
   leaderboard_enabled: true # whether to enable public leaderboards
@@ -67,7 +67,6 @@ security:
   trusted_header_auth: false # whether to enable trusted header auth for reverse proxies, use with caution!! (https://github.com/muety/wakapi/issues/534)
   trusted_header_auth_key: Remote-User # header field for trusted header auth (warning: your proxy must correctly strip this header from client requests!!)
   trust_reverse_proxy_ips: # single ip address of the reverse proxy which you trust to pass headers for authentication
-  frontend_uri: #construct redirect uri for frontend
   github_client_id: # leave blank to disable github oauth
   github_client_secret: # leave blank to disable github oauth
   google_client_id: # leave blank to disable Google OAuth
