@@ -1,0 +1,12 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ddfb045a7faf1de940d436fb62cb8b812cd4a0f4",
+  "prompts": {},
+  "humans": {
+    "h_b5865fa38639b1": {
+      "author": "jemiluv8 <jemiluv8@gmail.com>"
+    }
+  }
+}
