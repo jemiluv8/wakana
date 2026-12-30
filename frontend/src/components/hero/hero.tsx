@@ -48,7 +48,7 @@ export function Hero() {
         <FadeOnView delay={0.2}>
           <h1
             className={cn(
-              "sm:flex-center gap-4 py-4 sm:gap-4 md:py-6 font-semibold tracking-tighter text-secondary-foreground text-4xl leading-snug sm:text-5xl md:text-6xl lg:text-7xl",
+              "sm:flex-center gap-4 py-4 sm:gap-4 md:py-6 font-semibold tracking-tighter text-secondary-foreground text-4xl leading-snug sm:text-5xl md:text-6xl lg:text-7xl"
             )}
           >
             Observe your work in real time
@@ -74,7 +74,7 @@ export function Hero() {
         delay={1}
         className={cn(
           styles.heroPreviewPerspective,
-          "mx-auto mt-16 max-w-screen-xl",
+          "mx-auto mt-16 max-w-screen-xl"
         )}
       >
         <div
